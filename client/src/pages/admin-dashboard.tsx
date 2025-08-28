@@ -1,0 +1,208 @@
+import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import StudentList from "@/components/admin/student-list";
+import KanbanBoard from "@/components/admin/kanban-board";
+import StudentDetailModal from "@/components/admin/student-detail-modal";
+import { type Student } from "@shared/schema";
+import { 
+  Compass, 
+  LogOut, 
+  Users, 
+  Clock, 
+  CheckCircle, 
+  Briefcase,
+  BarChart3,
+  Columns
+} from "lucide-react";
+
+export default function AdminDashboard() {
+  const [, setLocation] = useLocation();
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const { toast } = useToast();
+
+  // Check authentication
+  useEffect(() => {
+    const token = localStorage.getItem('adminToken');
+    if (!token) {
+      toast({
+        title: "Access Denied",
+        description: "Please log in to access the admin dashboard.",
+        variant: "destructive",
+      });
+      setLocation('/admin/login');
+    }
+  }, [setLocation, toast]);
+
+  // Get admin data
+  const adminData = JSON.parse(localStorage.getItem('adminData') || '{}');
+
+  // Fetch metrics
+  const { data: metrics } = useQuery({
+    queryKey: ['/api/admin/metrics'],
+    queryFn: async () => {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch('/api/admin/metrics', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) throw new Error('Failed to fetch metrics');
+      return response.json();
+    },
+  });
+
+  // Fetch students
+  const { data: students = [], refetch: refetchStudents } = useQuery({
+    queryKey: ['/api/students'],
+    queryFn: async () => {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch('/api/students', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) throw new Error('Failed to fetch students');
+      return response.json();
+    },
+  });
+
+  const handleLogout = () => {
+    localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminData');
+    toast({
+      title: "Logged Out",
+      description: "You have been successfully logged out.",
+    });
+    setLocation('/');
+  };
+
+  const metricsData = [
+    {
+      title: "Total Applications",
+      value: metrics?.total || 0,
+      icon: Users,
+      color: "bg-primary/10 text-primary"
+    },
+    {
+      title: "Under Review",
+      value: metrics?.underReview || 0,
+      icon: Clock,
+      color: "bg-yellow-500/10 text-yellow-500"
+    },
+    {
+      title: "Accepted",
+      value: metrics?.accepted || 0,
+      icon: CheckCircle,
+      color: "bg-green-500/10 text-green-500"
+    },
+    {
+      title: "Live Placements",
+      value: metrics?.live || 0,
+      icon: Briefcase,
+      color: "bg-purple-500/10 text-purple-500"
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Navigation */}
+      <nav className="bg-card border-b border-border">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2">
+                <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+                  <Compass className="text-primary-foreground text-sm" />
+                </div>
+                <span className="text-xl font-bold text-foreground">cognavi</span>
+              </div>
+              <Badge variant="secondary">Admin Dashboard</Badge>
+            </div>
+            <div className="flex items-center space-x-4">
+              <span className="text-sm text-muted-foreground">
+                Welcome, {adminData.name}
+              </span>
+              <Button
+                variant="ghost"
+                onClick={handleLogout}
+                data-testid="button-logout"
+              >
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
+              </Button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <div className="py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Metrics Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            {metricsData.map((metric) => (
+              <Card key={metric.title}>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">{metric.title}</p>
+                      <p className="text-2xl font-bold text-foreground" data-testid={`metric-${metric.title.toLowerCase().replace(/\s+/g, '-')}`}>
+                        {metric.value}
+                      </p>
+                    </div>
+                    <div className={`p-3 rounded-full ${metric.color}`}>
+                      <metric.icon className="h-5 w-5" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Dashboard Tabs */}
+          <Tabs defaultValue="list" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-2 lg:w-auto lg:grid-cols-2">
+              <TabsTrigger value="list" className="flex items-center space-x-2" data-testid="tab-list">
+                <BarChart3 className="h-4 w-4" />
+                <span>Student List</span>
+              </TabsTrigger>
+              <TabsTrigger value="kanban" className="flex items-center space-x-2" data-testid="tab-kanban">
+                <Columns className="h-4 w-4" />
+                <span>Kanban Board</span>
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="list">
+              <StudentList 
+                students={students}
+                onSelectStudent={setSelectedStudent}
+              />
+            </TabsContent>
+
+            <TabsContent value="kanban">
+              <KanbanBoard 
+                students={students}
+                onUpdateStudent={refetchStudents}
+              />
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
+
+      {/* Student Detail Modal */}
+      {selectedStudent && (
+        <StudentDetailModal
+          student={selectedStudent}
+          onClose={() => setSelectedStudent(null)}
+          onUpdate={refetchStudents}
+        />
+      )}
+    </div>
+  );
+}

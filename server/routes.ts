@@ -1,0 +1,217 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { insertStudentSchema, updateStudentStatusSchema } from "@shared/schema";
+import { z } from "zod";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+
+const JWT_SECRET = process.env.JWT_SECRET || "cognavi-secret-key";
+
+// Configure multer for file uploads
+const upload = multer({
+  dest: 'uploads/',
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === 'application/pdf') {
+      cb(null, true);
+    } else {
+      cb(new Error('Only PDF files are allowed'));
+    }
+  },
+});
+
+// Middleware to verify JWT token
+const verifyToken = (req: any, res: any, next: any) => {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  
+  if (!token) {
+    return res.status(401).json({ message: 'Access denied. No token provided.' });
+  }
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.admin = decoded;
+    next();
+  } catch (error) {
+    res.status(400).json({ message: 'Invalid token.' });
+  }
+};
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Student routes
+  
+  // Submit student application
+  app.post("/api/students", upload.single('resume'), async (req, res) => {
+    try {
+      const studentData = JSON.parse(req.body.studentData);
+      const validatedData = insertStudentSchema.parse(studentData);
+
+      // Handle resume file if uploaded
+      if (req.file) {
+        const fileExtension = path.extname(req.file.originalname);
+        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}${fileExtension}`;
+        const filePath = path.join('uploads', fileName);
+        
+        fs.renameSync(req.file.path, filePath);
+        
+        validatedData.resumeUrl = `/uploads/${fileName}`;
+        validatedData.resumeFileName = req.file.originalname;
+      }
+
+      const student = await storage.createStudent(validatedData);
+      res.json(student);
+    } catch (error) {
+      console.error('Error creating student:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Get all students (admin only)
+  app.get("/api/students", verifyToken, async (req, res) => {
+    try {
+      const { search, status } = req.query;
+      
+      let students;
+      if (search) {
+        students = await storage.searchStudents(search as string);
+      } else if (status) {
+        students = await storage.getStudentsByStatus(status as string);
+      } else {
+        students = await storage.getAllStudents();
+      }
+      
+      res.json(students);
+    } catch (error) {
+      console.error('Error fetching students:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Get single student (admin only)
+  app.get("/api/students/:id", verifyToken, async (req, res) => {
+    try {
+      const student = await storage.getStudent(req.params.id);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      res.json(student);
+    } catch (error) {
+      console.error('Error fetching student:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Update student status (admin only)
+  app.patch("/api/students/:id/status", verifyToken, async (req, res) => {
+    try {
+      const validatedData = updateStudentStatusSchema.parse(req.body);
+      const student = await storage.updateStudentStatus(req.params.id, validatedData);
+      
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
+      res.json(student);
+    } catch (error) {
+      console.error('Error updating student status:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Admin authentication routes
+  
+  // Admin login
+  app.post("/api/admin/login", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email and password are required" });
+      }
+
+      const admin = await storage.getAdminByEmail(email);
+      if (!admin) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      const isValidPassword = await bcrypt.compare(password, admin.password);
+      if (!isValidPassword) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      const token = jwt.sign({ id: admin.id, email: admin.email }, JWT_SECRET, { expiresIn: '24h' });
+      
+      res.json({
+        token,
+        admin: {
+          id: admin.id,
+          email: admin.email,
+          name: admin.name,
+        }
+      });
+    } catch (error) {
+      console.error('Error during admin login:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Get dashboard metrics (admin only)
+  app.get("/api/admin/metrics", verifyToken, async (req, res) => {
+    try {
+      const allStudents = await storage.getAllStudents();
+      
+      const metrics = {
+        total: allStudents.length,
+        invited: allStudents.filter(s => s.status === 'invited').length,
+        applied: allStudents.filter(s => s.status === 'applied').length,
+        underReview: allStudents.filter(s => s.status === 'under_review').length,
+        accepted: allStudents.filter(s => s.status === 'accepted').length,
+        live: allStudents.filter(s => s.status === 'live').length,
+      };
+      
+      res.json(metrics);
+    } catch (error) {
+      console.error('Error fetching metrics:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Serve uploaded files
+  app.use('/uploads', (req, res, next) => {
+    // Only allow access to uploaded files for authenticated admins
+    const token = req.headers.authorization?.replace('Bearer ', '');
+    if (!token) {
+      return res.status(401).json({ message: 'Access denied' });
+    }
+    
+    try {
+      jwt.verify(token, JWT_SECRET);
+      next();
+    } catch {
+      res.status(401).json({ message: 'Invalid token' });
+    }
+  });
+
+  // Create uploads directory if it doesn't exist
+  const uploadsDir = path.join(process.cwd(), 'uploads');
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
