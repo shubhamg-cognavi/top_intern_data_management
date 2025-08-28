@@ -1,0 +1,81 @@
+Role: Act as an expert full-stack developer.
+
+Project Goal: Build a complete web application for "Cognavi," a platform that helps students in Goa and across India get jobs and internships. The app has two main parts: a student-facing profile builder and a secure admin dashboard for the Cognavi team to manage student applications.
+
+Technology Stack:
+
+Frontend: React with Tailwind CSS.
+
+Backend: Node.js with Express.js.
+
+Database: MongoDB.
+
+Authentication: Simple role-based authentication (for administrators).
+
+Part 1: Student Profile Builder (The "Apply" Page)
+This is the public-facing page where invited students will build their comprehensive profiles.
+
+Key Features:
+
+Clean UI: Create a multi-step form or a single-page application with a clean, intuitive, and mobile-friendly layout.
+
+Profile Sections: The form must collect the following information:
+
+Personal Details: Name, Email, Phone, University.
+
+Video Introduction: A field to paste a YouTube or Vimeo link to their video intro.
+
+Psychometric Assessments: A section to add links to their assessment results (e.g., from a third-party platform).
+
+Projects Showcase: An interface to add multiple projects, each with a title, description, and a link.
+
+Resume Upload: A simple file upload component for their PDF resume.
+
+Submission: A final "Submit Application" button that sends all the data to the backend.
+
+Part 2: Cognavi Admin Dashboard
+This is a secure, login-protected area for the Cognavi team.
+
+Key Features:
+
+Admin Login: A simple and secure login page for administrators.
+
+Main Dashboard View:
+
+Display key metrics at the top: Total Applications, Under Review, Accepted, etc.
+
+Show a searchable and filterable list of all student applicants. Each entry should show the student's name, university, and current status.
+
+Student Profile Review Page:
+
+When an admin clicks on a student from the list, they are taken to a detailed view of that student's complete profile.
+
+Display all the information collected from the student form (video, projects, resume, etc.) in a clean, easy-to-read format.
+
+Application Status Management (Kanban Board):
+
+Create a visual Kanban board with columns representing the student's journey:
+
+Invited
+
+Applied
+
+Under Review
+
+Accepted
+
+Live (Placed in an internship/job)
+
+Admins should be able to drag and drop a student's card from one column to another to update their status.
+
+Database Schema (MongoDB)
+Please use the following MongoDB collection structure, which is designed to be profile-centric:
+
+Students Collection: To store the detailed profiles of each applicant, including embedded arrays for their projects and experience.
+
+Admins Collection: For administrator login credentials.
+
+Each student document in the Students collection should have a status field that corresponds to the Kanban board columns (e.g., "Under Review").
+
+Final Request:
+Please generate the complete, well-commented code for this application, including a clear file structure for the React components, Node.js API routes, and MongoDB models.
