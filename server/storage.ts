@@ -3,6 +3,7 @@ import {
   admins,
   notifications,
   assessmentLinks,
+  messages,
   type Student, 
   type Admin,
   type Notification,
@@ -11,6 +12,7 @@ import {
   type InsertAdmin,
   type InsertNotification,
   type InsertAssessmentLink,
+  type InsertMessage,
   type UpdateStudent,
   type UpdateStudentStatus,
   type UpdateAssessmentLink
@@ -45,6 +47,13 @@ export interface IStorage {
   getActiveAssessmentLinks(): Promise<AssessmentLink[]>;
   updateAssessmentLink(id: string, link: UpdateAssessmentLink): Promise<AssessmentLink | undefined>;
   deleteAssessmentLink(id: string): Promise<void>;
+  
+  // Message operations
+  sendMessage(message: InsertMessage): Promise<any>;
+  getConversationMessages(studentId: string, adminId: string): Promise<any[]>;
+  markMessagesAsRead(studentId: string, adminId: string, readerId: string, senderType: 'admin' | 'student'): Promise<void>;
+  getStudentConversations(studentId: string): Promise<any[]>;
+  getAdminConversations(adminId: string): Promise<any[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -218,6 +227,109 @@ export class DatabaseStorage implements IStorage {
 
   async deleteAssessmentLink(id: string): Promise<void> {
     await db.delete(assessmentLinks).where(eq(assessmentLinks.id, id));
+  }
+
+  // Message operations
+  async sendMessage(insertMessage: InsertMessage): Promise<any> {
+    const [message] = await db
+      .insert(messages)
+      .values(insertMessage)
+      .returning();
+    return message;
+  }
+
+  async getConversationMessages(studentId: string, adminId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(messages)
+      .where(
+        and(
+          eq(messages.studentId, studentId),
+          eq(messages.adminId, adminId)
+        )
+      )
+      .orderBy(messages.createdAt);
+  }
+
+  async markMessagesAsRead(studentId: string, adminId: string, readerId: string, senderType: 'admin' | 'student'): Promise<void> {
+    // Mark all messages in the conversation as read where the reader is not the sender
+    await db
+      .update(messages)
+      .set({ isRead: true })
+      .where(
+        and(
+          eq(messages.studentId, studentId),
+          eq(messages.adminId, adminId),
+          eq(messages.isRead, false),
+          // Only mark messages as read where the reader is not the sender
+          or(
+            and(
+              eq(messages.senderType, 'admin'),
+              eq(messages.senderType, senderType === 'student' ? 'admin' : 'student')
+            ),
+            and(
+              eq(messages.senderType, 'student'),
+              eq(messages.senderType, senderType === 'student' ? 'admin' : 'student')
+            )
+          )
+        )
+      );
+  }
+
+  async getStudentConversations(studentId: string): Promise<any[]> {
+    // Get all conversations for a student with the latest message
+    const conversations = await db
+      .select({
+        adminId: messages.adminId,
+        lastMessage: messages.content,
+        lastMessageTime: messages.createdAt,
+        hasUnread: messages.isRead,
+        senderType: messages.senderType,
+      })
+      .from(messages)
+      .where(eq(messages.studentId, studentId))
+      .orderBy(desc(messages.createdAt));
+    
+    // Group by adminId to get unique conversations with latest message
+    const uniqueConversations = [];
+    const seenAdmins = new Set();
+    
+    for (const conv of conversations) {
+      if (!seenAdmins.has(conv.adminId)) {
+        seenAdmins.add(conv.adminId);
+        uniqueConversations.push(conv);
+      }
+    }
+    
+    return uniqueConversations;
+  }
+
+  async getAdminConversations(adminId: string): Promise<any[]> {
+    // Get all conversations for an admin with the latest message
+    const conversations = await db
+      .select({
+        studentId: messages.studentId,
+        lastMessage: messages.content,
+        lastMessageTime: messages.createdAt,
+        hasUnread: messages.isRead,
+        senderType: messages.senderType,
+      })
+      .from(messages)
+      .where(eq(messages.adminId, adminId))
+      .orderBy(desc(messages.createdAt));
+    
+    // Group by studentId to get unique conversations with latest message
+    const uniqueConversations = [];
+    const seenStudents = new Set();
+    
+    for (const conv of conversations) {
+      if (!seenStudents.has(conv.studentId)) {
+        seenStudents.add(conv.studentId);
+        uniqueConversations.push(conv);
+      }
+    }
+    
+    return uniqueConversations;
   }
 }
 

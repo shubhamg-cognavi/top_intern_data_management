@@ -76,6 +76,18 @@ export const assessmentLinks = pgTable("assessment_links", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Messages table for bidirectional chat between admin and students
+export const messages = pgTable("messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").notNull().references(() => students.id),
+  adminId: varchar("admin_id").notNull().references(() => admins.id),
+  content: text("content").notNull(),
+  senderType: text("sender_type").notNull(), // 'admin' or 'student'
+  senderId: varchar("sender_id").notNull(), // ID of the sender (admin or student)
+  isRead: boolean("is_read").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const studentsRelations = relations(students, ({ many }) => ({
   notifications: many(notifications),
@@ -92,6 +104,17 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
   }),
   admin: one(admins, {
     fields: [notifications.adminId],
+    references: [admins.id],
+  }),
+}));
+
+export const messagesRelations = relations(messages, ({ one }) => ({
+  student: one(students, {
+    fields: [messages.studentId],
+    references: [students.id],
+  }),
+  admin: one(admins, {
+    fields: [messages.adminId],
     references: [admins.id],
   }),
 }));
@@ -117,6 +140,11 @@ export const insertAssessmentLinkSchema = createInsertSchema(assessmentLinks).om
   id: true,
   createdAt: true,
   updatedAt: true,
+});
+
+export const insertMessageSchema = createInsertSchema(messages).omit({
+  id: true,
+  createdAt: true,
 });
 
 // Update schemas
@@ -149,5 +177,7 @@ export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type AssessmentLink = typeof assessmentLinks.$inferSelect;
 export type InsertAssessmentLink = z.infer<typeof insertAssessmentLinkSchema>;
 export type UpdateAssessmentLink = z.infer<typeof updateAssessmentLinkSchema>;
+export type Message = typeof messages.$inferSelect;
+export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type StudentLogin = z.infer<typeof studentLoginSchema>;
 export type StudentSignup = z.infer<typeof studentSignupSchema>;

@@ -6,6 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useStudentAuth } from "@/hooks/useStudentAuth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -23,7 +26,12 @@ import {
   TrendingUp,
   ExternalLink,
   Bell,
-  X
+  X,
+  Video,
+  Brain,
+  Upload,
+  Eye,
+  MessageCircle
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
@@ -35,17 +43,25 @@ export default function StudentDashboard() {
   const { student, isLoading, isAuthenticated } = useStudentAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [showUploadModal, setShowUploadModal] = useState<{type: 'video' | 'psychometric' | null, show: boolean}>({type: null, show: false});
+  const [uploadUrl, setUploadUrl] = useState('');
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editFormData, setEditFormData] = useState<any>({});
 
   // Fetch notifications
   const { data: notifications = [] } = useQuery({
     queryKey: ["/api/student/notifications"],
     queryFn: async () => {
       const token = localStorage.getItem('studentToken');
-      const response = await apiRequest('GET', '/api/student/notifications', null, {
+      const response = await fetch('/api/student/notifications', {
+        method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
         },
       });
+      if (!response.ok) {
+        throw new Error('Failed to fetch notifications');
+      }
       return response.json();
     },
     enabled: isAuthenticated,
@@ -55,14 +71,71 @@ export default function StudentDashboard() {
   const markReadMutation = useMutation({
     mutationFn: async (notificationId: string) => {
       const token = localStorage.getItem('studentToken');
-      await apiRequest('PATCH', `/api/student/notifications/${notificationId}/read`, null, {
+      const response = await fetch(`/api/student/notifications/${notificationId}/read`, {
+        method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${token}`,
         },
       });
+      if (!response.ok) {
+        throw new Error('Failed to mark notification as read');
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/student/notifications"] });
+    },
+  });
+
+  // Fetch assessment links
+  const { data: assessmentLinks } = useQuery({
+    queryKey: ["/api/student/assessment-links"],
+    queryFn: async () => {
+      const token = localStorage.getItem('studentToken');
+      const response = await fetch('/api/student/assessment-links', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch assessment links');
+      }
+      return response.json();
+    },
+    enabled: isAuthenticated,
+  });
+
+  // Submit assessment completion
+  const submitAssessmentMutation = useMutation({
+    mutationFn: async ({ assessmentType, uploadUrl }: { assessmentType: 'video' | 'psychometric', uploadUrl: string }) => {
+      const token = localStorage.getItem('studentToken');
+      const response = await fetch('/api/student/assessment-complete', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ assessmentType, uploadUrl }),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to submit assessment completion');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
+      setShowUploadModal({ type: null, show: false });
+      toast({
+        title: "Assessment Completed",
+        description: "Your assessment has been recorded successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to record assessment completion.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -86,6 +159,95 @@ export default function StudentDashboard() {
       description: "You have been successfully logged out.",
     });
     setLocation('/');
+  };
+
+  const handleUploadSubmit = () => {
+    if (!uploadUrl.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter a valid URL.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (showUploadModal.type) {
+      submitAssessmentMutation.mutate({
+        assessmentType: showUploadModal.type,
+        uploadUrl: uploadUrl.trim(),
+      });
+      setUploadUrl('');
+    }
+  };
+
+  const handleViewResume = () => {
+    if (student?.resumeUrl) {
+      window.open(student.resumeUrl, '_blank');
+    } else {
+      toast({
+        title: "No Resume",
+        description: "No resume has been uploaded yet.",
+      });
+    }
+  };
+
+  const handleEditProfile = () => {
+    setEditFormData({
+      name: student?.name || '',
+      phone: student?.phone || '',
+      university: student?.university || '',
+      course: student?.course || '',
+      year: student?.year || '',
+      technicalSkills: student?.technicalSkills?.join(', ') || '',
+      softSkills: student?.softSkills?.join(', ') || '',
+      startDate: student?.startDate || '',
+      duration: student?.duration || '',
+      preferredRoles: student?.preferredRoles?.join(', ') || '',
+    });
+    setShowEditModal(true);
+  };
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async (profileData: any) => {
+      const token = localStorage.getItem('studentToken');
+      const response = await fetch('/api/student/profile', {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(profileData),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to update profile');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
+      setShowEditModal(false);
+      toast({
+        title: "Profile Updated",
+        description: "Your profile has been updated successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update profile. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleProfileSubmit = () => {
+    const profileData = {
+      ...editFormData,
+      technicalSkills: editFormData.technicalSkills ? editFormData.technicalSkills.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
+      softSkills: editFormData.softSkills ? editFormData.softSkills.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
+      preferredRoles: editFormData.preferredRoles ? editFormData.preferredRoles.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
+    };
+    updateProfileMutation.mutate(profileData);
   };
 
   if (isLoading) {
@@ -259,10 +421,10 @@ export default function StudentDashboard() {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle>Your Readiness Checklist</CardTitle>
+                    <CardTitle>Your Readiness Checklist & Assessments</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-3">
+                    <div className="space-y-4">
                       <div className="flex items-center space-x-3">
                         <CheckCircle className="h-4 w-4 text-green-500" />
                         <span className="text-sm">Complete Basic Profile</span>
@@ -271,13 +433,127 @@ export default function StudentDashboard() {
                         <CheckCircle className="h-4 w-4 text-green-500" />
                         <span className="text-sm">Add 3+ Vetted Projects</span>
                       </div>
-                      <div className="flex items-center space-x-3">
-                        <div className="w-4 h-4 border border-primary text-primary flex items-center justify-center text-xs font-bold">2</div>
-                        <span className="text-sm text-muted-foreground">Upload Your Video Resume</span>
+                      
+                      {/* Video Resume Assessment */}
+                      <div className="p-3 border border-border bg-muted/20">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center space-x-3">
+                            {student?.videoIntro ? (
+                              <CheckCircle className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <div className="w-4 h-4 border border-primary text-primary flex items-center justify-center text-xs font-bold">2</div>
+                            )}
+                            <span className="text-sm font-medium flex items-center space-x-2">
+                              <Video className="h-4 w-4" />
+                              <span>Video Resume</span>
+                            </span>
+                          </div>
+                          {student?.videoIntro && (
+                            <Badge variant="secondary" className="text-xs">Completed</Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground mb-3">Record a 2-3 minute video introducing yourself</p>
+                        <div className="flex space-x-2">
+                          {assessmentLinks?.videoResumeUrl ? (
+                            <Button 
+                              size="sm" 
+                              onClick={() => window.open(assessmentLinks.videoResumeUrl, '_blank')}
+                              data-testid="button-video-resume"
+                              className="flex items-center space-x-2"
+                            >
+                              <Video className="h-4 w-4" />
+                              <span>{student?.videoIntro ? 'Retake Video' : 'Take Video'}</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </Button>
+                          ) : (
+                            <div className="text-xs text-muted-foreground italic">Assessment link will be provided by admin</div>
+                          )}
+                          {student?.videoIntro && (
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => window.open(student.videoIntro!, '_blank')}
+                              data-testid="button-view-video"
+                              className="flex items-center space-x-1"
+                            >
+                              <Eye className="h-3 w-3" />
+                              <span>View</span>
+                            </Button>
+                          )}
+                          {assessmentLinks?.videoResumeUrl && (
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => setShowUploadModal({ type: 'video', show: true })}
+                              data-testid="button-upload-video"
+                              className="flex items-center space-x-1"
+                            >
+                              <Upload className="h-3 w-3" />
+                              <span>Upload Completed</span>
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center space-x-3">
-                        <div className="w-4 h-4 border border-primary text-primary flex items-center justify-center text-xs font-bold">3</div>
-                        <span className="text-sm text-muted-foreground">Complete Skills Assessment</span>
+
+                      {/* Psychometric Assessment */}
+                      <div className="p-3 border border-border bg-muted/20">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center space-x-3">
+                            {student?.psychometricResults ? (
+                              <CheckCircle className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <div className="w-4 h-4 border border-primary text-primary flex items-center justify-center text-xs font-bold">3</div>
+                            )}
+                            <span className="text-sm font-medium flex items-center space-x-2">
+                              <Brain className="h-4 w-4" />
+                              <span>Psychometric Assessment</span>
+                            </span>
+                          </div>
+                          {student?.psychometricResults && (
+                            <Badge variant="secondary" className="text-xs">Completed</Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground mb-3">Complete skills and personality assessment</p>
+                        <div className="flex space-x-2">
+                          {assessmentLinks?.psychometricUrl ? (
+                            <Button 
+                              size="sm" 
+                              onClick={() => window.open(assessmentLinks.psychometricUrl, '_blank')}
+                              data-testid="button-psychometric-test"
+                              className="flex items-center space-x-2"
+                            >
+                              <Brain className="h-4 w-4" />
+                              <span>Take Assessment</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </Button>
+                          ) : (
+                            <div className="text-xs text-muted-foreground italic">Assessment link will be provided by admin</div>
+                          )}
+                          {student?.psychometricResults && (
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => window.open(student.psychometricResults!, '_blank')}
+                              data-testid="button-view-psychometric"
+                              className="flex items-center space-x-1"
+                            >
+                              <Eye className="h-3 w-3" />
+                              <span>View Results</span>
+                            </Button>
+                          )}
+                          {assessmentLinks?.psychometricUrl && (
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
+                              data-testid="button-upload-psychometric"
+                              className="flex items-center space-x-1"
+                            >
+                              <Upload className="h-3 w-3" />
+                              <span>Upload Results</span>
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </CardContent>
@@ -381,10 +657,28 @@ export default function StudentDashboard() {
                         </div>
                       </div>
                     </div>
-                    <Button size="sm" variant="outline">
-                      <Edit className="h-4 w-4 mr-2" />
-                      Edit Profile
-                    </Button>
+                    <div className="flex space-x-2">
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        onClick={handleEditProfile}
+                        data-testid="button-edit-profile"
+                      >
+                        <Edit className="h-4 w-4 mr-2" />
+                        Edit Profile
+                      </Button>
+                      {student?.resumeUrl && (
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          onClick={handleViewResume}
+                          data-testid="button-view-resume"
+                        >
+                          <Eye className="h-4 w-4 mr-2" />
+                          View Resume
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -535,6 +829,197 @@ export default function StudentDashboard() {
           )}
         </main>
       </div>
+
+      {/* Upload Assessment Modal */}
+      <Dialog open={showUploadModal.show} onOpenChange={(open) => !open && setShowUploadModal({ type: null, show: false })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Upload {showUploadModal.type === 'video' ? 'Video Resume' : 'Psychometric Assessment Results'}
+            </DialogTitle>
+            <DialogDescription>
+              Please provide the URL/link to your completed {showUploadModal.type === 'video' ? 'video resume' : 'assessment results'} from the external platform.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="upload-url">URL/Link</Label>
+              <Input
+                id="upload-url"
+                placeholder={`Enter ${showUploadModal.type === 'video' ? 'video' : 'results'} URL...`}
+                value={uploadUrl}
+                onChange={(e) => setUploadUrl(e.target.value)}
+                data-testid="input-upload-url"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setShowUploadModal({ type: null, show: false });
+                setUploadUrl('');
+              }}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleUploadSubmit} 
+              disabled={submitAssessmentMutation.isPending}
+              data-testid="button-submit-upload"
+            >
+              {submitAssessmentMutation.isPending ? 'Uploading...' : 'Submit'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Profile Modal */}
+      <Dialog open={showEditModal} onOpenChange={(open) => !open && setShowEditModal(false)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Your Profile</DialogTitle>
+            <DialogDescription>
+              Update your profile information to help employers find the best opportunities for you.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-name">Full Name</Label>
+                <Input
+                  id="edit-name"
+                  value={editFormData.name || ''}
+                  onChange={(e) => setEditFormData({...editFormData, name: e.target.value})}
+                  data-testid="input-edit-name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-phone">Phone Number</Label>
+                <Input
+                  id="edit-phone"
+                  value={editFormData.phone || ''}
+                  onChange={(e) => setEditFormData({...editFormData, phone: e.target.value})}
+                  data-testid="input-edit-phone"
+                />
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-university">University</Label>
+                <Input
+                  id="edit-university"
+                  value={editFormData.university || ''}
+                  onChange={(e) => setEditFormData({...editFormData, university: e.target.value})}
+                  data-testid="input-edit-university"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-course">Course/Degree</Label>
+                <Input
+                  id="edit-course"
+                  value={editFormData.course || ''}
+                  onChange={(e) => setEditFormData({...editFormData, course: e.target.value})}
+                  data-testid="input-edit-course"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-year">Graduation Year</Label>
+              <Input
+                id="edit-year"
+                value={editFormData.year || ''}
+                onChange={(e) => setEditFormData({...editFormData, year: e.target.value})}
+                placeholder="e.g., 2025"
+                data-testid="input-edit-year"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-technical-skills">Technical Skills</Label>
+              <Input
+                id="edit-technical-skills"
+                value={editFormData.technicalSkills || ''}
+                onChange={(e) => setEditFormData({...editFormData, technicalSkills: e.target.value})}
+                placeholder="e.g., JavaScript, React, Python, etc. (comma-separated)"
+                data-testid="input-edit-technical-skills"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-soft-skills">Soft Skills</Label>
+              <Input
+                id="edit-soft-skills"
+                value={editFormData.softSkills || ''}
+                onChange={(e) => setEditFormData({...editFormData, softSkills: e.target.value})}
+                placeholder="e.g., Communication, Leadership, Problem Solving, etc. (comma-separated)"
+                data-testid="input-edit-soft-skills"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-start-date">Availability</Label>
+                <select 
+                  id="edit-start-date"
+                  className="w-full px-3 py-2 border border-border bg-background text-foreground"
+                  value={editFormData.startDate || ''}
+                  onChange={(e) => setEditFormData({...editFormData, startDate: e.target.value})}
+                  data-testid="select-edit-start-date"
+                >
+                  <option value="">Select availability</option>
+                  <option value="immediate">Immediate</option>
+                  <option value="within_month">Within a month</option>
+                  <option value="specific">Specific date</option>
+                </select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-duration">Preferred Duration</Label>
+                <select 
+                  id="edit-duration"
+                  className="w-full px-3 py-2 border border-border bg-background text-foreground"
+                  value={editFormData.duration || ''}
+                  onChange={(e) => setEditFormData({...editFormData, duration: e.target.value})}
+                  data-testid="select-edit-duration"
+                >
+                  <option value="">Select duration</option>
+                  <option value="1_month">1 month</option>
+                  <option value="up_to_6_months">Up to 6 months</option>
+                  <option value="longer">6+ months</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-preferred-roles">Preferred Roles</Label>
+              <Input
+                id="edit-preferred-roles"
+                value={editFormData.preferredRoles || ''}
+                onChange={(e) => setEditFormData({...editFormData, preferredRoles: e.target.value})}
+                placeholder="e.g., Frontend Developer, UI/UX Designer, Data Analyst, etc. (comma-separated)"
+                data-testid="input-edit-preferred-roles"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowEditModal(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleProfileSubmit} 
+              disabled={updateProfileMutation.isPending}
+              data-testid="button-save-profile"
+            >
+              {updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

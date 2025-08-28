@@ -441,6 +441,191 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get assessment URLs for current student (student only)
+  app.get("/api/student/assessment-links", verifyStudentToken, async (req: any, res) => {
+    try {
+      const student = await storage.getStudent(req.studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
+      res.json({ 
+        videoResumeUrl: student.videoIntro,
+        psychometricUrl: student.psychometricResults 
+      });
+    } catch (error) {
+      console.error('Error fetching student assessment URLs:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Send message (admin only)
+  app.post("/api/admin/messages/send", verifyToken, async (req: any, res) => {
+    try {
+      const { studentId, content } = req.body;
+      
+      if (!studentId || !content) {
+        return res.status(400).json({ message: "Student ID and content are required" });
+      }
+
+      const message = await storage.sendMessage({
+        studentId,
+        adminId: req.admin.id,
+        content,
+        senderType: 'admin',
+        senderId: req.admin.id,
+        isRead: false,
+      });
+      
+      res.json({
+        message: "Message sent successfully",
+        data: message
+      });
+    } catch (error) {
+      console.error('Error sending admin message:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Get conversation messages (admin only)
+  app.get("/api/admin/messages/:studentId", verifyToken, async (req: any, res) => {
+    try {
+      const messages = await storage.getConversationMessages(req.params.studentId, req.admin.id);
+      
+      // Mark messages as read for this admin
+      await storage.markMessagesAsRead(req.params.studentId, req.admin.id, req.admin.id, 'admin');
+      
+      res.json(messages);
+    } catch (error) {
+      console.error('Error fetching admin conversation messages:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Get all conversations for admin (admin only)
+  app.get("/api/admin/conversations", verifyToken, async (req: any, res) => {
+    try {
+      const conversations = await storage.getAdminConversations(req.admin.id);
+      res.json(conversations);
+    } catch (error) {
+      console.error('Error fetching admin conversations:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Submit assessment completion (student only)
+  app.post("/api/student/assessment-complete", verifyStudentToken, async (req: any, res) => {
+    try {
+      const { assessmentType, uploadUrl } = req.body;
+      
+      if (!assessmentType || !uploadUrl) {
+        return res.status(400).json({ message: "Assessment type and upload URL are required" });
+      }
+
+      const updateData: any = {};
+      if (assessmentType === 'video') {
+        updateData.videoIntro = uploadUrl;
+      } else if (assessmentType === 'psychometric') {
+        updateData.psychometricResults = uploadUrl;
+      } else {
+        return res.status(400).json({ message: "Invalid assessment type" });
+      }
+
+      const updatedStudent = await storage.updateStudent(req.studentId, updateData);
+      
+      res.json({
+        message: "Assessment completion recorded successfully",
+        student: updatedStudent
+      });
+    } catch (error) {
+      console.error('Error recording assessment completion:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Update student profile (student only)
+  app.put("/api/student/profile", verifyStudentToken, async (req: any, res) => {
+    try {
+      const updateData = req.body;
+      
+      // Remove fields that shouldn't be updated by students
+      delete updateData.id;
+      delete updateData.email; // Email changes require special handling
+      delete updateData.password;
+      delete updateData.status;
+      delete updateData.appliedAt;
+      delete updateData.createdAt;
+      delete updateData.updatedAt;
+      
+      const updatedStudent = await storage.updateStudent(req.studentId, {
+        ...updateData,
+        updatedAt: new Date()
+      });
+      
+      res.json({
+        message: "Profile updated successfully",
+        student: updatedStudent
+      });
+    } catch (error) {
+      console.error('Error updating student profile:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Send message (student only)
+  app.post("/api/student/messages/send", verifyStudentToken, async (req: any, res) => {
+    try {
+      const { adminId, content } = req.body;
+      
+      if (!adminId || !content) {
+        return res.status(400).json({ message: "Admin ID and content are required" });
+      }
+
+      const message = await storage.sendMessage({
+        studentId: req.studentId,
+        adminId,
+        content,
+        senderType: 'student',
+        senderId: req.studentId,
+        isRead: false,
+      });
+      
+      res.json({
+        message: "Message sent successfully",
+        data: message
+      });
+    } catch (error) {
+      console.error('Error sending message:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Get conversation messages (student only)
+  app.get("/api/student/messages/:adminId", verifyStudentToken, async (req: any, res) => {
+    try {
+      const messages = await storage.getConversationMessages(req.studentId, req.params.adminId);
+      
+      // Mark messages as read for this student
+      await storage.markMessagesAsRead(req.studentId, req.params.adminId, req.studentId, 'student');
+      
+      res.json(messages);
+    } catch (error) {
+      console.error('Error fetching conversation messages:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Get all conversations for student (student only)
+  app.get("/api/student/conversations", verifyStudentToken, async (req: any, res) => {
+    try {
+      const conversations = await storage.getStudentConversations(req.studentId);
+      res.json(conversations);
+    } catch (error) {
+      console.error('Error fetching student conversations:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Create test student account (development only)
   app.post("/api/create-test-student", async (req, res) => {
     if (process.env.NODE_ENV === 'production') {
