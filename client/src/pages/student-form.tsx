@@ -77,7 +77,7 @@ const steps = [
 export default function StudentForm() {
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState<StudentFormData>(initialFormData);
-  const [showWelcomePopup, setShowWelcomePopup] = useState(false);
+  const [showWelcomePopup, setShowWelcomePopup] = useState(true);
 
   // Show welcome popup on first visit
   useEffect(() => {
