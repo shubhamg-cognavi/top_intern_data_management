@@ -393,13 +393,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Set assessment links for student (admin only)
+  // Set assessment URLs for student (admin only)
   app.post("/api/admin/assessment-links", verifyToken, async (req: any, res) => {
     try {
       const { studentId, videoResumeUrl, psychometricUrl } = req.body;
       
       if (!studentId || (!videoResumeUrl && !psychometricUrl)) {
-        return res.status(400).json({ message: "Student ID and at least one assessment link are required" });
+        return res.status(400).json({ message: "Student ID and at least one assessment URL are required" });
       }
 
       // Verify student exists
@@ -408,27 +408,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Student not found" });
       }
 
-      const assessmentLink = await storage.setAssessmentLinks({
-        studentId,
-        videoResumeUrl,
-        psychometricUrl,
-        adminId: req.admin.id
+      const updatedStudent = await storage.setStudentAssessmentUrls(studentId, {
+        videoIntro: videoResumeUrl || undefined,
+        psychometricResults: psychometricUrl || undefined
       });
       
-      res.json(assessmentLink);
+      res.json({
+        message: "Assessment URLs updated successfully",
+        student: updatedStudent
+      });
     } catch (error) {
-      console.error('Error setting assessment links:', error);
+      console.error('Error setting assessment URLs:', error);
       res.status(500).json({ message: "Internal server error" });
     }
   });
 
-  // Get assessment links for student (admin only)
+  // Get assessment URLs for student (admin only)
   app.get("/api/admin/assessment-links/:studentId", verifyToken, async (req, res) => {
     try {
-      const assessmentLinks = await storage.getAssessmentLinks(req.params.studentId);
-      res.json(assessmentLinks || { videoResumeUrl: null, psychometricUrl: null });
+      const student = await storage.getStudent(req.params.studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
+      res.json({ 
+        videoResumeUrl: student.videoIntro,
+        psychometricUrl: student.psychometricResults 
+      });
     } catch (error) {
-      console.error('Error fetching assessment links:', error);
+      console.error('Error fetching assessment URLs:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Create test student account (development only)
+  app.post("/api/create-test-student", async (req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(404).json({ message: "Not found" });
+    }
+    
+    try {
+      const hashedPassword = await bcrypt.hash("testpass123", 10);
+      
+      const testStudent = await storage.createStudent({
+        name: "Test Student",
+        email: "test@student.com",
+        phone: "+91-9876543210",
+        university: "Test University",
+        course: "Computer Science Engineering",
+        year: "2025",
+        technicalSkills: ["JavaScript", "React", "Node.js", "Python"],
+        softSkills: ["Communication", "Leadership", "Problem Solving"],
+        projects: [
+          {
+            title: "E-commerce Web App",
+            description: "Built a full-stack e-commerce application with React and Node.js",
+            link: "https://github.com/test/ecommerce"
+          }
+        ],
+        startDate: "immediate",
+        duration: "up_to_6_months",
+        preferredRoles: ["frontend_developer", "fullstack_developer"],
+        password: hashedPassword
+      });
+
+      res.json({ 
+        message: "Test student created successfully",
+        credentials: {
+          email: "test@student.com",
+          password: "testpass123"
+        },
+        studentId: testStudent.id 
+      });
+    } catch (error) {
+      console.error('Error creating test student:', error);
       res.status(500).json({ message: "Internal server error" });
     }
   });

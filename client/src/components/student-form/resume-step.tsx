@@ -35,8 +35,13 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep, onF
       }
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Submission successful:', data);
       setShowThankYou(true);
+      toast({
+        title: "Application Submitted!",
+        description: "Your application has been successfully submitted. Thank you!",
+      });
     },
     onError: (error: any) => {
       toast({
@@ -202,7 +207,7 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep, onF
 
       {/* Thank You Dialog */}
       <Dialog open={showThankYou} onOpenChange={setShowThankYou}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md z-[100]">
           <DialogHeader className="text-center">
             <div className="flex justify-center mb-4">
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">

@@ -183,6 +183,22 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(assessmentLinks.createdAt));
   }
 
+  async setStudentAssessmentUrls(studentId: string, data: {
+    videoIntro?: string;
+    psychometricResults?: string;
+  }): Promise<Student | undefined> {
+    const updateData: any = {};
+    if (data.videoIntro !== undefined) updateData.videoIntro = data.videoIntro;
+    if (data.psychometricResults !== undefined) updateData.psychometricResults = data.psychometricResults;
+    
+    const [student] = await db
+      .update(students)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(students.id, studentId))
+      .returning();
+    return student || undefined;
+  }
+
   async getActiveAssessmentLinks(): Promise<AssessmentLink[]> {
     return await db
       .select()
