@@ -8,6 +8,7 @@ export const students = pgTable("students", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
+  password: text("password"), // For student authentication - optional for existing students
   phone: text("phone").notNull(),
   university: text("university").notNull(),
   course: text("course"),
@@ -52,6 +53,49 @@ export const admins = pgTable("admins", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Notifications table for admin-to-student messaging
+export const notifications = pgTable("notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").notNull().references(() => students.id),
+  adminId: varchar("admin_id").notNull().references(() => admins.id),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  read: boolean("read").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Assessment links configuration table (managed by admin)
+export const assessmentLinks = pgTable("assessment_links", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  type: text("type").notNull(), // 'video_resume' or 'psychometric_test'
+  title: text("title").notNull(),
+  url: text("url").notNull(),
+  description: text("description"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Relations
+export const studentsRelations = relations(students, ({ many }) => ({
+  notifications: many(notifications),
+}));
+
+export const adminsRelations = relations(admins, ({ many }) => ({
+  notifications: many(notifications),
+}));
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  student: one(students, {
+    fields: [notifications.studentId],
+    references: [students.id],
+  }),
+  admin: one(admins, {
+    fields: [notifications.adminId],
+    references: [admins.id],
+  }),
+}));
+
 // Insert schemas
 export const insertStudentSchema = createInsertSchema(students).omit({
   id: true,
@@ -64,10 +108,33 @@ export const insertAdminSchema = createInsertSchema(admins).omit({
   createdAt: true,
 });
 
+export const insertNotificationSchema = createInsertSchema(notifications).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAssessmentLinkSchema = createInsertSchema(assessmentLinks).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Update schemas
 export const updateStudentSchema = insertStudentSchema.partial();
 export const updateStudentStatusSchema = z.object({
   status: z.enum(['invited', 'applied', 'under_review', 'accepted', 'live']),
+});
+export const updateAssessmentLinkSchema = insertAssessmentLinkSchema.partial();
+
+// Student login schema
+export const studentLoginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+});
+
+export const studentSignupSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
 });
 
 // Types
@@ -77,3 +144,10 @@ export type UpdateStudentStatus = z.infer<typeof updateStudentStatusSchema>;
 export type Student = typeof students.$inferSelect;
 export type Admin = typeof admins.$inferSelect;
 export type InsertAdmin = z.infer<typeof insertAdminSchema>;
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type AssessmentLink = typeof assessmentLinks.$inferSelect;
+export type InsertAssessmentLink = z.infer<typeof insertAssessmentLinkSchema>;
+export type UpdateAssessmentLink = z.infer<typeof updateAssessmentLinkSchema>;
+export type StudentLogin = z.infer<typeof studentLoginSchema>;
+export type StudentSignup = z.infer<typeof studentSignupSchema>;

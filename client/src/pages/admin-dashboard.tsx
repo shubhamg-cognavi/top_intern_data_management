@@ -20,6 +20,7 @@ import {
   BarChart3,
   Columns
 } from "lucide-react";
+import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
 export default function AdminDashboard() {
   const [, setLocation] = useLocation();
@@ -120,7 +121,7 @@ export default function AdminDashboard() {
                 <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
                   <Compass className="text-primary-foreground text-sm" />
                 </div>
-                <span className="text-xl font-bold text-foreground">cognavi</span>
+                <img src={cognaviLogo} alt="Cognavi" className="h-6" />
               </div>
               <Badge variant="secondary">Admin Dashboard</Badge>
             </div>

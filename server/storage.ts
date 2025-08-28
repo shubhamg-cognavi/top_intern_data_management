@@ -1,12 +1,19 @@
 import { 
   students, 
   admins,
+  notifications,
+  assessmentLinks,
   type Student, 
   type Admin,
+  type Notification,
+  type AssessmentLink,
   type InsertStudent, 
   type InsertAdmin,
+  type InsertNotification,
+  type InsertAssessmentLink,
   type UpdateStudent,
-  type UpdateStudentStatus
+  type UpdateStudentStatus,
+  type UpdateAssessmentLink
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, ilike, and, or, desc } from "drizzle-orm";
@@ -26,6 +33,18 @@ export interface IStorage {
   getAdmin(id: string): Promise<Admin | undefined>;
   getAdminByEmail(email: string): Promise<Admin | undefined>;
   createAdmin(admin: InsertAdmin): Promise<Admin>;
+  
+  // Notification operations
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  getStudentNotifications(studentId: string): Promise<Notification[]>;
+  markNotificationAsRead(notificationId: string): Promise<Notification | undefined>;
+  
+  // Assessment Link operations
+  createAssessmentLink(link: InsertAssessmentLink): Promise<AssessmentLink>;
+  getAssessmentLinks(): Promise<AssessmentLink[]>;
+  getActiveAssessmentLinks(): Promise<AssessmentLink[]>;
+  updateAssessmentLink(id: string, link: UpdateAssessmentLink): Promise<AssessmentLink | undefined>;
+  deleteAssessmentLink(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -45,17 +64,24 @@ export class DatabaseStorage implements IStorage {
       .insert(students)
       .values({
         ...insertStudent,
-        appliedAt: new Date(),
         status: 'applied'
-      })
+      } as any)
       .returning();
-    return student;
+    
+    // Update appliedAt separately since it's not in the insert schema
+    const [updatedStudent] = await db
+      .update(students)
+      .set({ appliedAt: new Date() })
+      .where(eq(students.id, student.id))
+      .returning();
+    
+    return updatedStudent;
   }
 
   async updateStudent(id: string, updateStudent: UpdateStudent): Promise<Student | undefined> {
     const [student] = await db
       .update(students)
-      .set({ ...updateStudent, updatedAt: new Date() })
+      .set({ ...updateStudent, updatedAt: new Date() } as any)
       .where(eq(students.id, id))
       .returning();
     return student || undefined;
@@ -113,6 +139,69 @@ export class DatabaseStorage implements IStorage {
       .values(insertAdmin)
       .returning();
     return admin;
+  }
+
+  // Notification operations
+  async createNotification(insertNotification: InsertNotification): Promise<Notification> {
+    const [notification] = await db
+      .insert(notifications)
+      .values(insertNotification)
+      .returning();
+    return notification;
+  }
+
+  async getStudentNotifications(studentId: string): Promise<Notification[]> {
+    return await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.studentId, studentId))
+      .orderBy(desc(notifications.createdAt));
+  }
+
+  async markNotificationAsRead(notificationId: string): Promise<Notification | undefined> {
+    const [notification] = await db
+      .update(notifications)
+      .set({ read: true })
+      .where(eq(notifications.id, notificationId))
+      .returning();
+    return notification || undefined;
+  }
+
+  // Assessment Link operations
+  async createAssessmentLink(insertLink: InsertAssessmentLink): Promise<AssessmentLink> {
+    const [link] = await db
+      .insert(assessmentLinks)
+      .values(insertLink)
+      .returning();
+    return link;
+  }
+
+  async getAssessmentLinks(): Promise<AssessmentLink[]> {
+    return await db
+      .select()
+      .from(assessmentLinks)
+      .orderBy(desc(assessmentLinks.createdAt));
+  }
+
+  async getActiveAssessmentLinks(): Promise<AssessmentLink[]> {
+    return await db
+      .select()
+      .from(assessmentLinks)
+      .where(eq(assessmentLinks.isActive, true))
+      .orderBy(desc(assessmentLinks.createdAt));
+  }
+
+  async updateAssessmentLink(id: string, updateLink: UpdateAssessmentLink): Promise<AssessmentLink | undefined> {
+    const [link] = await db
+      .update(assessmentLinks)
+      .set({ ...updateLink, updatedAt: new Date() })
+      .where(eq(assessmentLinks.id, id))
+      .returning();
+    return link || undefined;
+  }
+
+  async deleteAssessmentLink(id: string): Promise<void> {
+    await db.delete(assessmentLinks).where(eq(assessmentLinks.id, id));
   }
 }
 

@@ -8,6 +8,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Compass, X } from "lucide-react";
+import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
 export default function AdminLogin() {
   const [, setLocation] = useLocation();
@@ -63,7 +64,7 @@ export default function AdminLogin() {
             <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
               <Compass className="text-primary-foreground text-sm" />
             </div>
-            <span className="text-xl font-bold text-foreground">cognavi</span>
+            <img src={cognaviLogo} alt="Cognavi" className="h-6" />
           </div>
           <CardTitle className="text-2xl font-bold text-foreground">Admin Login</CardTitle>
           <p className="text-muted-foreground mt-2">Access the Cognavi dashboard</p>

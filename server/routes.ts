@@ -1,7 +1,12 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertStudentSchema, updateStudentStatusSchema } from "@shared/schema";
+import { 
+  insertStudentSchema, 
+  updateStudentStatusSchema, 
+  studentLoginSchema,
+  studentSignupSchema 
+} from "@shared/schema";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -26,7 +31,7 @@ const upload = multer({
   },
 });
 
-// Middleware to verify JWT token
+// Middleware to verify admin JWT token
 const verifyToken = (req: any, res: any, next: any) => {
   const token = req.headers.authorization?.replace('Bearer ', '');
   
@@ -43,7 +48,176 @@ const verifyToken = (req: any, res: any, next: any) => {
   }
 };
 
+// Middleware to verify student JWT token
+const verifyStudentToken = (req: any, res: any, next: any) => {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  
+  if (!token) {
+    return res.status(401).json({ message: 'Access denied. Please log in.' });
+  }
+
+  try {
+    const decoded: any = jwt.verify(token, JWT_SECRET);
+    if (decoded.type !== 'student') {
+      return res.status(403).json({ message: 'Access denied. Invalid account type.' });
+    }
+    req.student = decoded;
+    next();
+  } catch (error) {
+    res.status(400).json({ message: 'Invalid token.' });
+  }
+};
+
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Student authentication routes
+  
+  // Student signup (create account with password)
+  app.post("/api/student/signup", async (req, res) => {
+    try {
+      const validatedData = studentSignupSchema.parse(req.body);
+      
+      // Check if student already exists
+      const existingStudent = await storage.getStudentByEmail(validatedData.email);
+      if (existingStudent && existingStudent.password) {
+        return res.status(409).json({ message: "Account already exists. Please log in." });
+      }
+
+      const hashedPassword = await bcrypt.hash(validatedData.password, 10);
+      
+      if (existingStudent) {
+        // Update existing student with password
+        const updatedStudent = await storage.updateStudent(existingStudent.id, { 
+          password: hashedPassword 
+        });
+        
+        const token = jwt.sign({
+          id: updatedStudent!.id,
+          email: updatedStudent!.email,
+          type: 'student'
+        }, JWT_SECRET, { expiresIn: '30d' });
+        
+        res.json({
+          token,
+          student: {
+            id: updatedStudent!.id,
+            email: updatedStudent!.email,
+            name: updatedStudent!.name,
+          }
+        });
+      } else {
+        // Create new student with just email and password
+        const newStudent = await storage.createStudent({
+          name: '',
+          email: validatedData.email,
+          password: hashedPassword,
+          phone: '',
+          university: '',
+          status: 'invited'
+        });
+        
+        const token = jwt.sign({
+          id: newStudent.id,
+          email: newStudent.email,
+          type: 'student'
+        }, JWT_SECRET, { expiresIn: '30d' });
+        
+        res.json({
+          token,
+          student: {
+            id: newStudent.id,
+            email: newStudent.email,
+            name: newStudent.name,
+          }
+        });
+      }
+    } catch (error) {
+      console.error('Error during student signup:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Student login
+  app.post("/api/student/login", async (req, res) => {
+    try {
+      const validatedData = studentLoginSchema.parse(req.body);
+      
+      const student = await storage.getStudentByEmail(validatedData.email);
+      if (!student || !student.password) {
+        return res.status(401).json({ message: "Invalid credentials or account not set up" });
+      }
+
+      const isValidPassword = await bcrypt.compare(validatedData.password, student.password);
+      if (!isValidPassword) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      const token = jwt.sign({
+        id: student.id,
+        email: student.email,
+        type: 'student'
+      }, JWT_SECRET, { expiresIn: '30d' });
+      
+      res.json({
+        token,
+        student: {
+          id: student.id,
+          email: student.email,
+          name: student.name,
+        }
+      });
+    } catch (error) {
+      console.error('Error during student login:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Get student profile (student only)
+  app.get("/api/student/profile", verifyStudentToken, async (req: any, res) => {
+    try {
+      const student = await storage.getStudent(req.student.id);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      res.json(student);
+    } catch (error) {
+      console.error('Error fetching student profile:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Get student notifications (student only)
+  app.get("/api/student/notifications", verifyStudentToken, async (req: any, res) => {
+    try {
+      const notifications = await storage.getStudentNotifications(req.student.id);
+      res.json(notifications);
+    } catch (error) {
+      console.error('Error fetching notifications:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Mark notification as read (student only)
+  app.patch("/api/student/notifications/:id/read", verifyStudentToken, async (req: any, res) => {
+    try {
+      const notification = await storage.markNotificationAsRead(req.params.id);
+      if (!notification) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+      res.json(notification);
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Student routes
   
   // Submit student application
@@ -186,6 +360,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(metrics);
     } catch (error) {
       console.error('Error fetching metrics:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Send notification to student (admin only)
+  app.post("/api/admin/notifications", verifyToken, async (req: any, res) => {
+    try {
+      const { studentId, title, message } = req.body;
+      
+      if (!studentId || !title || !message) {
+        return res.status(400).json({ message: "Student ID, title, and message are required" });
+      }
+
+      // Verify student exists
+      const student = await storage.getStudent(studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      const notification = await storage.createNotification({
+        studentId,
+        adminId: req.admin.id,
+        title,
+        message
+      });
+      
+      res.json(notification);
+    } catch (error) {
+      console.error('Error creating notification:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Set assessment links for student (admin only)
+  app.post("/api/admin/assessment-links", verifyToken, async (req: any, res) => {
+    try {
+      const { studentId, videoResumeUrl, psychometricUrl } = req.body;
+      
+      if (!studentId || (!videoResumeUrl && !psychometricUrl)) {
+        return res.status(400).json({ message: "Student ID and at least one assessment link are required" });
+      }
+
+      // Verify student exists
+      const student = await storage.getStudent(studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      const assessmentLink = await storage.setAssessmentLinks({
+        studentId,
+        videoResumeUrl,
+        psychometricUrl,
+        adminId: req.admin.id
+      });
+      
+      res.json(assessmentLink);
+    } catch (error) {
+      console.error('Error setting assessment links:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Get assessment links for student (admin only)
+  app.get("/api/admin/assessment-links/:studentId", verifyToken, async (req, res) => {
+    try {
+      const assessmentLinks = await storage.getAssessmentLinks(req.params.studentId);
+      res.json(assessmentLinks || { videoResumeUrl: null, psychometricUrl: null });
+    } catch (error) {
+      console.error('Error fetching assessment links:', error);
       res.status(500).json({ message: "Internal server error" });
     }
   });

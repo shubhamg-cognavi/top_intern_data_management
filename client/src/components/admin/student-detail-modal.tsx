@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { type Student } from "@shared/schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import SendNotificationModal from "@/components/admin/send-notification-modal";
+import AssessmentLinksModal from "@/components/admin/assessment-links-modal";
 import { 
   X, 
   User, 
@@ -207,7 +209,10 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
             <div className="space-y-6">
               {/* Assessments */}
               <div>
-                <h3 className="font-semibold text-foreground mb-3">Assessments</h3>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-semibold text-foreground">Assessments</h3>
+                  <AssessmentLinksModal student={student} />
+                </div>
                 
                 {student.videoIntro && (
                   <Card className="bg-muted/30 mb-4">
@@ -248,6 +253,12 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
                     </CardContent>
                   </Card>
                 )}
+              </div>
+
+              {/* Send Notification */}
+              <div>
+                <h3 className="font-semibold text-foreground mb-3">Communication</h3>
+                <SendNotificationModal student={student} />
               </div>
 
               {/* Contact Info */}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -8,7 +8,9 @@ import SkillsSelectionStep from "@/components/student-form/skills-selection-step
 import AvailabilityStep from "@/components/student-form/availability-step";
 import ProjectsStep from "@/components/student-form/projects-step";
 import ResumeStep from "@/components/student-form/resume-step";
+import WelcomePopup from "@/components/welcome-popup";
 import { ChevronLeft, ChevronRight, Check, Compass } from "lucide-react";
+import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
 export interface StudentFormData {
   // Personal details
@@ -75,6 +77,20 @@ const steps = [
 export default function StudentForm() {
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState<StudentFormData>(initialFormData);
+  const [showWelcomePopup, setShowWelcomePopup] = useState(false);
+
+  // Show welcome popup on first visit
+  useEffect(() => {
+    const hasSeenWelcome = localStorage.getItem('cognaviWelcomeSeen');
+    if (!hasSeenWelcome) {
+      setShowWelcomePopup(true);
+    }
+  }, []);
+
+  const handleCloseWelcome = () => {
+    setShowWelcomePopup(false);
+    localStorage.setItem('cognaviWelcomeSeen', 'true');
+  };
 
   const progress = ((currentStep + 1) / steps.length) * 100;
   const CurrentStepComponent = steps[currentStep].component;
@@ -110,14 +126,17 @@ export default function StudentForm() {
               <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
                 <Compass className="text-primary-foreground text-sm" />
               </div>
-              <span className="text-xl font-bold text-foreground">cognavi</span>
+              <img src={cognaviLogo} alt="Cognavi" className="h-6" />
             </div>
             <div className="flex items-center space-x-6">
               <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
               <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">About us</a>
               <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">Contact us</a>
+              <Link href="/student/login">
+                <Button variant="outline" size="sm" data-testid="button-student-login">Student Login</Button>
+              </Link>
               <Link href="/admin/login">
-                <Button variant="ghost" data-testid="button-admin-login">LOGIN</Button>
+                <Button variant="ghost" size="sm" data-testid="button-admin-login">Admin</Button>
               </Link>
             </div>
           </div>
@@ -180,6 +199,12 @@ export default function StudentForm() {
           </Card>
         </div>
       </div>
+
+      {/* Welcome Popup */}
+      <WelcomePopup 
+        isOpen={showWelcomePopup} 
+        onClose={handleCloseWelcome} 
+      />
     </div>
   );
 }
