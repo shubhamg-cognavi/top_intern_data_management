@@ -95,6 +95,11 @@ export default function StudentForm() {
     setFormData(prev => ({ ...prev, ...updates }));
   };
 
+  const resetForm = () => {
+    setFormData(initialFormData);
+    setCurrentStep(0);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
@@ -168,6 +173,7 @@ export default function StudentForm() {
                   formData={formData} 
                   updateFormData={updateFormData} 
                   isSubmitStep={true}
+                  onFormReset={resetForm}
                 />
               )}
             </div>

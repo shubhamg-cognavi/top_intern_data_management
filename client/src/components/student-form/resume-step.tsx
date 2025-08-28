@@ -4,20 +4,23 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StudentFormData } from "@/pages/student-form";
 import { FileUpload } from "@/components/ui/file-upload";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Check, Upload } from "lucide-react";
+import { Check, Upload, CheckCircle, Compass } from "lucide-react";
 
 interface ResumeStepProps {
   formData: StudentFormData;
   updateFormData: (updates: Partial<StudentFormData>) => void;
   isSubmitStep?: boolean;
+  onFormReset?: () => void;
 }
 
-export default function ResumeStep({ formData, updateFormData, isSubmitStep }: ResumeStepProps) {
+export default function ResumeStep({ formData, updateFormData, isSubmitStep, onFormReset }: ResumeStepProps) {
+  const [showThankYou, setShowThankYou] = useState(false);
   const { toast } = useToast();
 
   const submitMutation = useMutation({
@@ -33,10 +36,7 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep }: R
       return response.json();
     },
     onSuccess: () => {
-      toast({
-        title: "Application Submitted!",
-        description: "Your profile has been successfully submitted. You will receive a confirmation email shortly.",
-      });
+      setShowThankYou(true);
     },
     onError: (error: any) => {
       toast({
@@ -199,6 +199,48 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep }: R
           </div>
         </CardContent>
       </Card>
+
+      {/* Thank You Dialog */}
+      <Dialog open={showThankYou} onOpenChange={setShowThankYou}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="text-center">
+            <div className="flex justify-center mb-4">
+              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
+                <CheckCircle className="w-8 h-8 text-green-600" />
+              </div>
+            </div>
+            <DialogTitle className="text-2xl font-bold text-center">
+              Application Submitted Successfully!
+            </DialogTitle>
+          </DialogHeader>
+          <div className="text-center space-y-4">
+            <div className="flex items-center justify-center space-x-2 mb-4">
+              <div className="w-6 h-6 bg-primary rounded-full flex items-center justify-center">
+                <Compass className="text-primary-foreground text-sm" />
+              </div>
+              <span className="text-lg font-semibold text-foreground">Cognavi Lemons</span>
+            </div>
+            <p className="text-muted-foreground">
+              Thank you for submitting your profile! Our team will review your application and get back to you soon.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              You will receive a confirmation email shortly with your application details.
+            </p>
+            <Button
+              onClick={() => {
+                setShowThankYou(false);
+                if (onFormReset) {
+                  onFormReset();
+                }
+              }}
+              className="w-full mt-6"
+              data-testid="button-return-home"
+            >
+              Return to Home
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
