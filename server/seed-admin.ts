@@ -33,6 +33,6 @@ export async function seedAdmin() {
 }
 
 // Run seed if this file is executed directly
-if (require.main === module) {
+if (import.meta.url === `file://${process.argv[1]}`) {
   seedAdmin().then(() => process.exit(0));
 }
