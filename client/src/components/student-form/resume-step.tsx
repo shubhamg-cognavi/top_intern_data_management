@@ -18,7 +18,6 @@ interface ResumeStepProps {
 }
 
 export default function ResumeStep({ formData, updateFormData, isSubmitStep }: ResumeStepProps) {
-  const [agreed, setAgreed] = useState(false);
   const { toast } = useToast();
 
   const submitMutation = useMutation({
@@ -49,7 +48,7 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep }: R
   });
 
   const handleSubmit = async () => {
-    if (!agreed) {
+    if (!formData.termsAgreed) {
       toast({
         title: "Agreement Required",
         description: "Please agree to the Terms and Conditions to submit your application.",
@@ -126,8 +125,8 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep }: R
         <div className="flex items-start space-x-3">
           <Checkbox
             id="terms"
-            checked={agreed}
-            onCheckedChange={(checked) => setAgreed(checked === true)}
+            checked={formData.termsAgreed}
+            onCheckedChange={(checked) => updateFormData({ termsAgreed: checked === true })}
             required
             data-testid="checkbox-terms"
           />

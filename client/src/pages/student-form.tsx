@@ -40,6 +40,9 @@ export interface StudentFormData {
   
   // Resume
   resume?: File;
+  
+  // Terms agreement
+  termsAgreed: boolean;
 }
 
 const initialFormData: StudentFormData = {
@@ -58,6 +61,7 @@ const initialFormData: StudentFormData = {
   videoIntro: '',
   psychometricResults: '',
   projects: [],
+  termsAgreed: false,
 };
 
 const steps = [
