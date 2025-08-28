@@ -127,7 +127,7 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep }: R
           <Checkbox
             id="terms"
             checked={agreed}
-            onCheckedChange={setAgreed}
+            onCheckedChange={(checked) => setAgreed(checked === true)}
             required
             data-testid="checkbox-terms"
           />
