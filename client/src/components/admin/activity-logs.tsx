@@ -3,15 +3,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
 import { type ActivityLog } from "@shared/schema";
-import { Clock, User, UserCheck, Settings, Trash2, Plus, RefreshCw } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { Clock, User, UserCheck, Settings, Trash2, Plus, RefreshCw, Calendar, Filter } from "lucide-react";
+import { formatDistanceToNow, isAfter, isBefore, startOfDay, endOfDay } from "date-fns";
 
 export default function ActivityLogs() {
   const [filterType, setFilterType] = useState<string>("all");
   const [limit, setLimit] = useState<number>(50);
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
 
   // Fetch activity logs
   const { data: logs = [], isLoading, refetch } = useQuery<ActivityLog[]>({
@@ -19,10 +23,29 @@ export default function ActivityLogs() {
     retry: false,
   });
 
-  // Filter logs by type
+  // Filter logs by type and date
   const filteredLogs = logs.filter(log => {
-    if (filterType === "all") return true;
-    return log.activityType === filterType;
+    // Filter by type
+    if (filterType !== "all" && log.activityType !== filterType) {
+      return false;
+    }
+    
+    // Filter by date range
+    if ((startDate || endDate) && log.createdAt) {
+      const logDate = new Date(log.createdAt);
+      
+      if (startDate) {
+        const start = startOfDay(new Date(startDate));
+        if (isBefore(logDate, start)) return false;
+      }
+      
+      if (endDate) {
+        const end = endOfDay(new Date(endDate));
+        if (isAfter(logDate, end)) return false;
+      }
+    }
+    
+    return true;
   });
 
   const getActivityIcon = (type: string) => {
@@ -94,6 +117,93 @@ export default function ActivityLogs() {
           Refresh
         </Button>
       </div>
+
+      {/* Filters */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Filter className="h-5 w-5" />
+            Filters
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {/* Activity Type Filter */}
+            <div className="space-y-2">
+              <Label>Activity Type</Label>
+              <Select value={filterType} onValueChange={setFilterType}>
+                <SelectTrigger data-testid="select-activity-type">
+                  <SelectValue placeholder="All Activities" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Activities</SelectItem>
+                  {activityTypes.map(type => (
+                    <SelectItem key={type} value={type}>
+                      {formatActivityType(type)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            {/* Start Date Filter */}
+            <div className="space-y-2">
+              <Label>From Date</Label>
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                data-testid="input-start-date"
+              />
+            </div>
+            
+            {/* End Date Filter */}
+            <div className="space-y-2">
+              <Label>To Date</Label>
+              <Input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                data-testid="input-end-date"
+              />
+            </div>
+            
+            {/* Limit Filter */}
+            <div className="space-y-2">
+              <Label>Results Limit</Label>
+              <Select value={limit.toString()} onValueChange={(value) => setLimit(parseInt(value))}>
+                <SelectTrigger data-testid="select-limit">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="25">25 results</SelectItem>
+                  <SelectItem value="50">50 results</SelectItem>
+                  <SelectItem value="100">100 results</SelectItem>
+                  <SelectItem value="200">200 results</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          
+          {/* Clear Filters */}
+          {(filterType !== "all" || startDate || endDate) && (
+            <div className="mt-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setFilterType("all");
+                  setStartDate("");
+                  setEndDate("");
+                }}
+                data-testid="button-clear-filters"
+              >
+                Clear Filters
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

@@ -35,6 +35,20 @@ export default function SkillsManagement() {
   // Fetch skills
   const { data: skills = [], isLoading } = useQuery<SkillsMaster[]>({
     queryKey: ['/api/admin/skills'],
+    queryFn: async () => {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch('/api/admin/skills', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch skills: ${response.statusText}`);
+      }
+      
+      return response.json();
+    },
     retry: false,
   });
 
