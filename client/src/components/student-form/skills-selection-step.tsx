@@ -4,11 +4,12 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { StudentFormData, SkillWithProficiency } from "@/pages/student-form";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useState, useEffect, useMemo } from "react";
-import { Plus, X, Filter, Lightbulb } from "lucide-react";
+import { Plus, X, Filter, Lightbulb, Star, Target, Brain } from "lucide-react";
 
 interface SkillsSelectionStepProps {
   formData: StudentFormData;
@@ -24,10 +25,16 @@ interface SkillMaster {
   relevantRoles: string[];
 }
 
+interface SkillsWithPriority {
+  highlyRelevant: SkillMaster[];
+  relevant: SkillMaster[];
+  other: SkillMaster[];
+}
+
 const proficiencyLevels = [
-  { value: 'beginner', label: 'Beginner', color: 'bg-yellow-100 text-yellow-800' },
-  { value: 'intermediate', label: 'Intermediate', color: 'bg-blue-100 text-blue-800' },
-  { value: 'advanced', label: 'Advanced', color: 'bg-green-100 text-green-800' }
+  { value: 'beginner', label: 'Beginner', color: 'bg-yellow-100 text-yellow-800', description: 'Basic understanding' },
+  { value: 'intermediate', label: 'Intermediate', color: 'bg-blue-100 text-blue-800', description: 'Working knowledge' },
+  { value: 'advanced', label: 'Advanced', color: 'bg-green-100 text-green-800', description: 'Expert level' }
 ] as const;
 
 export default function SkillsSelectionStep({ formData, updateFormData }: SkillsSelectionStepProps) {
@@ -40,48 +47,52 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
   const [customTechnicalSkill, setCustomTechnicalSkill] = useState<string>("");
   const [customSoftSkill, setCustomSoftSkill] = useState<string>("");
 
-  // Fetch all technical skills
+  // Fetch technical skills with enhanced stream mapping
+  const { data: technicalSkillsData } = useQuery<SkillsWithPriority>({
+    queryKey: ['/api/skills', `?category=technical&priority=true&courseName=${formData.course}&degree=${formData.degree}`],
+    enabled: !!(formData.course || formData.degree),
+  });
+
+  // Fetch soft skills with enhanced stream mapping
+  const { data: softSkillsData } = useQuery<SkillsWithPriority>({
+    queryKey: ['/api/skills', `?category=soft&priority=true&courseName=${formData.course}&degree=${formData.degree}`],
+    enabled: !!(formData.course || formData.degree),
+  });
+
+  // Fallback: Fetch all technical skills if no course/degree selected
   const { data: allTechnicalSkills = [] } = useQuery<SkillMaster[]>({
     queryKey: ['/api/skills', '?category=technical'],
+    enabled: !(formData.course || formData.degree),
   });
 
-  // Fetch all soft skills  
+  // Fallback: Fetch all soft skills if no course/degree selected
   const { data: allSoftSkills = [] } = useQuery<SkillMaster[]>({
     queryKey: ['/api/skills', '?category=soft'],
+    enabled: !(formData.course || formData.degree),
   });
 
-  // Filter skills based on student's degree and course
-  const filteredTechnicalSkills = useMemo(() => {
-    if (!formData.course && !formData.degree) return allTechnicalSkills;
-    
-    return allTechnicalSkills.filter(skill => {
-      const courseMatch = skill.relevantCourses.some(course => 
-        course.toLowerCase().includes(formData.course.toLowerCase()) ||
-        formData.course.toLowerCase().includes(course.toLowerCase())
-      );
-      const degreeMatch = skill.relevantCourses.some(course => 
-        course.toLowerCase().includes(formData.degree.toLowerCase()) ||
-        formData.degree.toLowerCase().includes(course.toLowerCase())
-      );
-      return courseMatch || degreeMatch;
-    });
-  }, [allTechnicalSkills, formData.course, formData.degree]);
+  // Organize skills by priority
+  const organizedTechnicalSkills = useMemo(() => {
+    if (technicalSkillsData) {
+      return technicalSkillsData;
+    }
+    return {
+      highlyRelevant: [],
+      relevant: [],
+      other: allTechnicalSkills
+    };
+  }, [technicalSkillsData, allTechnicalSkills]);
 
-  const filteredSoftSkills = useMemo(() => {
-    if (!formData.course && !formData.degree) return allSoftSkills;
-    
-    return allSoftSkills.filter(skill => {
-      const courseMatch = skill.relevantCourses.some(course => 
-        course.toLowerCase().includes(formData.course.toLowerCase()) ||
-        formData.course.toLowerCase().includes(course.toLowerCase())
-      );
-      const degreeMatch = skill.relevantCourses.some(course => 
-        course.toLowerCase().includes(formData.degree.toLowerCase()) ||
-        formData.degree.toLowerCase().includes(course.toLowerCase())
-      );
-      return courseMatch || degreeMatch;
-    });
-  }, [allSoftSkills, formData.course, formData.degree]);
+  const organizedSoftSkills = useMemo(() => {
+    if (softSkillsData) {
+      return softSkillsData;
+    }
+    return {
+      highlyRelevant: [],
+      relevant: [],
+      other: allSoftSkills
+    };
+  }, [softSkillsData, allSoftSkills]);
 
   const addTechnicalSkill = (skillName?: string, isCustom?: boolean) => {
     const skill = skillName || selectedTechnicalSkill;
@@ -176,21 +187,128 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
     return proficiency?.color || 'bg-gray-100 text-gray-800';
   };
 
+  const SkillSelect = ({ 
+    skills, 
+    value, 
+    onValueChange, 
+    placeholder, 
+    testId 
+  }: {
+    skills: SkillsWithPriority | SkillMaster[];
+    value: string;
+    onValueChange: (value: string) => void;
+    placeholder: string;
+    testId: string;
+  }) => {
+    const isOrganized = 'highlyRelevant' in skills;
+    const organizedSkills = isOrganized ? skills : { highlyRelevant: [], relevant: [], other: skills as SkillMaster[] };
+
+    return (
+      <Select value={value} onValueChange={onValueChange}>
+        <SelectTrigger data-testid={testId}>
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {organizedSkills.highlyRelevant.length > 0 && (
+            <>
+              <div className="flex items-center px-2 py-1 text-xs font-medium text-green-700 bg-green-50">
+                <Star className="h-3 w-3 mr-1" />
+                Highly Recommended for {formData.course}
+              </div>
+              {organizedSkills.highlyRelevant
+                .filter(skill => 
+                  (skill.category === 'technical' ? !formData.technicalSkills : !formData.softSkills)
+                    .some(selected => selected.skillName === skill.name) === false
+                )
+                .map((skill) => (
+                  <SelectItem key={skill.id} value={skill.name}>
+                    <div className="flex items-center space-x-2">
+                      <Star className="h-3 w-3 text-green-600" />
+                      <span>{skill.name}</span>
+                      <span className="text-xs text-muted-foreground">({skill.subcategory})</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              {(organizedSkills.relevant.length > 0 || organizedSkills.other.length > 0) && <Separator className="my-1" />}
+            </>
+          )}
+          
+          {organizedSkills.relevant.length > 0 && (
+            <>
+              <div className="flex items-center px-2 py-1 text-xs font-medium text-blue-700 bg-blue-50">
+                <Target className="h-3 w-3 mr-1" />
+                Relevant Skills
+              </div>
+              {organizedSkills.relevant
+                .filter(skill => 
+                  (skill.category === 'technical' ? !formData.technicalSkills : !formData.softSkills)
+                    .some(selected => selected.skillName === skill.name) === false
+                )
+                .map((skill) => (
+                  <SelectItem key={skill.id} value={skill.name}>
+                    <div className="flex items-center space-x-2">
+                      <Target className="h-3 w-3 text-blue-600" />
+                      <span>{skill.name}</span>
+                      <span className="text-xs text-muted-foreground">({skill.subcategory})</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              {organizedSkills.other.length > 0 && <Separator className="my-1" />}
+            </>
+          )}
+          
+          {organizedSkills.other.length > 0 && (
+            <>
+              <div className="flex items-center px-2 py-1 text-xs font-medium text-gray-600 bg-gray-50">
+                <Brain className="h-3 w-3 mr-1" />
+                Other Skills
+              </div>
+              {organizedSkills.other
+                .filter(skill => 
+                  (skill.category === 'technical' ? !formData.technicalSkills : !formData.softSkills)
+                    .some(selected => selected.skillName === skill.name) === false
+                )
+                .map((skill) => (
+                  <SelectItem key={skill.id} value={skill.name}>
+                    <div className="flex items-center space-x-2">
+                      <span>{skill.name}</span>
+                      <span className="text-xs text-muted-foreground">({skill.subcategory})</span>
+                    </div>
+                  </SelectItem>
+                ))}
+            </>
+          )}
+        </SelectContent>
+      </Select>
+    );
+  };
+
   return (
     <div>
       <h2 className="text-xl font-semibold text-foreground mb-6">Technical & Soft Skills</h2>
       
-      {/* Course-based filtering info */}
+      {/* Enhanced Academic Stream Info */}
       {(formData.course || formData.degree) && (
-        <Card className="mb-6 bg-blue-50/50 border-blue-200">
+        <Card className="mb-6 bg-gradient-to-r from-blue-50 to-green-50 border-blue-200">
           <CardContent className="p-4">
-            <div className="flex items-center space-x-2 text-blue-800">
+            <div className="flex items-center space-x-2 text-blue-800 mb-2">
               <Filter className="h-4 w-4" />
-              <span className="font-medium text-sm">Skills filtered for {formData.degree} in {formData.course}</span>
+              <span className="font-medium text-sm">Enhanced Skills Mapping for {formData.degree} in {formData.course}</span>
             </div>
-            <p className="text-xs text-blue-600 mt-1">
-              Skills most relevant to your academic background are shown first. Don't see a skill? Add it using the custom input!
-            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="flex items-center space-x-2 text-green-700">
+                <Star className="h-3 w-3" />
+                <span>Highly Recommended: Perfect match for your field</span>
+              </div>
+              <div className="flex items-center space-x-2 text-blue-700">
+                <Target className="h-3 w-3" />
+                <span>Relevant: Useful for your academic stream</span>
+              </div>
+              <div className="flex items-center space-x-2 text-gray-600">
+                <Brain className="h-3 w-3" />
+                <span>Other: General skills available to all students</span>
+              </div>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -204,48 +322,20 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           </Badge>
         </div>
 
-        {/* Add Technical Skill from Predefined List */}
+        {/* Add Technical Skill from Recommended List */}
         <Card className="mb-4">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium">Choose from Recommended Skills</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <Select value={selectedTechnicalSkill} onValueChange={setSelectedTechnicalSkill}>
-                <SelectTrigger data-testid="select-technical-skill">
-                  <SelectValue placeholder="Select a technical skill" />
-                </SelectTrigger>
-                <SelectContent>
-                  {filteredTechnicalSkills.length > 0 ? (
-                    <>
-                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Recommended for your course</div>
-                      {filteredTechnicalSkills
-                        .filter(skill => !formData.technicalSkills.some(selected => selected.skillName === skill.name))
-                        .map((skill) => (
-                          <SelectItem key={skill.id} value={skill.name}>
-                            {skill.name} ({skill.subcategory})
-                          </SelectItem>
-                        ))}
-                    </>
-                  ) : null}
-                  
-                  {allTechnicalSkills.filter(skill => !filteredTechnicalSkills.includes(skill)).length > 0 && (
-                    <>
-                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Other Technical Skills</div>
-                      {allTechnicalSkills
-                        .filter(skill => 
-                          !filteredTechnicalSkills.includes(skill) &&
-                          !formData.technicalSkills.some(selected => selected.skillName === skill.name)
-                        )
-                        .map((skill) => (
-                          <SelectItem key={skill.id} value={skill.name}>
-                            {skill.name} ({skill.subcategory})
-                          </SelectItem>
-                        ))}
-                    </>
-                  )}
-                </SelectContent>
-              </Select>
+              <SkillSelect
+                skills={organizedTechnicalSkills}
+                value={selectedTechnicalSkill}
+                onValueChange={setSelectedTechnicalSkill}
+                placeholder="Select a technical skill"
+                testId="select-technical-skill"
+              />
 
               <Select value={selectedTechnicalProficiency} onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => setSelectedTechnicalProficiency(value)}>
                 <SelectTrigger data-testid="select-technical-proficiency">
@@ -254,7 +344,10 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                 <SelectContent>
                   {proficiencyLevels.map((level) => (
                     <SelectItem key={level.value} value={level.value}>
-                      {level.label}
+                      <div>
+                        <div>{level.label}</div>
+                        <div className="text-xs text-muted-foreground">{level.description}</div>
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -297,7 +390,10 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                 <SelectContent>
                   {proficiencyLevels.map((level) => (
                     <SelectItem key={level.value} value={level.value}>
-                      {level.label}
+                      <div>
+                        <div>{level.label}</div>
+                        <div className="text-xs text-muted-foreground">{level.description}</div>
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -318,45 +414,52 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
         {/* Selected Technical Skills */}
         <div className="space-y-3">
-          {formData.technicalSkills.map((skill, index) => (
-            <div key={`${skill.skillName}-${index}`} className="flex items-center justify-between p-3 bg-card border rounded-lg">
-              <div className="flex items-center space-x-3">
-                <span className="font-medium">{skill.skillName}</span>
-                <Badge className={cn("text-xs", getProficiencyColor(skill.proficiencyLevel))}>
-                  {skill.proficiencyLevel}
-                </Badge>
-                {/* Show if it's a custom skill */}
-                {!allTechnicalSkills.some(s => s.name === skill.skillName) && (
-                  <Badge variant="outline" className="text-xs">Custom</Badge>
-                )}
+          {formData.technicalSkills.map((skill, index) => {
+            // Determine if this is a highly recommended skill
+            const isHighlyRecommended = organizedTechnicalSkills.highlyRelevant.some(s => s.name === skill.skillName);
+            const isRelevant = organizedTechnicalSkills.relevant.some(s => s.name === skill.skillName);
+            const allSkills = [...organizedTechnicalSkills.highlyRelevant, ...organizedTechnicalSkills.relevant, ...organizedTechnicalSkills.other];
+            const isCustom = !allSkills.some(s => s.name === skill.skillName);
+
+            return (
+              <div key={`${skill.skillName}-${index}`} className="flex items-center justify-between p-3 bg-card border rounded-lg">
+                <div className="flex items-center space-x-3">
+                  {isHighlyRecommended && <Star className="h-4 w-4 text-green-600" />}
+                  {isRelevant && !isHighlyRecommended && <Target className="h-4 w-4 text-blue-600" />}
+                  <span className="font-medium">{skill.skillName}</span>
+                  <Badge className={cn("text-xs", getProficiencyColor(skill.proficiencyLevel))}>
+                    {skill.proficiencyLevel}
+                  </Badge>
+                  {isCustom && <Badge variant="outline" className="text-xs">Custom</Badge>}
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Select 
+                    value={skill.proficiencyLevel} 
+                    onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => updateTechnicalSkillProficiency(skill.skillName, value)}
+                  >
+                    <SelectTrigger className="w-32">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {proficiencyLevels.map((level) => (
+                        <SelectItem key={level.value} value={level.value}>
+                          {level.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => removeTechnicalSkill(skill.skillName)}
+                    data-testid={`button-remove-technical-${skill.skillName.toLowerCase().replace(/\s+/g, '-')}`}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
-              <div className="flex items-center space-x-2">
-                <Select 
-                  value={skill.proficiencyLevel} 
-                  onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => updateTechnicalSkillProficiency(skill.skillName, value)}
-                >
-                  <SelectTrigger className="w-32">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {proficiencyLevels.map((level) => (
-                      <SelectItem key={level.value} value={level.value}>
-                        {level.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => removeTechnicalSkill(skill.skillName)}
-                  data-testid={`button-remove-technical-${skill.skillName.toLowerCase().replace(/\s+/g, '-')}`}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {formData.technicalSkills.length === 0 && (
@@ -376,48 +479,20 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           </Badge>
         </div>
 
-        {/* Add Soft Skill from Predefined List */}
+        {/* Add Soft Skill from Recommended List */}
         <Card className="mb-4">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium">Choose from Recommended Skills</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <Select value={selectedSoftSkill} onValueChange={setSelectedSoftSkill}>
-                <SelectTrigger data-testid="select-soft-skill">
-                  <SelectValue placeholder="Select a soft skill" />
-                </SelectTrigger>
-                <SelectContent>
-                  {filteredSoftSkills.length > 0 ? (
-                    <>
-                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Recommended for your course</div>
-                      {filteredSoftSkills
-                        .filter(skill => !formData.softSkills.some(selected => selected.skillName === skill.name))
-                        .map((skill) => (
-                          <SelectItem key={skill.id} value={skill.name}>
-                            {skill.name} ({skill.subcategory})
-                          </SelectItem>
-                        ))}
-                    </>
-                  ) : null}
-                  
-                  {allSoftSkills.filter(skill => !filteredSoftSkills.includes(skill)).length > 0 && (
-                    <>
-                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Other Soft Skills</div>
-                      {allSoftSkills
-                        .filter(skill => 
-                          !filteredSoftSkills.includes(skill) &&
-                          !formData.softSkills.some(selected => selected.skillName === skill.name)
-                        )
-                        .map((skill) => (
-                          <SelectItem key={skill.id} value={skill.name}>
-                            {skill.name} ({skill.subcategory})
-                          </SelectItem>
-                        ))}
-                    </>
-                  )}
-                </SelectContent>
-              </Select>
+              <SkillSelect
+                skills={organizedSoftSkills}
+                value={selectedSoftSkill}
+                onValueChange={setSelectedSoftSkill}
+                placeholder="Select a soft skill"
+                testId="select-soft-skill"
+              />
 
               <Select value={selectedSoftProficiency} onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => setSelectedSoftProficiency(value)}>
                 <SelectTrigger data-testid="select-soft-proficiency">
@@ -426,7 +501,10 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                 <SelectContent>
                   {proficiencyLevels.map((level) => (
                     <SelectItem key={level.value} value={level.value}>
-                      {level.label}
+                      <div>
+                        <div>{level.label}</div>
+                        <div className="text-xs text-muted-foreground">{level.description}</div>
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -469,7 +547,10 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                 <SelectContent>
                   {proficiencyLevels.map((level) => (
                     <SelectItem key={level.value} value={level.value}>
-                      {level.label}
+                      <div>
+                        <div>{level.label}</div>
+                        <div className="text-xs text-muted-foreground">{level.description}</div>
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -490,45 +571,51 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
         {/* Selected Soft Skills */}
         <div className="space-y-3">
-          {formData.softSkills.map((skill, index) => (
-            <div key={`${skill.skillName}-${index}`} className="flex items-center justify-between p-3 bg-card border rounded-lg">
-              <div className="flex items-center space-x-3">
-                <span className="font-medium">{skill.skillName}</span>
-                <Badge className={cn("text-xs", getProficiencyColor(skill.proficiencyLevel))}>
-                  {skill.proficiencyLevel}
-                </Badge>
-                {/* Show if it's a custom skill */}
-                {!allSoftSkills.some(s => s.name === skill.skillName) && (
-                  <Badge variant="outline" className="text-xs">Custom</Badge>
-                )}
+          {formData.softSkills.map((skill, index) => {
+            const isHighlyRecommended = organizedSoftSkills.highlyRelevant.some(s => s.name === skill.skillName);
+            const isRelevant = organizedSoftSkills.relevant.some(s => s.name === skill.skillName);
+            const allSkills = [...organizedSoftSkills.highlyRelevant, ...organizedSoftSkills.relevant, ...organizedSoftSkills.other];
+            const isCustom = !allSkills.some(s => s.name === skill.skillName);
+
+            return (
+              <div key={`${skill.skillName}-${index}`} className="flex items-center justify-between p-3 bg-card border rounded-lg">
+                <div className="flex items-center space-x-3">
+                  {isHighlyRecommended && <Star className="h-4 w-4 text-green-600" />}
+                  {isRelevant && !isHighlyRecommended && <Target className="h-4 w-4 text-blue-600" />}
+                  <span className="font-medium">{skill.skillName}</span>
+                  <Badge className={cn("text-xs", getProficiencyColor(skill.proficiencyLevel))}>
+                    {skill.proficiencyLevel}
+                  </Badge>
+                  {isCustom && <Badge variant="outline" className="text-xs">Custom</Badge>}
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Select 
+                    value={skill.proficiencyLevel} 
+                    onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => updateSoftSkillProficiency(skill.skillName, value)}
+                  >
+                    <SelectTrigger className="w-32">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {proficiencyLevels.map((level) => (
+                        <SelectItem key={level.value} value={level.value}>
+                          {level.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => removeSoftSkill(skill.skillName)}
+                    data-testid={`button-remove-soft-${skill.skillName.toLowerCase().replace(/\s+/g, '-')}`}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
-              <div className="flex items-center space-x-2">
-                <Select 
-                  value={skill.proficiencyLevel} 
-                  onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => updateSoftSkillProficiency(skill.skillName, value)}
-                >
-                  <SelectTrigger className="w-32">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {proficiencyLevels.map((level) => (
-                      <SelectItem key={level.value} value={level.value}>
-                        {level.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => removeSoftSkill(skill.skillName)}
-                  data-testid={`button-remove-soft-${skill.skillName.toLowerCase().replace(/\s+/g, '-')}`}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {formData.softSkills.length === 0 && (
@@ -536,19 +623,32 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
         )}
       </div>
 
-      {/* Skills Summary */}
+      {/* Enhanced Skills Summary */}
       <Card className="mt-6 bg-muted/30">
         <CardContent className="p-4">
-          <h4 className="font-medium text-foreground mb-2">Skills Summary</h4>
-          <div className="text-sm text-muted-foreground space-y-1">
-            <p>• Technical Skills: {formData.technicalSkills.length}/5 selected</p>
-            <p>• Soft Skills: {formData.softSkills.length}/3 selected (minimum 2 required)</p>
-            {(formData.course || formData.degree) && (
-              <p>• Filtered for {formData.degree} in {formData.course}</p>
-            )}
-            <p className="mt-2 text-xs">
-              💡 Tip: Mix structured skills with custom ones to best represent your unique abilities. Higher proficiency levels show stronger expertise.
-            </p>
+          <h4 className="font-medium text-foreground mb-3">Enhanced Skills Summary</h4>
+          <div className="text-sm text-muted-foreground space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <p>• Technical Skills: {formData.technicalSkills.length}/5 selected</p>
+                <p>• Soft Skills: {formData.softSkills.length}/3 selected (minimum 2 required)</p>
+              </div>
+              <div>
+                {(formData.course || formData.degree) && (
+                  <>
+                    <p>• Mapped for: {formData.degree} in {formData.course}</p>
+                    <p>• Stream-specific recommendations prioritized</p>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="mt-3 p-3 bg-primary/10 rounded-lg">
+              <p className="text-xs">
+                <strong>💡 Enhanced Matching:</strong> Skills are now intelligently mapped to your academic background. 
+                Highly recommended skills (⭐) give you the best advantage with recruiters in your field. 
+                Custom skills help showcase unique abilities not in our database.
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>

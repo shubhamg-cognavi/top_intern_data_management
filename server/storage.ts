@@ -97,6 +97,14 @@ export interface IStorage {
   getSkillsByRole(role: string): Promise<SkillsMaster[]>;
   updateSkill(id: string, skill: UpdateSkillsMaster): Promise<SkillsMaster | undefined>;
   
+  // Enhanced skill mapping methods
+  getSkillsByAcademicStream(courseName: string, degree?: string): Promise<SkillsMaster[]>;
+  getSkillsWithStreamPriority(courseName: string, degree?: string): Promise<{
+    highlyRelevant: SkillsMaster[];
+    relevant: SkillsMaster[];
+    other: SkillsMaster[];
+  }>;
+  
   // Interview request operations
   createInterviewRequest(request: InsertInterviewRequest): Promise<InterviewRequest>;
   getStudentInterviewRequests(studentId: string): Promise<InterviewRequest[]>;
@@ -618,6 +626,53 @@ export class DatabaseStorage implements IStorage {
           eq(skillsMaster.isActive, true)
         )
       );
+  }
+
+  // Enhanced method to get skills by course name and degree (for better academic stream mapping)
+  async getSkillsByAcademicStream(courseName: string, degree?: string): Promise<SkillsMaster[]> {
+    return await db
+      .select()
+      .from(skillsMaster)
+      .where(
+        and(
+          sql`${skillsMaster.relevantCourses} ? ${courseName}`,
+          eq(skillsMaster.isActive, true)
+        )
+      );
+  }
+
+  // Get skills prioritized by relevance to academic stream
+  async getSkillsWithStreamPriority(courseName: string, degree?: string): Promise<{
+    highlyRelevant: SkillsMaster[];
+    relevant: SkillsMaster[];
+    other: SkillsMaster[];
+  }> {
+    const allSkills = await this.getAllSkills();
+    
+    const highlyRelevant: SkillsMaster[] = [];
+    const relevant: SkillsMaster[] = [];
+    const other: SkillsMaster[] = [];
+
+    allSkills.forEach(skill => {
+      const courseMatch = skill.relevantCourses.some(course => 
+        course.toLowerCase() === courseName.toLowerCase()
+      );
+      
+      const relatedMatch = skill.relevantCourses.some(course => 
+        course.toLowerCase().includes(courseName.toLowerCase()) ||
+        courseName.toLowerCase().includes(course.toLowerCase())
+      );
+
+      if (courseMatch) {
+        highlyRelevant.push(skill);
+      } else if (relatedMatch) {
+        relevant.push(skill);
+      } else {
+        other.push(skill);
+      }
+    });
+
+    return { highlyRelevant, relevant, other };
   }
 
   async getSkillsByRole(role: string): Promise<SkillsMaster[]> {

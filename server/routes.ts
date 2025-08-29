@@ -397,13 +397,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Skills management routes
   
-  // Get skills with filtering
+  // Get skills with enhanced filtering and academic stream mapping
   app.get("/api/skills", async (req, res) => {
     try {
-      const { category, course, role } = req.query;
+      const { category, course, role, courseName, degree, priority } = req.query;
       
       let skills;
-      if (category && typeof category === 'string') {
+      
+      // Enhanced academic stream mapping with priority
+      if (priority && courseName && typeof courseName === 'string') {
+        const skillsWithPriority = await storage.getSkillsWithStreamPriority(
+          courseName, 
+          degree && typeof degree === 'string' ? degree : undefined
+        );
+        skills = {
+          highlyRelevant: skillsWithPriority.highlyRelevant,
+          relevant: skillsWithPriority.relevant,
+          other: skillsWithPriority.other
+        };
+      } else if (courseName && typeof courseName === 'string') {
+        skills = await storage.getSkillsByAcademicStream(
+          courseName, 
+          degree && typeof degree === 'string' ? degree : undefined
+        );
+      } else if (category && typeof category === 'string') {
         skills = await storage.getSkillsByCategory(category as 'technical' | 'soft');
       } else if (course && typeof course === 'string') {
         skills = await storage.getSkillsByCourse(course);
