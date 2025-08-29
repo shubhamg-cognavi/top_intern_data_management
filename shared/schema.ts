@@ -222,6 +222,18 @@ export const insertStudentSchema = createInsertSchema(students).omit({
   createdAt: true,
   updatedAt: true,
   lastLoginAt: true,
+}).extend({
+  // Make projects optional for initial application
+  projects: z.array(z.object({
+    title: z.string(),
+    description: z.string(),
+    skillsUsed: z.array(z.string()),
+    link: z.string().optional(),
+    fileUrl: z.string().optional(),
+    fileName: z.string().optional(),
+  })).optional().default([]),
+  // Make other fields optional for flexible application
+  stipendExpectation: z.number().optional().nullable(),
 });
 
 export const insertAdminSchema = createInsertSchema(admins).omit({

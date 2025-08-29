@@ -336,6 +336,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/students", upload.single('resume'), async (req, res) => {
     try {
       const studentData = JSON.parse(req.body.studentData);
+      
+      // Convert stipendExpectation to number if it's a string
+      if (studentData.stipendExpectation && typeof studentData.stipendExpectation === 'string') {
+        const stipendNum = parseInt(studentData.stipendExpectation);
+        studentData.stipendExpectation = isNaN(stipendNum) ? null : stipendNum;
+      }
+      
+      // Make projects optional - ensure it's an array
+      if (!studentData.projects) {
+        studentData.projects = [];
+      }
+      
       const validatedData = insertStudentSchema.parse(studentData);
 
       // Handle resume file if uploaded

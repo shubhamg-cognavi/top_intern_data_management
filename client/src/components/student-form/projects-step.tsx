@@ -141,19 +141,19 @@ export default function ProjectsStep({ formData, updateFormData }: ProjectsStepP
   };
 
   const validProjectsCount = formData.projects.filter(isValidProject).length;
-  const isProjectRequirementMet = validProjectsCount >= 1;
+  const isProjectRequirementMet = true; // Make projects optional for initial application
 
   return (
     <div>
       <h2 className="text-xl font-semibold text-foreground mb-6">Projects & Portfolio</h2>
       
-      {/* Project Requirements Alert */}
-      <Alert className={`mb-6 ${isProjectRequirementMet ? 'border-green-200 bg-green-50' : 'border-orange-200 bg-orange-50'}`}>
-        <AlertCircle className={`h-4 w-4 ${isProjectRequirementMet ? 'text-green-600' : 'text-orange-600'}`} />
-        <AlertDescription className={isProjectRequirementMet ? 'text-green-800' : 'text-orange-800'}>
-          <strong>Required:</strong> Add at least 1 complete project to proceed. 
-          {!isProjectRequirementMet && ` Currently ${validProjectsCount}/1 complete projects.`}
-          {isProjectRequirementMet && ` ✓ You have ${validProjectsCount} complete project${validProjectsCount > 1 ? 's' : ''}.`}
+      {/* Project Requirements Alert - Now Optional */}
+      <Alert className="mb-6 border-blue-200 bg-blue-50">
+        <AlertCircle className="h-4 w-4 text-blue-600" />
+        <AlertDescription className="text-blue-800">
+          <strong>Optional:</strong> Add projects to showcase your skills and experience. 
+          {validProjectsCount > 0 && ` ✓ You have ${validProjectsCount} complete project${validProjectsCount > 1 ? 's' : ''}.`}
+          {validProjectsCount === 0 && " You can add projects now or update your profile later."}
         </AlertDescription>
       </Alert>
 
