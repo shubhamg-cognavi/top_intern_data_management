@@ -162,6 +162,17 @@ export const interviewRequests = pgTable("interview_requests", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Student OTP codes for authentication
+export const studentOTPs = pgTable("student_otps", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull(),
+  otpCode: text("otp_code").notNull(), // 4-digit code
+  expiresAt: timestamp("expires_at").notNull(),
+  isUsed: boolean("is_used").default(false),
+  attempts: integer("attempts").default(0), // Track failed attempts
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Messages table for bidirectional chat between admin and students
 export const messages = pgTable("messages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -251,6 +262,11 @@ export const insertInterviewRequestSchema = createInsertSchema(interviewRequests
   updatedAt: true,
 });
 
+export const insertStudentOTPSchema = createInsertSchema(studentOTPs).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertMessageSchema = createInsertSchema(messages).omit({
   id: true,
   createdAt: true,
@@ -278,7 +294,19 @@ export const updateCourseSchema = insertCourseSchema.partial();
 export const updateSkillsMasterSchema = insertSkillsMasterSchema.partial();
 export const updateInterviewRequestSchema = insertInterviewRequestSchema.partial();
 
-// Student login schema
+// Student registration and OTP login schemas
+export const studentRegistrationSchema = z.object({
+  name: z.string().min(2),
+  email: z.string().email(),
+  phone: z.string().min(10),
+});
+
+export const studentOTPLoginSchema = z.object({
+  email: z.string().email(),
+  otpCode: z.string().length(4),
+});
+
+// Legacy login schema (kept for compatibility)
 export const studentLoginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
@@ -317,5 +345,9 @@ export type InsertInterviewRequest = z.infer<typeof insertInterviewRequestSchema
 export type UpdateInterviewRequest = z.infer<typeof updateInterviewRequestSchema>;
 export type Message = typeof messages.$inferSelect;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
+export type StudentOTP = typeof studentOTPs.$inferSelect;
+export type InsertStudentOTP = z.infer<typeof insertStudentOTPSchema>;
+export type StudentRegistration = z.infer<typeof studentRegistrationSchema>;
+export type StudentOTPLogin = z.infer<typeof studentOTPLoginSchema>;
 export type StudentLogin = z.infer<typeof studentLoginSchema>;
 export type StudentSignup = z.infer<typeof studentSignupSchema>;

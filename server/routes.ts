@@ -6,6 +6,8 @@ import {
   updateStudentStatusSchema, 
   studentLoginSchema,
   studentSignupSchema,
+  studentRegistrationSchema,
+  studentOTPLoginSchema,
   insertUniversitySchema,
   insertCourseSchema,
   insertSkillsMasterSchema
@@ -74,7 +76,111 @@ const verifyStudentToken = (req: any, res: any, next: any) => {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Student authentication routes
   
-  // Student signup (create account with password)
+  // New OTP-based student registration
+  app.post('/api/student/register', async (req, res) => {
+    try {
+      const validatedData = studentRegistrationSchema.parse(req.body);
+      
+      // Register student and generate OTP
+      const { student, otp } = await storage.registerStudent(validatedData);
+
+      // In development, include OTP in response (in production, send via email/SMS)
+      res.status(201).json({
+        message: 'Registration successful. Please check your email for the 4-digit login code.',
+        student: {
+          id: student.id,
+          email: student.email,
+          name: student.name,
+          status: student.status
+        },
+        // Include OTP in response for development (remove in production)
+        otp: process.env.NODE_ENV === 'development' ? otp : undefined
+      });
+    } catch (error: any) {
+      console.error('Student registration error:', error);
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ message: 'Validation error', errors: error.errors });
+      }
+      res.status(500).json({ message: 'Registration failed. Please try again.' });
+    }
+  });
+
+  // OTP-based student login
+  app.post('/api/student/otp-login', async (req, res) => {
+    try {
+      const validatedData = studentOTPLoginSchema.parse(req.body);
+      
+      // Validate OTP
+      const isValidOTP = await storage.validateOTP(validatedData);
+      
+      if (!isValidOTP) {
+        return res.status(401).json({ message: 'Invalid or expired code. Please try again or request a new code.' });
+      }
+
+      // Find student by email
+      const student = await storage.getStudentByEmail(validatedData.email);
+      if (!student) {
+        return res.status(404).json({ message: 'Student not found. Please register first.' });
+      }
+
+      // Update last login
+      await storage.updateStudentLastLogin(student.id);
+
+      // Generate JWT token
+      const token = jwt.sign(
+        { 
+          id: student.id, 
+          email: student.email, 
+          type: 'student' 
+        },
+        JWT_SECRET,
+        { expiresIn: '7d' }
+      );
+
+      res.status(200).json({
+        message: 'Login successful',
+        token,
+        student
+      });
+    } catch (error: any) {
+      console.error('Student OTP login error:', error);
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ message: 'Validation error', errors: error.errors });
+      }
+      res.status(500).json({ message: 'Login failed. Please try again.' });
+    }
+  });
+
+  // Resend OTP code
+  app.post('/api/student/resend-otp', async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email || typeof email !== 'string') {
+        return res.status(400).json({ message: 'Valid email address is required' });
+      }
+
+      // Check if student exists
+      const student = await storage.getStudentByEmail(email);
+      if (!student) {
+        return res.status(404).json({ message: 'No account found with this email address' });
+      }
+
+      // Generate new OTP
+      const otp = await storage.createOrUpdateOTP(email);
+
+      res.status(200).json({
+        message: 'New 4-digit code sent. Please check your email.',
+        // Include OTP in response for development (remove in production)
+        otp: process.env.NODE_ENV === 'development' ? otp : undefined
+      });
+    } catch (error: any) {
+      console.error('Resend OTP error:', error);
+      res.status(500).json({ message: 'Failed to send code. Please try again.' });
+    }
+  });
+  
+  // Legacy password-based student signup (kept for compatibility)
   app.post("/api/student/signup", async (req, res) => {
     try {
       const validatedData = studentSignupSchema.parse(req.body);

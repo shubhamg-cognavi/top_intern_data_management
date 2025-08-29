@@ -13,11 +13,18 @@ import NotFound from "@/pages/not-found";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={StudentForm} />
-      <Route path="/admin/login" component={AdminLogin} />
-      <Route path="/admin/dashboard" component={AdminDashboard} />
+      {/* New flow: Students authenticate first, then complete profile */}
+      <Route path="/" component={StudentLogin} />
       <Route path="/student/login" component={StudentLogin} />
       <Route path="/student/dashboard" component={StudentDashboard} />
+      
+      {/* Legacy route: Direct access to student form (for existing users) */}
+      <Route path="/student/form" component={StudentForm} />
+      
+      {/* Admin routes */}
+      <Route path="/admin/login" component={AdminLogin} />
+      <Route path="/admin/dashboard" component={AdminDashboard} />
+      
       <Route component={NotFound} />
     </Switch>
   );

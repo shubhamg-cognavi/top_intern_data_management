@@ -8,6 +8,7 @@ import {
   skillsMaster,
   interviewRequests,
   messages,
+  studentOTPs,
   type Student, 
   type Admin,
   type Notification,
@@ -16,6 +17,7 @@ import {
   type Course,
   type SkillsMaster,
   type InterviewRequest,
+  type StudentOTP,
   type InsertStudent, 
   type InsertAdmin,
   type InsertNotification,
@@ -25,6 +27,9 @@ import {
   type InsertSkillsMaster,
   type InsertInterviewRequest,
   type InsertMessage,
+  type InsertStudentOTP,
+  type StudentRegistration,
+  type StudentOTPLogin,
   type UpdateStudent,
   type UpdateStudentStatus,
   type UpdateStudentPermissions,
@@ -122,6 +127,12 @@ export interface IStorage {
   setStudentStatusToReviewRequired(id: string, reason?: string): Promise<Student | undefined>;
   getExpiredAvailabilityStudents(): Promise<Student[]>;
   createAdminNotificationForStatusChange(studentId: string, adminId: string, reason: string): Promise<any>;
+  
+  // Student OTP operations
+  createOrUpdateOTP(email: string): Promise<string>; // Returns the 4-digit OTP
+  validateOTP(otpData: StudentOTPLogin): Promise<boolean>;
+  registerStudent(registrationData: StudentRegistration): Promise<{ student: Student; otp: string }>;
+  cleanupExpiredOTPs(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -783,6 +794,101 @@ export class DatabaseStorage implements IStorage {
       badges,
       profileUnlocks: unlocks
     });
+  }
+
+  // Student OTP operations
+  async createOrUpdateOTP(email: string): Promise<string> {
+    // Generate a 4-digit OTP
+    const otpCode = Math.floor(1000 + Math.random() * 9000).toString();
+    
+    // Set expiration to 15 minutes from now
+    const expiresAt = new Date();
+    expiresAt.setMinutes(expiresAt.getMinutes() + 15);
+
+    // Delete any existing OTPs for this email
+    await db.delete(studentOTPs).where(eq(studentOTPs.email, email));
+
+    // Create new OTP record
+    await db.insert(studentOTPs).values({
+      email,
+      otpCode,
+      expiresAt,
+      isUsed: false,
+      attempts: 0,
+    });
+
+    return otpCode;
+  }
+
+  async validateOTP(otpData: StudentOTPLogin): Promise<boolean> {
+    // Find the OTP record
+    const [otpRecord] = await db
+      .select()
+      .from(studentOTPs)
+      .where(
+        and(
+          eq(studentOTPs.email, otpData.email),
+          eq(studentOTPs.otpCode, otpData.otpCode),
+          eq(studentOTPs.isUsed, false)
+        )
+      );
+
+    if (!otpRecord) {
+      return false;
+    }
+
+    // Check if OTP is expired
+    if (new Date() > otpRecord.expiresAt) {
+      return false;
+    }
+
+    // Check attempt limit (max 5 attempts)
+    if (otpRecord.attempts >= 5) {
+      return false;
+    }
+
+    // Mark OTP as used
+    await db
+      .update(studentOTPs)
+      .set({ isUsed: true })
+      .where(eq(studentOTPs.id, otpRecord.id));
+
+    return true;
+  }
+
+  async registerStudent(registrationData: StudentRegistration): Promise<{ student: Student; otp: string }> {
+    // Check if student already exists
+    const existingStudent = await this.getStudentByEmail(registrationData.email);
+    
+    if (existingStudent) {
+      // Student exists, just generate new OTP
+      const otp = await this.createOrUpdateOTP(registrationData.email);
+      return { student: existingStudent, otp };
+    }
+
+    // Create new student with minimal data and 'draft' status
+    const [student] = await db
+      .insert(students)
+      .values({
+        name: registrationData.name,
+        email: registrationData.email,
+        phone: registrationData.phone,
+        university: '', // Will be filled in later during profile completion
+        status: 'draft', // Draft status until profile is completed
+      } as InsertStudent)
+      .returning();
+
+    // Generate OTP for the new student
+    const otp = await this.createOrUpdateOTP(registrationData.email);
+
+    return { student, otp };
+  }
+
+  async cleanupExpiredOTPs(): Promise<void> {
+    const now = new Date();
+    await db
+      .delete(studentOTPs)
+      .where(sql`${studentOTPs.expiresAt} < ${now}`);
   }
 }
 
