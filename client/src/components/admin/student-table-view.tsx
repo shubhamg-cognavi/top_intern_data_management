@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Download, Filter, Eye, MessageSquare, Calendar, Power, Clock } from "lucide-react";
+import { Search, Download, Filter, Eye, MessageSquare, Calendar, Clock } from "lucide-react";
 import { type Student } from "@shared/schema";
 import SendNotificationModal from "./send-notification-modal";
 import CSVExportModal from "@/components/admin/csv-export-modal";
@@ -26,23 +26,6 @@ export default function StudentTableView({ onViewStudent }: StudentTableViewProp
     queryKey: ['/api/students'],
   });
 
-  // Mutation for toggling messaging permissions
-  const toggleMessagingMutation = useMutation({
-    mutationFn: async ({ studentId, canSendMessages }: { studentId: string, canSendMessages: boolean }) => {
-      return apiRequest('PATCH', `/api/admin/students/${studentId}/permissions`, { canSendMessages });
-    },
-    onSuccess: () => {
-      // Invalidate and refetch students data
-      queryClient.invalidateQueries({ queryKey: ['/api/students'] });
-    },
-  });
-
-  const handleToggleMessaging = (student: Student) => {
-    toggleMessagingMutation.mutate({
-      studentId: student.id,
-      canSendMessages: !student.canSendMessages
-    });
-  };
 
   // Filter students based on search and status
   const filteredStudents = students.filter((student) => {
@@ -185,14 +168,13 @@ export default function StudentTableView({ onViewStudent }: StudentTableViewProp
                   <TableHead>Skills</TableHead>
                   <TableHead>Applied Date</TableHead>
                   <TableHead>Last Login</TableHead>
-                  <TableHead>Messaging</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredStudents.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                       {searchQuery || statusFilter !== "all" 
                         ? "No students match your filters" 
                         : "No students found"
@@ -261,23 +243,6 @@ export default function StudentTableView({ onViewStudent }: StudentTableViewProp
                           <div className={`text-xs font-medium ${getActivityLevel(student.lastLoginAt).color}`}>
                             {getActivityLevel(student.lastLoginAt).label}
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Badge variant={student.canSendMessages ? "default" : "secondary"}>
-                            {student.canSendMessages ? "Enabled" : "Disabled"}
-                          </Badge>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleToggleMessaging(student)}
-                            disabled={toggleMessagingMutation.isPending}
-                            className="h-6 px-2 border border-gray-300 hover:border-gray-400 focus:border-gray-500"
-                            data-testid={`button-toggle-messaging-${student.id}`}
-                          >
-                            <Power className="h-3 w-3" />
-                          </Button>
                         </div>
                       </TableCell>
                       <TableCell>

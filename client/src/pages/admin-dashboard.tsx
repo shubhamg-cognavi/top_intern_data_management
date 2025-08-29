@@ -12,6 +12,7 @@ import StudentDetailModal from "@/components/admin/student-detail-modal";
 import StudentTableView from "@/components/admin/student-table-view";
 import ModelManagementPanel from "@/components/admin/model-management-panel";
 import NotificationPanel from "@/components/admin/notification-panel";
+import ActivityLogs from "@/components/admin/activity-logs";
 import { type Student } from "@shared/schema";
 import { 
   Compass, 
@@ -24,7 +25,8 @@ import {
   Columns,
   Table,
   Settings,
-  Bell
+  Bell,
+  Activity
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
@@ -183,8 +185,12 @@ export default function AdminDashboard() {
           </div>
 
           {/* Dashboard Tabs */}
-          <Tabs defaultValue="list" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:grid-cols-4">
+          <Tabs defaultValue="activity-logs" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:grid-cols-5">
+              <TabsTrigger value="activity-logs" className="flex items-center space-x-2" data-testid="tab-activity-logs">
+                <Activity className="h-4 w-4" />
+                <span>Activity Logs</span>
+              </TabsTrigger>
               <TabsTrigger value="list" className="flex items-center space-x-2" data-testid="tab-list">
                 <BarChart3 className="h-4 w-4" />
                 <span>Student List</span>
@@ -202,6 +208,10 @@ export default function AdminDashboard() {
                 <span>Notifications</span>
               </TabsTrigger>
             </TabsList>
+
+            <TabsContent value="activity-logs">
+              <ActivityLogs />
+            </TabsContent>
 
             <TabsContent value="list">
               <StudentList 

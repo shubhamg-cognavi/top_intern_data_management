@@ -12,15 +12,13 @@ import {
   Link, 
   Calendar, 
   Plus,
-  Database,
-  Activity
+  Database
 } from "lucide-react";
 import UniversityManagement from "./models/university-management";
 import CourseManagement from "./models/course-management";
 import SkillsManagement from "./skills-management";
 import AssessmentLinksManagement from "./models/assessment-links-management";
 import InterviewRequestsManagement from "./models/interview-requests-management";
-import ActivityLogs from "./activity-logs";
 
 interface ModelManagementPanelProps {
   isOpen: boolean;
@@ -67,14 +65,6 @@ const managementSections = [
     icon: Calendar,
     color: "text-red-600",
     component: InterviewRequestsManagement
-  },
-  {
-    id: "activity-logs",
-    title: "Activity Logs",
-    description: "Track student signups and platform activities",
-    icon: Activity,
-    color: "text-indigo-600",
-    component: ActivityLogs
   }
 ];
 

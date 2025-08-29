@@ -213,7 +213,7 @@ export default function ActivityLogs() {
                         {formatActivityType(log.activityType)}
                       </Badge>
                       <span className="text-sm text-muted-foreground">
-                        {formatDistanceToNow(new Date(log.createdAt), { addSuffix: true })}
+                        {log.createdAt ? formatDistanceToNow(new Date(log.createdAt), { addSuffix: true }) : 'Unknown time'}
                       </span>
                     </div>
                     
