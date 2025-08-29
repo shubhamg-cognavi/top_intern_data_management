@@ -8,7 +8,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { X, Compass, RefreshCw, CheckCircle, Loader2 } from "lucide-react";
+import { X, Compass, RefreshCw, CheckCircle, Loader2, Briefcase, Star, Eye, Building2, ChevronRight, User } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
 export default function StudentLogin() {
@@ -26,6 +26,7 @@ export default function StudentLogin() {
   // UI state
   const [showOtpLogin, setShowOtpLogin] = useState(false);
   const [registrationOtp, setRegistrationOtp] = useState("");
+  const [currentView, setCurrentView] = useState("register");
   
   const { toast } = useToast();
 
@@ -288,117 +289,257 @@ export default function StudentLogin() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
-      <div className="w-full max-w-md space-y-8">
-        {/* Header */}
-        <div className="text-center">
-          <img 
-            src={cognaviLogo} 
-            alt="Cognavi" 
-            className="mx-auto h-12 w-auto mb-6" 
-          />
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
-            Join Cognavi
-          </h1>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            Create your account to start your career journey
-          </p>
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-center">Student Registration</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleRegister} className="space-y-4">
-              <div>
-                <Label htmlFor="register-name">Full Name *</Label>
-                <Input
-                  id="register-name"
-                  type="text"
-                  value={registerName}
-                  onChange={(e) => setRegisterName(e.target.value)}
-                  placeholder="Enter your full name"
-                  required
-                  data-testid="input-register-name"
-                />
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-6xl mx-auto">
+          {/* Hero Section */}
+          <div className="text-center mb-12">
+            <img 
+              src={cognaviLogo} 
+              alt="Cognavi" 
+              className="mx-auto h-16 w-auto mb-8" 
+            />
+            <h1 className="text-3xl sm:text-5xl font-bold text-gray-900 dark:text-white mb-6">
+              Apply to Cognavi's Elite Internship Program
+            </h1>
+            <p className="text-lg sm:text-xl text-gray-700 dark:text-gray-300 max-w-4xl mx-auto mb-8">
+              Join our exclusive network of top talent. If you qualify, your profile will be promoted to 
+              <span className="font-semibold text-primary"> 10,000+ leading companies worldwide</span> for internships and career opportunities.
+            </p>
+            
+            <div className="bg-gradient-to-r from-primary/10 to-secondary/10 p-6 rounded-xl max-w-4xl mx-auto mb-12">
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+                🎯 How Our Qualifying Process Works
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+                <div className="flex items-start space-x-3">
+                  <div className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-bold">1</div>
+                  <div>
+                    <h4 className="font-medium text-gray-900 dark:text-white">Submit Application</h4>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Complete your profile and showcase your skills</p>
+                  </div>
+                </div>
+                <div className="flex items-start space-x-3">
+                  <div className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-bold">2</div>
+                  <div>
+                    <h4 className="font-medium text-gray-900 dark:text-white">Expert Review</h4>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Our team evaluates your potential and fit</p>
+                  </div>
+                </div>
+                <div className="flex items-start space-x-3">
+                  <div className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-bold">3</div>
+                  <div>
+                    <h4 className="font-medium text-gray-900 dark:text-white">Elite Program Access</h4>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Join our network and get promoted globally</p>
+                  </div>
+                </div>
               </div>
-
-              <div>
-                <Label htmlFor="register-email">Email Address *</Label>
-                <Input
-                  id="register-email"
-                  type="email"
-                  value={registerEmail}
-                  onChange={(e) => setRegisterEmail(e.target.value)}
-                  placeholder="your@email.com"
-                  required
-                  data-testid="input-register-email"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="register-phone">Phone Number *</Label>
-                <Input
-                  id="register-phone"
-                  type="tel"
-                  value={registerPhone}
-                  onChange={(e) => setRegisterPhone(e.target.value.replace(/\D/g, ''))}
-                  placeholder="9876543210"
-                  maxLength={10}
-                  required
-                  data-testid="input-register-phone"
-                />
-              </div>
-
-              <Button 
-                type="submit" 
-                className="w-full" 
-                disabled={registerMutation.isPending}
-                data-testid="button-register"
-              >
-                {registerMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creating Account...
-                  </>
-                ) : (
-                  'Create Account & Get Login Code'
-                )}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-
-        {/* Existing Student Login */}
-        <Card className="border-t-2 border-blue-500">
-          <CardContent className="p-6">
-            <div className="text-center space-y-3">
-              <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Already have an account?
-              </p>
-              <Button
-                onClick={() => setShowOtpLogin(true)}
-                variant="outline"
-                className="w-full"
-                data-testid="button-existing-login"
-              >
-                Login with Email & Code
-              </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
 
-        {/* Footer Links */}
-        <div className="text-center text-sm text-gray-600 dark:text-gray-400 space-y-2">
-          <p>
-            Need help? Contact us at{" "}
-            <span className="text-primary cursor-pointer hover:underline">support@cognavi.com</span>
-          </p>
-          <Link href="/" className="text-blue-600 hover:underline block">
-            <Compass className="inline h-3 w-3 mr-1" />
-            Back to Home
-          </Link>
+          {/* Program Benefits */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm">
+              <div className="p-3 bg-primary/10 text-primary rounded-lg w-fit mb-4">
+                <Briefcase className="h-6 w-6" />
+              </div>
+              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Exclusive Internships</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Access premium internship opportunities with Fortune 500 companies globally.
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm">
+              <div className="p-3 bg-primary/10 text-primary rounded-lg w-fit mb-4">
+                <Star className="h-6 w-6" />
+              </div>
+              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Career Ready Profile</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Build a professional profile with video resumes and skill assessments.
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm">
+              <div className="p-3 bg-primary/10 text-primary rounded-lg w-fit mb-4">
+                <Eye className="h-6 w-6" />
+              </div>
+              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Global Visibility</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Get noticed by international recruiters actively seeking top talent.
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm">
+              <div className="p-3 bg-primary/10 text-primary rounded-lg w-fit mb-4">
+                <Building2 className="h-6 w-6" />
+              </div>
+              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Elite Network</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Join an exclusive community of India's most promising student talent.
+              </p>
+            </div>
+          </div>
+
+          {/* Application Options */}
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-8">
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+                Ready to Apply? Choose Your Path
+              </h2>
+              <p className="text-gray-600 dark:text-gray-400">
+                Create an account to track your application or apply directly
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {/* Quick Application Path */}
+              <Card className="border-2 border-primary/20">
+                <CardHeader className="text-center">
+                  <div className="w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center mx-auto mb-4">
+                    <ChevronRight className="h-6 w-6" />
+                  </div>
+                  <CardTitle className="text-xl">Quick Application</CardTitle>
+                  <p className="text-sm text-muted-foreground">Apply directly without creating an account first</p>
+                </CardHeader>
+                <CardContent className="text-center">
+                  <Button 
+                    size="lg" 
+                    className="w-full mb-4"
+                    onClick={() => window.location.href = '/student/form'}
+                    data-testid="button-quick-apply"
+                  >
+                    Start Application Now
+                    <ChevronRight className="ml-2 h-4 w-4" />
+                  </Button>
+                  <p className="text-xs text-gray-500">
+                    Complete the full application form in one session
+                  </p>
+                </CardContent>
+              </Card>
+
+              {/* Account Creation Path */}
+              <Card className="border-2">
+                <CardHeader className="text-center">
+                  <div className="w-12 h-12 bg-secondary text-white rounded-full flex items-center justify-center mx-auto mb-4">
+                    <User className="h-6 w-6" />
+                  </div>
+                  <CardTitle className="text-xl">Create Account & Apply</CardTitle>
+                  <p className="text-sm text-muted-foreground">Track your application status and save progress</p>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleRegister} className="space-y-4">
+                    <div>
+                      <Label htmlFor="register-name">Full Name *</Label>
+                      <Input
+                        id="register-name"
+                        type="text"
+                        value={registerName}
+                        onChange={(e) => setRegisterName(e.target.value)}
+                        placeholder="Enter your full name"
+                        required
+                        data-testid="input-register-name"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="register-email">Email Address *</Label>
+                      <Input
+                        id="register-email"
+                        type="email"
+                        value={registerEmail}
+                        onChange={(e) => setRegisterEmail(e.target.value)}
+                        placeholder="your@email.com"
+                        required
+                        data-testid="input-register-email"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="register-phone">Phone Number *</Label>
+                      <Input
+                        id="register-phone"
+                        type="tel"
+                        value={registerPhone}
+                        onChange={(e) => setRegisterPhone(e.target.value.replace(/\D/g, ''))}
+                        placeholder="9876543210"
+                        maxLength={10}
+                        required
+                        data-testid="input-register-phone"
+                      />
+                    </div>
+
+                    <Button 
+                      type="submit" 
+                      className="w-full" 
+                      disabled={registerMutation.isPending}
+                      data-testid="button-register"
+                    >
+                      {registerMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Creating Account...
+                        </>
+                      ) : (
+                        'Create Account & Apply'
+                      )}
+                    </Button>
+                  </form>
+
+                  <div className="mt-4 text-center">
+                    <p className="text-xs text-gray-500">
+                      Already have an account?{" "}
+                      <button 
+                        type="button" 
+                        className="text-primary hover:underline"
+                        onClick={() => setShowOtpLogin(true)}
+                        data-testid="button-switch-to-login"
+                      >
+                        Sign in here
+                      </button>
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+            </div>
+
+            {/* Footer */}
+            <div className="text-center mt-16 pb-8">
+              <div className="bg-gradient-to-r from-primary/5 to-secondary/5 p-8 rounded-xl max-w-4xl mx-auto">
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+                  🌟 Join India's Elite Student Network
+                </h3>
+                <p className="text-gray-600 dark:text-gray-400 mb-6">
+                  Our program has helped over 2,500+ students secure internships at Google, Microsoft, Amazon, and other Fortune 500 companies worldwide.
+                </p>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                  <div>
+                    <div className="text-2xl font-bold text-primary">2,500+</div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">Students Placed</div>
+                  </div>
+                  <div>
+                    <div className="text-2xl font-bold text-primary">10,000+</div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">Partner Companies</div>
+                  </div>
+                  <div>
+                    <div className="text-2xl font-bold text-primary">95%</div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">Success Rate</div>
+                  </div>
+                  <div>
+                    <div className="text-2xl font-bold text-primary">150+</div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">Countries</div>
+                  </div>
+                </div>
+                
+                <div className="text-center mt-6 text-sm text-gray-600 dark:text-gray-400 space-y-2">
+                  <p>
+                    Need help? Contact us at{" "}
+                    <span className="text-primary cursor-pointer hover:underline">support@cognavi.com</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
