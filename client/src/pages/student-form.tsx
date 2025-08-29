@@ -12,24 +12,38 @@ import WelcomePopup from "@/components/welcome-popup";
 import { ChevronLeft, ChevronRight, Check, Compass } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
+export interface SkillWithProficiency {
+  skillName: string;
+  proficiencyLevel: 'beginner' | 'intermediate' | 'advanced';
+}
+
 export interface StudentFormData {
   // Personal details
   name: string;
   email: string;
   phone: string;
   university: string;
+  degree: string;
   course: string;
   year: string;
   
-  // Skills
-  technicalSkills: string[];
-  softSkills: string[];
+  // Skills with proficiency levels
+  technicalSkills: SkillWithProficiency[];
+  softSkills: SkillWithProficiency[];
   
   // Availability
   startDate: string;
   specificStartDate: string;
   duration: string;
   preferredRoles: string[];
+  
+  // Internship Preferences
+  internshipRole: string;
+  internshipMode: string;
+  internshipDuration: string;
+  stipendExpectation: string;
+  stipendRange: string;
+  workLocation: string;
   
   // Portfolio
   videoIntro: string;
@@ -38,6 +52,13 @@ export interface StudentFormData {
     title: string;
     description: string;
     link?: string;
+    githubUrl?: string;
+    liveUrl?: string;
+    skillsUsed: string[];
+    category: string;
+    duration: string;
+    teamSize: string;
+    files?: File[];
   }>;
   
   // Resume
@@ -52,6 +73,7 @@ const initialFormData: StudentFormData = {
   email: '',
   phone: '',
   university: '',
+  degree: '',
   course: '',
   year: '',
   technicalSkills: [],
@@ -60,6 +82,12 @@ const initialFormData: StudentFormData = {
   specificStartDate: '',
   duration: '',
   preferredRoles: [],
+  internshipRole: '',
+  internshipMode: '',
+  internshipDuration: '',
+  stipendExpectation: '',
+  stipendRange: '',
+  workLocation: '',
   videoIntro: '',
   psychometricResults: '',
   projects: [],
