@@ -1,0 +1,98 @@
+Student Onboarding
+Step 1 – Personal Information
+● Form Section: Collect structured student identity + academic info.
+● Fields to include:
+○ Full Name
+○ Verified Email ( personal)
+○ WhatsApp Number
+○ University/Institute → Dropdown (pre-populated, searchable)
+○ Degree + Course → Dropdown (mapped to recruiter taxonomy)
+Note- Add Post Graduation(Currently its showing graduation only)
+○ Graduation Year → Dropdown
+● Rule: No free-text entries for university/course (avoid messy data).
+Step 2 – Skills
+● Form Section: Capture technical + soft skills.
+● Features:
+○ Skills shown dynamically based on course/role.
+■ Example: MBA → Market Research, not JavaScript.
+○ Each skill tagged with Proficiency Level (Beginner / Intermediate / Advanced).
+○ Selection limit → Max 5 Technical + 3 Soft Skills.
+● Goal: Prevent “select all” spam and make recruiter view meaningful.
+Step 3 – Preferences
+● Form Section: Capture internship preferences.
+● Fields to include:
+○ Internship Role → must map directly to recruiter portal categories.
+○ Internship Mode → Remote / In-office + City.
+○ Duration → Dropdown (1 / 3 / 6 months).
+○ Stipend Expectation → Optional but better for pre matching.
+● Goal: Ensure preferences align with recruiter filters.
+Step 4 – Projects & Portfolio
+● Form Section: Showcase work/portfolio (Make project submission mandatory for all 
+students)
+● Fields to include:
+○ Project Title + Short Description.
+○ Skills Used (Python, SQL, Figma, Excel, etc.).
+○ Uploads → PDF / Image / Screenshot / PPT* case studies for non tech 
+(max 10MB each).
+○ External Links → GitHub, Behance, YouTube, etc.
+● Limit: Max 2-3 projects (focus on quality).
+Step 5 – Readiness & Finalization
+● Final Section: Summarize and prepare student profile for recruiter visibility.
+● Features:
+○ Profile Completion Progress Bar (%).
+○ Action-driven prompts (e.g., “  Profile 80% complete → Upload ✅
+professional photo or Upload 1 more project to unlock recruiter 
+visibility” // CTA to video AI and Psychometric).
+○ Badge system (e.g., Elite Pool, Verified Profile once threshold met).
+○ No jobs shown here yet → instead show “What student unlocked” 
+(status).
+● Goal: Motivate students to complete profiles without showing empty feeds.
+Student Dashboard
+1. Profile Readiness (Hero Section)
+● Top section of dashboard (main card/banner).
+● Elements:
+○ Profile Completion Progress Bar (0–100%).
+○ Next Step Action Message (e.g., Upload professional photo or “Add 1 project to 
+join Elite Pool” /CTA to video IA with incentivising with a badge or motivation // or
+add certificates etc).
+○ Badge Display (Elite Pool, Verified Profile).
+2. Unlocks / Status
+● Section right below Profile Readiness.
+● Elements:
+○ Status Card with motivational messages:
+■ Example 1: “Your profile is now visible to recruiters.”
+■ Example 2: “Complete your profile to join the Elite Pool.”
+● Dynamic updates based on profile readiness.
+3. Interview Requests
+● Dedicated section (card list).
+● Each card should contain (once live):
+○ Recruiter Name / Company Name.
+○ Role Title.
+○ Stipend (if provided).
+○ CTA Buttons → Accept / Reschedule / Decline with remarks
+● Empty State (for now):
+○ Message: “Interview invites will appear here once recruiters reach out.”
+4. Preparation Tools
+● Grid/List of tools.
+● Features:
+○ Resume Auto-generation (download resume built from profile).
+○ Assessment Links (coding, aptitude, psychometric).
+○ Mock Interview Tool (basic practice version).
+All can be coming soon as of now.
+5. Notifications
+● Widget or sidebar section.
+● Content:
+○ Alerts (profile progress, deadlines, upcoming events).
+○ Admin/recruiter messages.
+○ Webinar invites.
+6. Profile Preview
+● Card/Button on dashboard.
+● Features:
+○ Recruiter-facing profile view.
+○ Options → Download PDF Resume / Share profile link.
+Key Notes for Tech Team
+● Keep all sections modular and card-based (easy to expand in future).
+● Empty states should always use positive motivational text → never “No data.”
+● Build mobile-first, responsive UI.
+● Application Status: Student application status should be displayed in a separate 
+section for clarity
