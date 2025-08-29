@@ -11,31 +11,55 @@ export const students = pgTable("students", {
   password: text("password"), // For student authentication - optional for existing students
   phone: text("phone").notNull(),
   university: text("university").notNull(),
+  
+  // Enhanced academic info with proper degree tracking
+  degree: text("degree"), // 'bachelor', 'master', 'phd'
   course: text("course"),
-  year: text("year"),
+  year: text("year"), // Graduation year - keeping existing field
   
-  // Skills arrays
-  technicalSkills: jsonb("technical_skills").$type<string[]>().default([]),
-  softSkills: jsonb("soft_skills").$type<string[]>().default([]),
+  // Skills with proficiency levels
+  technicalSkills: jsonb("technical_skills").$type<Array<{
+    skill: string;
+    proficiency: 'beginner' | 'intermediate' | 'advanced';
+  }>>().default([]),
+  softSkills: jsonb("soft_skills").$type<Array<{
+    skill: string;
+    proficiency: 'beginner' | 'intermediate' | 'advanced';
+  }>>().default([]),
   
-  // Availability and preferences
+  // Comprehensive internship preferences
+  internshipRole: text("internship_role"), // Maps to recruiter taxonomy
+  internshipMode: text("internship_mode"), // 'remote', 'in_office', 'hybrid'
+  internshipCity: text("internship_city"), // For in-office preferences
+  internshipDuration: text("internship_duration"), // '1_month', '3_months', '6_months'
+  stipendExpectation: integer("stipend_expectation"), // Monthly amount in INR
+  
+  // Legacy availability fields (maintain compatibility)
   startDate: text("start_date"), // 'immediate', 'within_month', 'specific'
   specificStartDate: text("specific_start_date"),
   duration: text("duration"), // '1_month', 'up_to_6_months', 'longer'
   preferredRoles: jsonb("preferred_roles").$type<string[]>().default([]),
   
-  // Portfolio items
+  // Enhanced portfolio with file support
   videoIntro: text("video_intro"),
   psychometricResults: text("psychometric_results"),
   projects: jsonb("projects").$type<Array<{
     title: string;
     description: string;
+    skillsUsed: string[];
     link?: string;
+    fileUrl?: string;
+    fileName?: string;
   }>>().default([]),
   
   // Resume
   resumeUrl: text("resume_url"),
   resumeFileName: text("resume_file_name"),
+  
+  // Profile completion and badge system
+  profileCompletionScore: integer("profile_completion_score").default(0), // 0-100
+  badges: jsonb("badges").$type<string[]>().default([]), // ['elite_pool', 'verified_profile', etc.]
+  profileUnlocks: jsonb("profile_unlocks").$type<string[]>().default([]), // ['recruiter_visible', 'assessment_eligible', etc.]
   
   // Status tracking
   status: text("status").notNull().default("invited"), // 'invited', 'applied', 'under_review', 'accepted', 'live', 'review_required', 'draft'
@@ -96,6 +120,44 @@ export const universities = pgTable("universities", {
   type: text("type"), // 'university', 'college', 'institute', 'iit', 'nit', 'iiit'
   priority: integer("priority").default(100), // Lower number = higher priority (popular universities)
   isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Courses table for structured course selection
+export const courses = pgTable("courses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  degree: text("degree").notNull(), // 'bachelor', 'master', 'phd'
+  category: text("category"), // 'engineering', 'business', 'arts', 'science'
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Skills master table for dynamic skill suggestions
+export const skillsMaster = pgTable("skills_master", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  category: text("category").notNull(), // 'technical', 'soft'
+  subcategory: text("subcategory"), // 'programming', 'design', 'communication', etc.
+  relevantCourses: jsonb("relevant_courses").$type<string[]>().default([]), // Course IDs where this skill is relevant
+  relevantRoles: jsonb("relevant_roles").$type<string[]>().default([]), // Role types where this skill is relevant
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Interview requests table for dashboard
+export const interviewRequests = pgTable("interview_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").notNull().references(() => students.id),
+  recruiterName: text("recruiter_name").notNull(),
+  companyName: text("company_name").notNull(),
+  roleTitle: text("role_title").notNull(),
+  stipend: integer("stipend"), // Monthly stipend offered
+  description: text("description"),
+  status: text("status").default("pending"), // 'pending', 'accepted', 'declined', 'rescheduled'
+  scheduledAt: timestamp("scheduled_at"),
+  studentResponse: text("student_response"), // For decline/reschedule remarks
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -173,6 +235,22 @@ export const insertUniversitySchema = createInsertSchema(universities).omit({
   updatedAt: true,
 });
 
+export const insertCourseSchema = createInsertSchema(courses).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSkillsMasterSchema = createInsertSchema(skillsMaster).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertInterviewRequestSchema = createInsertSchema(interviewRequests).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertMessageSchema = createInsertSchema(messages).omit({
   id: true,
   createdAt: true,
@@ -196,6 +274,9 @@ export const updateStudentAvailabilitySchema = z.object({
 });
 export const updateAssessmentLinkSchema = insertAssessmentLinkSchema.partial();
 export const updateUniversitySchema = insertUniversitySchema.partial();
+export const updateCourseSchema = insertCourseSchema.partial();
+export const updateSkillsMasterSchema = insertSkillsMasterSchema.partial();
+export const updateInterviewRequestSchema = insertInterviewRequestSchema.partial();
 
 // Student login schema
 export const studentLoginSchema = z.object({
@@ -225,6 +306,15 @@ export type UpdateAssessmentLink = z.infer<typeof updateAssessmentLinkSchema>;
 export type University = typeof universities.$inferSelect;
 export type InsertUniversity = z.infer<typeof insertUniversitySchema>;
 export type UpdateUniversity = z.infer<typeof updateUniversitySchema>;
+export type Course = typeof courses.$inferSelect;
+export type InsertCourse = z.infer<typeof insertCourseSchema>;
+export type UpdateCourse = z.infer<typeof updateCourseSchema>;
+export type SkillsMaster = typeof skillsMaster.$inferSelect;
+export type InsertSkillsMaster = z.infer<typeof insertSkillsMasterSchema>;
+export type UpdateSkillsMaster = z.infer<typeof updateSkillsMasterSchema>;
+export type InterviewRequest = typeof interviewRequests.$inferSelect;
+export type InsertInterviewRequest = z.infer<typeof insertInterviewRequestSchema>;
+export type UpdateInterviewRequest = z.infer<typeof updateInterviewRequestSchema>;
 export type Message = typeof messages.$inferSelect;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type StudentLogin = z.infer<typeof studentLoginSchema>;

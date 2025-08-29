@@ -4,24 +4,36 @@ import {
   notifications,
   assessmentLinks,
   universities,
+  courses,
+  skillsMaster,
+  interviewRequests,
   messages,
   type Student, 
   type Admin,
   type Notification,
   type AssessmentLink,
   type University,
+  type Course,
+  type SkillsMaster,
+  type InterviewRequest,
   type InsertStudent, 
   type InsertAdmin,
   type InsertNotification,
   type InsertAssessmentLink,
   type InsertUniversity,
+  type InsertCourse,
+  type InsertSkillsMaster,
+  type InsertInterviewRequest,
   type InsertMessage,
   type UpdateStudent,
   type UpdateStudentStatus,
   type UpdateStudentPermissions,
   type UpdateStudentAvailability,
   type UpdateAssessmentLink,
-  type UpdateUniversity
+  type UpdateUniversity,
+  type UpdateCourse,
+  type UpdateSkillsMaster,
+  type UpdateInterviewRequest
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, ilike, and, or, desc, sql, isNotNull } from "drizzle-orm";
@@ -68,6 +80,32 @@ export interface IStorage {
   searchUniversities(query: string): Promise<University[]>;
   getUniversityByName(name: string): Promise<University | undefined>;
   updateUniversity(id: string, university: UpdateUniversity): Promise<University | undefined>;
+  
+  // Course operations
+  createCourse(course: InsertCourse): Promise<Course>;
+  getAllCourses(): Promise<Course[]>;
+  getCoursesByDegree(degree: string): Promise<Course[]>;
+  getCoursesByCategory(category: string): Promise<Course[]>;
+  getCourseById(id: string): Promise<Course | undefined>;
+  updateCourse(id: string, course: UpdateCourse): Promise<Course | undefined>;
+  
+  // Skills master operations
+  createSkill(skill: InsertSkillsMaster): Promise<SkillsMaster>;
+  getAllSkills(): Promise<SkillsMaster[]>;
+  getSkillsByCategory(category: 'technical' | 'soft'): Promise<SkillsMaster[]>;
+  getSkillsByCourse(courseId: string): Promise<SkillsMaster[]>;
+  getSkillsByRole(role: string): Promise<SkillsMaster[]>;
+  updateSkill(id: string, skill: UpdateSkillsMaster): Promise<SkillsMaster | undefined>;
+  
+  // Interview request operations
+  createInterviewRequest(request: InsertInterviewRequest): Promise<InterviewRequest>;
+  getStudentInterviewRequests(studentId: string): Promise<InterviewRequest[]>;
+  updateInterviewRequest(id: string, request: UpdateInterviewRequest): Promise<InterviewRequest | undefined>;
+  deleteInterviewRequest(id: string): Promise<void>;
+  
+  // Profile completion operations
+  calculateProfileCompletion(student: Student): number;
+  updateStudentProfileCompletion(studentId: string): Promise<Student | undefined>;
   
   // Student permissions and status management
   updateStudentPermissions(id: string, permissions: UpdateStudentPermissions): Promise<Student | undefined>;
@@ -507,6 +545,189 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return notification;
+  }
+
+  // Course operations
+  async createCourse(insertCourse: InsertCourse): Promise<Course> {
+    const [course] = await db
+      .insert(courses)
+      .values(insertCourse)
+      .returning();
+    return course;
+  }
+
+  async getAllCourses(): Promise<Course[]> {
+    return await db.select().from(courses).where(eq(courses.isActive, true));
+  }
+
+  async getCoursesByDegree(degree: string): Promise<Course[]> {
+    return await db
+      .select()
+      .from(courses)
+      .where(and(eq(courses.degree, degree), eq(courses.isActive, true)));
+  }
+
+  async getCoursesByCategory(category: string): Promise<Course[]> {
+    return await db
+      .select()
+      .from(courses)
+      .where(and(eq(courses.category, category), eq(courses.isActive, true)));
+  }
+
+  async getCourseById(id: string): Promise<Course | undefined> {
+    const [course] = await db.select().from(courses).where(eq(courses.id, id));
+    return course || undefined;
+  }
+
+  async updateCourse(id: string, updateCourse: UpdateCourse): Promise<Course | undefined> {
+    const [course] = await db
+      .update(courses)
+      .set(updateCourse)
+      .where(eq(courses.id, id))
+      .returning();
+    return course || undefined;
+  }
+
+  // Skills master operations
+  async createSkill(insertSkill: InsertSkillsMaster): Promise<SkillsMaster> {
+    const [skill] = await db
+      .insert(skillsMaster)
+      .values(insertSkill)
+      .returning();
+    return skill;
+  }
+
+  async getAllSkills(): Promise<SkillsMaster[]> {
+    return await db.select().from(skillsMaster).where(eq(skillsMaster.isActive, true));
+  }
+
+  async getSkillsByCategory(category: 'technical' | 'soft'): Promise<SkillsMaster[]> {
+    return await db
+      .select()
+      .from(skillsMaster)
+      .where(and(eq(skillsMaster.category, category), eq(skillsMaster.isActive, true)));
+  }
+
+  async getSkillsByCourse(courseId: string): Promise<SkillsMaster[]> {
+    return await db
+      .select()
+      .from(skillsMaster)
+      .where(
+        and(
+          sql`${skillsMaster.relevantCourses} @> ${JSON.stringify([courseId])}`,
+          eq(skillsMaster.isActive, true)
+        )
+      );
+  }
+
+  async getSkillsByRole(role: string): Promise<SkillsMaster[]> {
+    return await db
+      .select()
+      .from(skillsMaster)
+      .where(
+        and(
+          sql`${skillsMaster.relevantRoles} @> ${JSON.stringify([role])}`,
+          eq(skillsMaster.isActive, true)
+        )
+      );
+  }
+
+  async updateSkill(id: string, updateSkill: UpdateSkillsMaster): Promise<SkillsMaster | undefined> {
+    const [skill] = await db
+      .update(skillsMaster)
+      .set(updateSkill)
+      .where(eq(skillsMaster.id, id))
+      .returning();
+    return skill || undefined;
+  }
+
+  // Interview request operations
+  async createInterviewRequest(insertRequest: InsertInterviewRequest): Promise<InterviewRequest> {
+    const [request] = await db
+      .insert(interviewRequests)
+      .values(insertRequest)
+      .returning();
+    return request;
+  }
+
+  async getStudentInterviewRequests(studentId: string): Promise<InterviewRequest[]> {
+    return await db
+      .select()
+      .from(interviewRequests)
+      .where(eq(interviewRequests.studentId, studentId))
+      .orderBy(desc(interviewRequests.createdAt));
+  }
+
+  async updateInterviewRequest(id: string, updateRequest: UpdateInterviewRequest): Promise<InterviewRequest | undefined> {
+    const [request] = await db
+      .update(interviewRequests)
+      .set({ ...updateRequest, updatedAt: new Date() })
+      .where(eq(interviewRequests.id, id))
+      .returning();
+    return request || undefined;
+  }
+
+  async deleteInterviewRequest(id: string): Promise<void> {
+    await db.delete(interviewRequests).where(eq(interviewRequests.id, id));
+  }
+
+  // Profile completion operations
+  calculateProfileCompletion(student: Student): number {
+    let score = 0;
+    const maxScore = 100;
+    
+    // Basic info (30 points)
+    if (student.name) score += 5;
+    if (student.email) score += 5;
+    if (student.phone) score += 5;
+    if (student.university) score += 5;
+    if (student.degree) score += 5;
+    if (student.course) score += 5;
+    
+    // Skills (20 points)
+    if (student.technicalSkills && Array.isArray(student.technicalSkills) && student.technicalSkills.length >= 3) score += 10;
+    if (student.softSkills && Array.isArray(student.softSkills) && student.softSkills.length >= 2) score += 10;
+    
+    // Preferences (15 points)
+    if (student.internshipRole) score += 5;
+    if (student.internshipMode) score += 5;
+    if (student.internshipDuration) score += 5;
+    
+    // Projects (20 points)
+    if (student.projects && Array.isArray(student.projects) && student.projects.length >= 1) score += 20;
+    
+    // Resume (10 points)
+    if (student.resumeUrl) score += 10;
+    
+    // Optional enhancements (5 points)
+    if (student.videoIntro) score += 3;
+    if (student.psychometricResults) score += 2;
+    
+    return Math.min(score, maxScore);
+  }
+
+  async updateStudentProfileCompletion(studentId: string): Promise<Student | undefined> {
+    const student = await this.getStudent(studentId);
+    if (!student) return undefined;
+    
+    const profileScore = this.calculateProfileCompletion(student);
+    
+    // Determine badges based on profile completion
+    const badges: string[] = [];
+    if (profileScore >= 80) badges.push('verified_profile');
+    if (profileScore >= 90) badges.push('elite_pool');
+    
+    // Determine unlocks
+    const unlocks: string[] = [];
+    if (profileScore >= 60) unlocks.push('recruiter_visible');
+    if (profileScore >= 80) unlocks.push('assessment_eligible');
+    if (profileScore >= 90) unlocks.push('priority_matching');
+    
+    return await this.updateStudent(studentId, {
+      profileCompletionScore: profileScore,
+      badges,
+      profileUnlocks: unlocks
+    });
   }
 }
 

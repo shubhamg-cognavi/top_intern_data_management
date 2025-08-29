@@ -6,7 +6,9 @@ import {
   updateStudentStatusSchema, 
   studentLoginSchema,
   studentSignupSchema,
-  insertUniversitySchema
+  insertUniversitySchema,
+  insertCourseSchema,
+  insertSkillsMasterSchema
 } from "@shared/schema";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
@@ -346,6 +348,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(university);
     } catch (error) {
       console.error('Error creating university:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Course management routes
+  
+  // Get all courses
+  app.get("/api/courses", async (req, res) => {
+    try {
+      const { degree, category } = req.query;
+      
+      let courses;
+      if (degree && typeof degree === 'string') {
+        courses = await storage.getCoursesByDegree(degree);
+      } else if (category && typeof category === 'string') {
+        courses = await storage.getCoursesByCategory(category);
+      } else {
+        courses = await storage.getAllCourses();
+      }
+      
+      res.json(courses);
+    } catch (error) {
+      console.error('Error fetching courses:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Create new course
+  app.post("/api/courses", async (req, res) => {
+    try {
+      const validatedData = insertCourseSchema.parse(req.body);
+      const course = await storage.createCourse(validatedData);
+      res.json(course);
+    } catch (error) {
+      console.error('Error creating course:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Skills management routes
+  
+  // Get skills with filtering
+  app.get("/api/skills", async (req, res) => {
+    try {
+      const { category, course, role } = req.query;
+      
+      let skills;
+      if (category && typeof category === 'string') {
+        skills = await storage.getSkillsByCategory(category as 'technical' | 'soft');
+      } else if (course && typeof course === 'string') {
+        skills = await storage.getSkillsByCourse(course);
+      } else if (role && typeof role === 'string') {
+        skills = await storage.getSkillsByRole(role);
+      } else {
+        skills = await storage.getAllSkills();
+      }
+      
+      res.json(skills);
+    } catch (error) {
+      console.error('Error fetching skills:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Create new skill
+  app.post("/api/skills", async (req, res) => {
+    try {
+      const validatedData = insertSkillsMasterSchema.parse(req.body);
+      const skill = await storage.createSkill(validatedData);
+      res.json(skill);
+    } catch (error) {
+      console.error('Error creating skill:', error);
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Validation error", errors: error.errors });
       } else {
