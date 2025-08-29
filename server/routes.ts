@@ -572,6 +572,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Export students to CSV (admin only)
+  app.post("/api/admin/students/export-csv", verifyToken, async (req: any, res) => {
+    try {
+      const { fields, studentIds } = req.body;
+      
+      if (!fields || !Array.isArray(fields) || fields.length === 0) {
+        return res.status(400).json({ message: "Fields array is required" });
+      }
+      
+      // Get students data
+      const allStudents = await storage.getAllStudents();
+      const studentsToExport = studentIds && studentIds.length > 0 
+        ? allStudents.filter(s => studentIds.includes(s.id))
+        : allStudents;
+      
+      if (studentsToExport.length === 0) {
+        return res.status(400).json({ message: "No students found to export" });
+      }
+      
+      // Generate CSV content
+      const csvHeaders = fields.join(',');
+      const csvRows = studentsToExport.map(student => {
+        return fields.map(field => {
+          let value = (student as any)[field];
+          
+          // Handle different data types
+          if (value === null || value === undefined) {
+            return '';
+          }
+          
+          // Handle arrays (skills, preferred roles)
+          if (Array.isArray(value)) {
+            return `"${value.join('; ')}"`;
+          }
+          
+          // Handle dates
+          if (value instanceof Date) {
+            return `"${value.toISOString().split('T')[0]}"`;
+          }
+          
+          // Handle boolean values
+          if (typeof value === 'boolean') {
+            return value ? 'Yes' : 'No';
+          }
+          
+          // Handle strings (escape quotes)
+          if (typeof value === 'string') {
+            return `"${value.replace(/"/g, '""')}"`;
+          }
+          
+          return `"${value}"`;
+        }).join(',');
+      });
+      
+      const csvContent = [csvHeaders, ...csvRows].join('\n');
+      
+      // Set headers for file download
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="students-export-${new Date().toISOString().split('T')[0]}.csv"`);
+      res.send(csvContent);
+      
+    } catch (error) {
+      console.error('Error exporting students to CSV:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Submit assessment completion (student only)
   app.post("/api/student/assessment-complete", verifyStudentToken, async (req: any, res) => {
     try {

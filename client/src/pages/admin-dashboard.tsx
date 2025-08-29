@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import StudentList from "@/components/admin/student-list";
 import KanbanBoard from "@/components/admin/kanban-board";
 import StudentDetailModal from "@/components/admin/student-detail-modal";
+import StudentTableView from "@/components/admin/student-table-view";
 import { type Student } from "@shared/schema";
 import { 
   Compass, 
@@ -18,7 +19,8 @@ import {
   CheckCircle, 
   Briefcase,
   BarChart3,
-  Columns
+  Columns,
+  Table
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
@@ -168,7 +170,7 @@ export default function AdminDashboard() {
 
           {/* Dashboard Tabs */}
           <Tabs defaultValue="list" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-2 lg:w-auto lg:grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:grid-cols-3">
               <TabsTrigger value="list" className="flex items-center space-x-2" data-testid="tab-list">
                 <BarChart3 className="h-4 w-4" />
                 <span>Student List</span>
@@ -176,6 +178,10 @@ export default function AdminDashboard() {
               <TabsTrigger value="kanban" className="flex items-center space-x-2" data-testid="tab-kanban">
                 <Columns className="h-4 w-4" />
                 <span>Kanban Board</span>
+              </TabsTrigger>
+              <TabsTrigger value="table" className="flex items-center space-x-2" data-testid="tab-table">
+                <Table className="h-4 w-4" />
+                <span>Table View</span>
               </TabsTrigger>
             </TabsList>
 
@@ -190,6 +196,12 @@ export default function AdminDashboard() {
               <KanbanBoard 
                 students={students}
                 onUpdateStudent={refetchStudents}
+              />
+            </TabsContent>
+
+            <TabsContent value="table">
+              <StudentTableView 
+                onViewStudent={setSelectedStudent}
               />
             </TabsContent>
           </Tabs>
