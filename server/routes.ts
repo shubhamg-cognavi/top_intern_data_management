@@ -221,7 +221,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           password: hashedPassword,
           phone: '',
           university: '',
-          status: 'invited'
+          status: 'invited',
+          projects: [],
+          technicalSkills: [],
+          softSkills: [],
+          preferredRoles: []
         });
         
         const token = jwt.sign({
@@ -1180,12 +1184,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         university: "Test University",
         course: "Computer Science Engineering",
         year: "2025",
-        technicalSkills: ["JavaScript", "React", "Node.js", "Python"],
-        softSkills: ["Communication", "Leadership", "Problem Solving"],
+        technicalSkills: [
+          { skill: "JavaScript", proficiency: "advanced" },
+          { skill: "React", proficiency: "intermediate" },
+          { skill: "Node.js", proficiency: "intermediate" },
+          { skill: "Python", proficiency: "beginner" }
+        ],
+        softSkills: [
+          { skill: "Communication", proficiency: "advanced" },
+          { skill: "Leadership", proficiency: "intermediate" },
+          { skill: "Problem Solving", proficiency: "advanced" }
+        ],
         projects: [
           {
             title: "E-commerce Web App",
             description: "Built a full-stack e-commerce application with React and Node.js",
+            skillsUsed: ["JavaScript", "React", "Node.js"],
             link: "https://github.com/test/ecommerce"
           }
         ],
