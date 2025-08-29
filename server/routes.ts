@@ -155,6 +155,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
+      // Update last login time
+      await storage.updateStudentLastLogin(student.id);
+
       const token = jwt.sign({
         id: student.id,
         email: student.email,

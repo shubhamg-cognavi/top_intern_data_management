@@ -52,6 +52,7 @@ export const students = pgTable("students", {
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+  lastLoginAt: timestamp("last_login_at"),
 });
 
 // Admins table for authentication
@@ -134,6 +135,7 @@ export const insertStudentSchema = createInsertSchema(students).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+  lastLoginAt: true,
 });
 
 export const insertAdminSchema = createInsertSchema(admins).omit({

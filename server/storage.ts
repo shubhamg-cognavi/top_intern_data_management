@@ -61,6 +61,7 @@ export interface IStorage {
   // Student permissions and status management
   updateStudentPermissions(id: string, permissions: UpdateStudentPermissions): Promise<Student | undefined>;
   updateStudentAvailability(id: string, availability: UpdateStudentAvailability): Promise<Student | undefined>;
+  updateStudentLastLogin(id: string): Promise<Student | undefined>;
   setStudentStatusToReviewRequired(id: string, reason?: string): Promise<Student | undefined>;
   getExpiredAvailabilityStudents(): Promise<Student[]>;
   createAdminNotificationForStatusChange(studentId: string, adminId: string, reason: string): Promise<any>;
@@ -352,6 +353,18 @@ export class DatabaseStorage implements IStorage {
       .update(students)
       .set({
         ...permissions,
+        updatedAt: new Date(),
+      })
+      .where(eq(students.id, id))
+      .returning();
+    return updatedStudent;
+  }
+
+  async updateStudentLastLogin(id: string): Promise<Student | undefined> {
+    const [updatedStudent] = await db
+      .update(students)
+      .set({
+        lastLoginAt: new Date(),
         updatedAt: new Date(),
       })
       .where(eq(students.id, id))
