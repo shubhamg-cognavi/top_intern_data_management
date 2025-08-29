@@ -185,13 +185,28 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Activity logs table for tracking student actions and admin visibility
+export const activityLogs = pgTable("activity_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id), // null for non-student activities
+  adminId: varchar("admin_id").references(() => admins.id), // null for student activities
+  activityType: text("activity_type").notNull(), // 'student_signup', 'profile_updated', 'application_submitted', 'status_changed', etc.
+  description: text("description").notNull(), // Human readable description
+  metadata: jsonb("metadata").$type<Record<string, any>>().default({}), // Additional data about the activity
+  ipAddress: text("ip_address"), // For security tracking
+  userAgent: text("user_agent"), // Browser/device info
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const studentsRelations = relations(students, ({ many }) => ({
   notifications: many(notifications),
+  activityLogs: many(activityLogs),
 }));
 
 export const adminsRelations = relations(admins, ({ many }) => ({
   notifications: many(notifications),
+  activityLogs: many(activityLogs),
 }));
 
 export const notificationsRelations = relations(notifications, ({ one }) => ({
@@ -212,6 +227,17 @@ export const messagesRelations = relations(messages, ({ one }) => ({
   }),
   admin: one(admins, {
     fields: [messages.adminId],
+    references: [admins.id],
+  }),
+}));
+
+export const activityLogsRelations = relations(activityLogs, ({ one }) => ({
+  student: one(students, {
+    fields: [activityLogs.studentId],
+    references: [students.id],
+  }),
+  admin: one(admins, {
+    fields: [activityLogs.adminId],
     references: [admins.id],
   }),
 }));
@@ -242,6 +268,11 @@ export const insertAdminSchema = createInsertSchema(admins).omit({
 });
 
 export const insertNotificationSchema = createInsertSchema(notifications).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertActivityLogSchema = createInsertSchema(activityLogs).omit({
   id: true,
   createdAt: true,
 });
@@ -363,3 +394,5 @@ export type StudentRegistration = z.infer<typeof studentRegistrationSchema>;
 export type StudentOTPLogin = z.infer<typeof studentOTPLoginSchema>;
 export type StudentLogin = z.infer<typeof studentLoginSchema>;
 export type StudentSignup = z.infer<typeof studentSignupSchema>;
+export type ActivityLog = typeof activityLogs.$inferSelect;
+export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;

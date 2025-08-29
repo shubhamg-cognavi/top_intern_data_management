@@ -9,6 +9,7 @@ import {
   interviewRequests,
   messages,
   studentOTPs,
+  activityLogs,
   type Student, 
   type Admin,
   type Notification,
@@ -18,6 +19,7 @@ import {
   type SkillsMaster,
   type InterviewRequest,
   type StudentOTP,
+  type ActivityLog,
   type InsertStudent, 
   type InsertAdmin,
   type InsertNotification,
@@ -28,6 +30,7 @@ import {
   type InsertInterviewRequest,
   type InsertMessage,
   type InsertStudentOTP,
+  type InsertActivityLog,
   type StudentRegistration,
   type StudentOTPLogin,
   type UpdateStudent,
@@ -133,6 +136,18 @@ export interface IStorage {
   validateOTP(otpData: StudentOTPLogin): Promise<boolean>;
   registerStudent(registrationData: StudentRegistration): Promise<{ student: Student; otp: string }>;
   cleanupExpiredOTPs(): Promise<void>;
+  
+  // Activity Log operations
+  createActivityLog(activityLog: InsertActivityLog): Promise<ActivityLog>;
+  getActivityLogs(limit?: number): Promise<ActivityLog[]>;
+  getStudentActivityLogs(studentId: string): Promise<ActivityLog[]>;
+  
+  // Skills management operations  
+  getAllSkills(): Promise<SkillsMaster[]>;
+  getSkillById(id: string): Promise<SkillsMaster | undefined>;
+  createSkill(skill: InsertSkillsMaster): Promise<SkillsMaster>;
+  updateSkillMaster(id: string, skill: UpdateSkillsMaster): Promise<SkillsMaster | undefined>;
+  deleteSkill(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -889,6 +904,70 @@ export class DatabaseStorage implements IStorage {
     await db
       .delete(studentOTPs)
       .where(sql`${studentOTPs.expiresAt} < ${now}`);
+  }
+
+  // Activity Log operations
+  async createActivityLog(activityLog: InsertActivityLog): Promise<ActivityLog> {
+    const [log] = await db
+      .insert(activityLogs)
+      .values(activityLog as any)
+      .returning();
+    return log;
+  }
+
+  async getActivityLogs(limit = 50): Promise<ActivityLog[]> {
+    return await db
+      .select()
+      .from(activityLogs)
+      .orderBy(desc(activityLogs.createdAt))
+      .limit(limit);
+  }
+
+  async getStudentActivityLogs(studentId: string): Promise<ActivityLog[]> {
+    return await db
+      .select()
+      .from(activityLogs)
+      .where(eq(activityLogs.studentId, studentId))
+      .orderBy(desc(activityLogs.createdAt));
+  }
+
+  // Skills management operations
+  async getAllSkills(): Promise<SkillsMaster[]> {
+    return await db
+      .select()
+      .from(skillsMaster)
+      .orderBy(skillsMaster.category, skillsMaster.name);
+  }
+
+  async getSkillById(id: string): Promise<SkillsMaster | undefined> {
+    const [skill] = await db
+      .select()
+      .from(skillsMaster)
+      .where(eq(skillsMaster.id, id));
+    return skill || undefined;
+  }
+
+  async createSkill(skill: InsertSkillsMaster): Promise<SkillsMaster> {
+    const [newSkill] = await db
+      .insert(skillsMaster)
+      .values(skill as any)
+      .returning();
+    return newSkill;
+  }
+
+  async updateSkillMaster(id: string, skill: UpdateSkillsMaster): Promise<SkillsMaster | undefined> {
+    const [updatedSkill] = await db
+      .update(skillsMaster)
+      .set(skill as any)
+      .where(eq(skillsMaster.id, id))
+      .returning();
+    return updatedSkill || undefined;
+  }
+
+  async deleteSkill(id: string): Promise<void> {
+    await db
+      .delete(skillsMaster)
+      .where(eq(skillsMaster.id, id));
   }
 }
 

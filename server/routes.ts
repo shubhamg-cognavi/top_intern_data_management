@@ -10,7 +10,9 @@ import {
   studentOTPLoginSchema,
   insertUniversitySchema,
   insertCourseSchema,
-  insertSkillsMasterSchema
+  insertSkillsMasterSchema,
+  insertActivityLogSchema,
+  updateSkillsMasterSchema
 } from "@shared/schema";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
@@ -83,6 +85,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Register student and generate OTP
       const { student, otp } = await storage.registerStudent(validatedData);
+
+      // Log activity
+      await storage.createActivityLog({
+        studentId: student.id,
+        activityType: 'student_signup',
+        description: `New student registered: ${student.name} (${student.email})`,
+        metadata: { email: student.email, name: student.name, phone: student.phone },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
 
       // In development, include OTP in response (in production, send via email/SMS)
       res.status(201).json({
@@ -619,6 +631,117 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin skills management routes
+  app.get("/api/admin/skills", verifyToken, async (req, res) => {
+    try {
+      const skills = await storage.getAllSkills();
+      res.json(skills);
+    } catch (error) {
+      console.error('Error fetching all skills:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/admin/skills", verifyToken, async (req, res) => {
+    try {
+      const validatedData = insertSkillsMasterSchema.parse(req.body);
+      const skill = await storage.createSkill(validatedData);
+      
+      // Log activity
+      await storage.createActivityLog({
+        adminId: req.admin.id,
+        activityType: 'skill_created',
+        description: `Admin created skill: ${skill.name}`,
+        metadata: { skillId: skill.id, skillName: skill.name, category: skill.category },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+      
+      res.json(skill);
+    } catch (error) {
+      console.error('Error creating skill:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.put("/api/admin/skills/:id", verifyToken, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = updateSkillsMasterSchema.parse(req.body);
+      
+      const updatedSkill = await storage.updateSkillMaster(id, validatedData);
+      if (!updatedSkill) {
+        return res.status(404).json({ message: "Skill not found" });
+      }
+      
+      // Log activity
+      await storage.createActivityLog({
+        adminId: req.admin.id,
+        activityType: 'skill_updated',
+        description: `Admin updated skill: ${updatedSkill.name}`,
+        metadata: { skillId: updatedSkill.id, skillName: updatedSkill.name, changes: validatedData },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+      
+      res.json(updatedSkill);
+    } catch (error) {
+      console.error('Error updating skill:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.delete("/api/admin/skills/:id", verifyToken, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Get skill before deletion for logging
+      const skill = await storage.getSkillById(id);
+      if (!skill) {
+        return res.status(404).json({ message: "Skill not found" });
+      }
+      
+      await storage.deleteSkill(id);
+      
+      // Log activity
+      await storage.createActivityLog({
+        adminId: req.admin.id,
+        activityType: 'skill_deleted',
+        description: `Admin deleted skill: ${skill.name}`,
+        metadata: { skillId: skill.id, skillName: skill.name, category: skill.category },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+      
+      res.json({ message: "Skill deleted successfully" });
+    } catch (error) {
+      console.error('Error deleting skill:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Activity logs routes
+  app.get("/api/admin/activity-logs", verifyToken, async (req, res) => {
+    try {
+      const { limit } = req.query;
+      const limitNum = limit && typeof limit === 'string' ? parseInt(limit, 10) : 50;
+      
+      const logs = await storage.getActivityLogs(limitNum);
+      res.json(logs);
+    } catch (error) {
+      console.error('Error fetching activity logs:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Admin authentication routes
   
   // Create admin account (one-time setup)
@@ -1093,6 +1216,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Automatically set status to review_required when student updates profile
       await storage.setStudentStatusToReviewRequired(req.student.id, "Student updated their profile");
+      
+      // Log activity
+      await storage.createActivityLog({
+        studentId: req.student.id,
+        activityType: 'profile_updated',
+        description: `Student ${updatedStudent?.name || updatedStudent?.email} updated their profile`,
+        metadata: { changes: Object.keys(updateData), studentEmail: updatedStudent?.email },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
       
       // Notify all admins about the profile update
       const admins = await storage.getAllAdmins();
