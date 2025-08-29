@@ -2,6 +2,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StudentFormData } from "@/pages/student-form";
+import UniversitySelect from "@/components/university-select";
 
 interface PersonalDetailsStepProps {
   formData: StudentFormData;
@@ -54,15 +55,11 @@ export default function PersonalDetailsStep({ formData, updateFormData }: Person
         </div>
         <div>
           <Label htmlFor="university" className="text-foreground">University *</Label>
-          <Input
-            id="university"
-            type="text"
-            placeholder="Your University Name"
+          <UniversitySelect
             value={formData.university}
-            onChange={(e) => updateFormData({ university: e.target.value })}
+            onChange={(value) => updateFormData({ university: value })}
+            placeholder="Search and select your university..."
             className="mt-2"
-            required
-            data-testid="input-university"
           />
         </div>
         <div className="md:col-span-2">

@@ -87,6 +87,19 @@ export const assessmentLinks = pgTable("assessment_links", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Universities table with search optimization
+export const universities = pgTable("universities", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  shortName: text("short_name"), // Common abbreviations/acronyms
+  location: text("location"),
+  type: text("type"), // 'university', 'college', 'institute', 'iit', 'nit', 'iiit'
+  priority: integer("priority").default(100), // Lower number = higher priority (popular universities)
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Messages table for bidirectional chat between admin and students
 export const messages = pgTable("messages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -154,6 +167,12 @@ export const insertAssessmentLinkSchema = createInsertSchema(assessmentLinks).om
   updatedAt: true,
 });
 
+export const insertUniversitySchema = createInsertSchema(universities).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertMessageSchema = createInsertSchema(messages).omit({
   id: true,
   createdAt: true,
@@ -176,6 +195,7 @@ export const updateStudentAvailabilitySchema = z.object({
   availabilityExpired: z.boolean().optional(),
 });
 export const updateAssessmentLinkSchema = insertAssessmentLinkSchema.partial();
+export const updateUniversitySchema = insertUniversitySchema.partial();
 
 // Student login schema
 export const studentLoginSchema = z.object({
@@ -202,6 +222,9 @@ export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type AssessmentLink = typeof assessmentLinks.$inferSelect;
 export type InsertAssessmentLink = z.infer<typeof insertAssessmentLinkSchema>;
 export type UpdateAssessmentLink = z.infer<typeof updateAssessmentLinkSchema>;
+export type University = typeof universities.$inferSelect;
+export type InsertUniversity = z.infer<typeof insertUniversitySchema>;
+export type UpdateUniversity = z.infer<typeof updateUniversitySchema>;
 export type Message = typeof messages.$inferSelect;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type StudentLogin = z.infer<typeof studentLoginSchema>;

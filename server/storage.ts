@@ -3,21 +3,25 @@ import {
   admins,
   notifications,
   assessmentLinks,
+  universities,
   messages,
   type Student, 
   type Admin,
   type Notification,
   type AssessmentLink,
+  type University,
   type InsertStudent, 
   type InsertAdmin,
   type InsertNotification,
   type InsertAssessmentLink,
+  type InsertUniversity,
   type InsertMessage,
   type UpdateStudent,
   type UpdateStudentStatus,
   type UpdateStudentPermissions,
   type UpdateStudentAvailability,
-  type UpdateAssessmentLink
+  type UpdateAssessmentLink,
+  type UpdateUniversity
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, ilike, and, or, desc, sql, isNotNull } from "drizzle-orm";
@@ -57,6 +61,13 @@ export interface IStorage {
   markMessagesAsRead(studentId: string, adminId: string, readerId: string, senderType: 'admin' | 'student'): Promise<void>;
   getStudentConversations(studentId: string): Promise<any[]>;
   getAdminConversations(adminId: string): Promise<any[]>;
+  
+  // University operations
+  createUniversity(university: InsertUniversity): Promise<University>;
+  getAllUniversities(): Promise<University[]>;
+  searchUniversities(query: string): Promise<University[]>;
+  getUniversityByName(name: string): Promise<University | undefined>;
+  updateUniversity(id: string, university: UpdateUniversity): Promise<University | undefined>;
   
   // Student permissions and status management
   updateStudentPermissions(id: string, permissions: UpdateStudentPermissions): Promise<Student | undefined>;
@@ -345,6 +356,62 @@ export class DatabaseStorage implements IStorage {
     }
     
     return uniqueConversations;
+  }
+
+  // University operations
+  async createUniversity(insertUniversity: InsertUniversity): Promise<University> {
+    const [university] = await db
+      .insert(universities)
+      .values(insertUniversity)
+      .returning();
+    return university;
+  }
+
+  async getAllUniversities(): Promise<University[]> {
+    return await db
+      .select()
+      .from(universities)
+      .where(eq(universities.isActive, true))
+      .orderBy(universities.priority, universities.name);
+  }
+
+  async searchUniversities(query: string): Promise<University[]> {
+    return await db
+      .select()
+      .from(universities)
+      .where(
+        and(
+          eq(universities.isActive, true),
+          or(
+            ilike(universities.name, `%${query}%`),
+            ilike(universities.shortName, `%${query}%`),
+            ilike(universities.location, `%${query}%`)
+          )
+        )
+      )
+      .orderBy(universities.priority, universities.name);
+  }
+
+  async getUniversityByName(name: string): Promise<University | undefined> {
+    const [university] = await db
+      .select()
+      .from(universities)
+      .where(
+        and(
+          eq(universities.isActive, true),
+          eq(universities.name, name)
+        )
+      );
+    return university || undefined;
+  }
+
+  async updateUniversity(id: string, updateUniversity: UpdateUniversity): Promise<University | undefined> {
+    const [university] = await db
+      .update(universities)
+      .set({ ...updateUniversity, updatedAt: new Date() })
+      .where(eq(universities.id, id))
+      .returning();
+    return university || undefined;
   }
 
   // Student permissions and status management

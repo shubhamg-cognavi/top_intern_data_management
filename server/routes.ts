@@ -5,7 +5,8 @@ import {
   insertStudentSchema, 
   updateStudentStatusSchema, 
   studentLoginSchema,
-  studentSignupSchema 
+  studentSignupSchema,
+  insertUniversitySchema
 } from "@shared/schema";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
@@ -301,6 +302,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(student);
     } catch (error) {
       console.error('Error updating student status:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // University routes
+  
+  // Get all universities
+  app.get("/api/universities", async (req, res) => {
+    try {
+      const { search } = req.query;
+      
+      let universities;
+      if (search && typeof search === 'string') {
+        universities = await storage.searchUniversities(search);
+      } else {
+        universities = await storage.getAllUniversities();
+      }
+      
+      res.json(universities);
+    } catch (error) {
+      console.error('Error fetching universities:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Create new university
+  app.post("/api/universities", async (req, res) => {
+    try {
+      const validatedData = insertUniversitySchema.parse(req.body);
+      
+      // Check if university already exists
+      const existingUniversity = await storage.getUniversityByName(validatedData.name);
+      if (existingUniversity) {
+        return res.status(409).json({ message: "University already exists" });
+      }
+
+      const university = await storage.createUniversity(validatedData);
+      res.json(university);
+    } catch (error) {
+      console.error('Error creating university:', error);
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Validation error", errors: error.errors });
       } else {
