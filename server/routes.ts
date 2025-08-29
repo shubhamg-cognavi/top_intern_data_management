@@ -356,6 +356,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update university
+  app.patch("/api/universities/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertUniversitySchema.partial().parse(req.body);
+      
+      const updatedUniversity = await storage.updateUniversity(id, validatedData);
+      if (!updatedUniversity) {
+        return res.status(404).json({ message: "University not found" });
+      }
+      
+      res.json(updatedUniversity);
+    } catch (error) {
+      console.error('Error updating university:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
   // Course management routes
   
   // Get all courses
@@ -387,6 +409,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(course);
     } catch (error) {
       console.error('Error creating course:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Update course
+  app.patch("/api/courses/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertCourseSchema.partial().parse(req.body);
+      
+      const updatedCourse = await storage.updateCourse(id, validatedData);
+      if (!updatedCourse) {
+        return res.status(404).json({ message: "Course not found" });
+      }
+      
+      res.json(updatedCourse);
+    } catch (error) {
+      console.error('Error updating course:', error);
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Validation error", errors: error.errors });
       } else {

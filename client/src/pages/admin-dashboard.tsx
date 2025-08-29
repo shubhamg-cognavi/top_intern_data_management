@@ -10,6 +10,7 @@ import StudentList from "@/components/admin/student-list";
 import KanbanBoard from "@/components/admin/kanban-board";
 import StudentDetailModal from "@/components/admin/student-detail-modal";
 import StudentTableView from "@/components/admin/student-table-view";
+import ModelManagementPanel from "@/components/admin/model-management-panel";
 import { type Student } from "@shared/schema";
 import { 
   Compass, 
@@ -20,13 +21,15 @@ import {
   Briefcase,
   BarChart3,
   Columns,
-  Table
+  Table,
+  Settings
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
 export default function AdminDashboard() {
   const [, setLocation] = useLocation();
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [isModelPanelOpen, setIsModelPanelOpen] = useState(false);
   const { toast } = useToast();
 
   // Check authentication
@@ -132,6 +135,14 @@ export default function AdminDashboard() {
                 Welcome, {adminData.name}
               </span>
               <Button
+                variant="outline"
+                onClick={() => setIsModelPanelOpen(true)}
+                data-testid="button-model-management"
+              >
+                <Settings className="mr-2 h-4 w-4" />
+                Manage Models
+              </Button>
+              <Button
                 variant="ghost"
                 onClick={handleLogout}
                 data-testid="button-logout"
@@ -216,6 +227,12 @@ export default function AdminDashboard() {
           onUpdate={refetchStudents}
         />
       )}
+
+      {/* Model Management Panel */}
+      <ModelManagementPanel
+        isOpen={isModelPanelOpen}
+        onClose={() => setIsModelPanelOpen(false)}
+      />
     </div>
   );
 }
