@@ -143,6 +143,26 @@ export default function StudentDashboard() {
     },
   });
 
+  const handleUploadSubmit = () => {
+    if (!uploadUrl.trim()) {
+      toast({
+        title: "Missing URL",
+        description: "Please enter the URL/link to your completed assessment.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!showUploadModal.type) {
+      return;
+    }
+
+    submitAssessmentMutation.mutate({
+      assessmentType: showUploadModal.type,
+      uploadUrl: uploadUrl.trim()
+    });
+  };
+
   // Check authentication
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -191,25 +211,6 @@ export default function StudentDashboard() {
       description: "You have been successfully logged out.",
     });
     setLocation('/');
-  };
-
-  const handleUploadSubmit = () => {
-    if (!uploadUrl.trim()) {
-      toast({
-        title: "Error",
-        description: "Please enter a valid URL.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    if (showUploadModal.type) {
-      submitAssessmentMutation.mutate({
-        assessmentType: showUploadModal.type,
-        uploadUrl: uploadUrl.trim(),
-      });
-      setUploadUrl('');
-    }
   };
 
   const handleViewResume = () => {
@@ -502,7 +503,15 @@ export default function StudentDashboard() {
                               <ExternalLink className="h-3 w-3" />
                             </Button>
                           ) : (
-                            <div className="text-xs text-muted-foreground italic">Assessment link will be provided by admin</div>
+                            <Button 
+                              size="sm" 
+                              onClick={() => setShowUploadModal({ type: 'video', show: true })}
+                              data-testid="button-upload-video-direct"
+                              className="flex items-center space-x-2"
+                            >
+                              <Upload className="h-4 w-4" />
+                              <span>Upload Video Resume</span>
+                            </Button>
                           )}
                           {student?.videoIntro && (
                             <Button 
@@ -516,18 +525,16 @@ export default function StudentDashboard() {
                               <span>View</span>
                             </Button>
                           )}
-                          {assessmentLinks?.videoResumeUrl && (
-                            <Button 
-                              size="sm" 
-                              variant="outline"
-                              onClick={() => setShowUploadModal({ type: 'video', show: true })}
-                              data-testid="button-upload-video"
-                              className="flex items-center space-x-1"
-                            >
-                              <Upload className="h-3 w-3" />
-                              <span>Upload Completed</span>
-                            </Button>
-                          )}
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => setShowUploadModal({ type: 'video', show: true })}
+                            data-testid="button-upload-video"
+                            className="flex items-center space-x-1"
+                          >
+                            <Upload className="h-3 w-3" />
+                            <span>{student?.videoIntro ? 'Update Video' : 'Upload Completed'}</span>
+                          </Button>
                         </div>
                       </div>
 
@@ -563,7 +570,15 @@ export default function StudentDashboard() {
                               <ExternalLink className="h-3 w-3" />
                             </Button>
                           ) : (
-                            <div className="text-xs text-muted-foreground italic">Assessment link will be provided by admin</div>
+                            <Button 
+                              size="sm" 
+                              onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
+                              data-testid="button-upload-psychometric-direct"
+                              className="flex items-center space-x-2"
+                            >
+                              <Upload className="h-4 w-4" />
+                              <span>Upload Assessment Results</span>
+                            </Button>
                           )}
                           {student?.psychometricResults && (
                             <Button 
@@ -577,18 +592,16 @@ export default function StudentDashboard() {
                               <span>View Results</span>
                             </Button>
                           )}
-                          {assessmentLinks?.psychometricUrl && (
-                            <Button 
-                              size="sm" 
-                              variant="outline"
-                              onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
-                              data-testid="button-upload-psychometric"
-                              className="flex items-center space-x-1"
-                            >
-                              <Upload className="h-3 w-3" />
-                              <span>Upload Results</span>
-                            </Button>
-                          )}
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
+                            data-testid="button-upload-psychometric"
+                            className="flex items-center space-x-1"
+                          >
+                            <Upload className="h-3 w-3" />
+                            <span>{student?.psychometricResults ? 'Update Results' : 'Upload Results'}</span>
+                          </Button>
                         </div>
                       </div>
                     </div>
@@ -845,27 +858,132 @@ export default function StudentDashboard() {
           )}
 
           {currentView === 'jobs' && (
-            <Card>
-              <CardContent className="p-12 text-center">
-                <Briefcase className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-foreground mb-2">Job Opportunities Coming Soon</h3>
-                <p className="text-muted-foreground">
-                  We're working on bringing you the best internship and job opportunities. Stay tuned!
-                </p>
-              </CardContent>
-            </Card>
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Briefcase className="h-5 w-5" />
+                    <span>Job Opportunities</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-6">
+                    <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                      <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Complete Your Profile to Unlock Opportunities</h4>
+                      <p className="text-sm text-blue-800 dark:text-blue-200 mb-3">
+                        Employers will be able to find and contact you once your profile is 100% complete with:
+                      </p>
+                      <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1">
+                        <li>✓ Video Resume</li>
+                        <li>✓ Psychometric Assessment Results</li>
+                        <li>✓ Complete Profile Information</li>
+                        <li>✓ Project Portfolio</li>
+                      </ul>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Card className="border-green-200 dark:border-green-700">
+                        <CardContent className="p-4">
+                          <h4 className="font-medium text-green-800 dark:text-green-200 mb-2">✅ Profile Complete</h4>
+                          <p className="text-sm text-green-700 dark:text-green-300 mb-3">
+                            Once complete, you'll be visible to 10,000+ companies in our network.
+                          </p>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => setCurrentView('profile')}
+                            data-testid="button-complete-profile"
+                          >
+                            Complete Profile
+                          </Button>
+                        </CardContent>
+                      </Card>
+
+                      <Card className="border-orange-200 dark:border-orange-700">
+                        <CardContent className="p-4">
+                          <h4 className="font-medium text-orange-800 dark:text-orange-200 mb-2">📧 Get Notified</h4>
+                          <p className="text-sm text-orange-700 dark:text-orange-300 mb-3">
+                            We'll email you when companies express interest in your profile.
+                          </p>
+                          <Button size="sm" variant="outline" disabled>
+                            Notifications Active
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           )}
 
           {currentView === 'store' && (
-            <Card>
-              <CardContent className="p-12 text-center">
-                <Store className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-foreground mb-2">App Store Coming Soon</h3>
-                <p className="text-muted-foreground">
-                  Access powerful tools like AI Resume Reviewer and Mock Interview Simulator to boost your career readiness.
-                </p>
-              </CardContent>
-            </Card>
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Store className="h-5 w-5" />
+                    <span>Career Readiness Tools</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <Card className="border-dashed border-2 border-gray-300 dark:border-gray-600">
+                      <CardContent className="p-6 text-center">
+                        <div className="h-12 w-12 bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg flex items-center justify-center mx-auto mb-4">
+                          <Brain className="h-6 w-6" />
+                        </div>
+                        <h4 className="font-medium mb-2">AI Resume Reviewer</h4>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          Get instant AI-powered feedback on your resume to improve your chances.
+                        </p>
+                        <Button size="sm" variant="outline" disabled>
+                          Coming Soon
+                        </Button>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="border-dashed border-2 border-gray-300 dark:border-gray-600">
+                      <CardContent className="p-6 text-center">
+                        <div className="h-12 w-12 bg-green-100 dark:bg-green-900/20 text-green-600 dark:text-green-400 rounded-lg flex items-center justify-center mx-auto mb-4">
+                          <MessageSquare className="h-6 w-6" />
+                        </div>
+                        <h4 className="font-medium mb-2">Mock Interview Simulator</h4>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          Practice interviews with AI and get real-time feedback on your performance.
+                        </p>
+                        <Button size="sm" variant="outline" disabled>
+                          Coming Soon
+                        </Button>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="border-dashed border-2 border-gray-300 dark:border-gray-600">
+                      <CardContent className="p-6 text-center">
+                        <div className="h-12 w-12 bg-purple-100 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-lg flex items-center justify-center mx-auto mb-4">
+                          <TrendingUp className="h-6 w-6" />
+                        </div>
+                        <h4 className="font-medium mb-2">Skill Assessment</h4>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          Take skill-specific tests to validate your technical abilities.
+                        </p>
+                        <Button size="sm" variant="outline" disabled>
+                          Coming Soon
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  <div className="mt-8 p-4 bg-muted/30 rounded-lg">
+                    <h4 className="font-medium mb-2">💡 Meanwhile, focus on completing your profile!</h4>
+                    <p className="text-sm text-muted-foreground">
+                      The best way to improve your career readiness right now is to complete your video resume and psychometric assessment. 
+                      These tools will be available once you've finished the essentials.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           )}
         </main>
       </div>
