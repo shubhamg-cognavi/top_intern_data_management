@@ -4,6 +4,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { StudentFormData } from "@/pages/student-form";
 import { CalendarDays, MapPin, Clock, DollarSign, Briefcase, Users } from "lucide-react";
 
@@ -22,7 +23,9 @@ const internshipRoles = [
   { value: "product_management", label: "Product Management", icon: "🚀" },
   { value: "quality_assurance", label: "Quality Assurance", icon: "🔍" },
   { value: "research", label: "Research & Development", icon: "🔬" },
-  { value: "consulting", label: "Business Consulting", icon: "🤝" }
+  { value: "consulting", label: "Business Consulting", icon: "🤝" },
+  { value: "sales", label: "Sales & Business Development", icon: "💼" },
+  { value: "hr", label: "Human Resources", icon: "👥" }
 ];
 
 const workModes = [
@@ -60,34 +63,95 @@ const workLocations = [
 ];
 
 export default function AvailabilityStep({ formData, updateFormData }: AvailabilityStepProps) {
+  const handleRoleChange = (roleValue: string, checked: boolean) => {
+    const currentRoles = formData.internshipRoles;
+    if (checked) {
+      // Prevent adding more than 3 roles
+      if (currentRoles.length >= 3) return;
+      updateFormData({
+        internshipRoles: [...currentRoles, roleValue]
+      });
+    } else {
+      updateFormData({
+        internshipRoles: currentRoles.filter(role => role !== roleValue)
+      });
+    }
+  };
+
   return (
     <div>
       <h2 className="text-xl font-semibold text-foreground mb-6">Internship Preferences</h2>
       
       <div className="space-y-8">
-        {/* Preferred Role */}
+        {/* Preferred Roles - Multi-select */}
         <Card className="p-6">
-          <div className="flex items-center space-x-2 mb-4">
-            <Briefcase className="h-5 w-5 text-primary" />
-            <h3 className="text-lg font-medium text-foreground">Preferred Internship Role</h3>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center space-x-2">
+              <Briefcase className="h-5 w-5 text-primary" />
+              <h3 className="text-lg font-medium text-foreground">Preferred Internship Roles</h3>
+            </div>
+            <Badge 
+              variant={formData.internshipRoles.length >= 1 && formData.internshipRoles.length <= 3 ? "default" : "destructive"}
+              data-testid="badge-roles-count"
+            >
+              {formData.internshipRoles.length}/3 selected {formData.internshipRoles.length === 0 && "(select 1-3)"}
+            </Badge>
           </div>
-          <p className="text-sm text-muted-foreground mb-4">Choose the type of internship role you're most interested in</p>
+          <p className="text-sm text-muted-foreground mb-4">
+            Select 1-3 roles that interest you most. This helps match you with relevant opportunities.
+          </p>
           
-          <Select value={formData.internshipRole} onValueChange={(value) => updateFormData({ internshipRole: value })}>
-            <SelectTrigger data-testid="select-internship-role">
-              <SelectValue placeholder="Select your preferred internship role" />
-            </SelectTrigger>
-            <SelectContent>
-              {internshipRoles.map((role) => (
-                <SelectItem key={role.value} value={role.value}>
-                  <div className="flex items-center space-x-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {internshipRoles.map((role) => (
+              <div 
+                key={role.value} 
+                className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors"
+              >
+                <Checkbox
+                  id={role.value}
+                  checked={formData.internshipRoles.includes(role.value)}
+                  onCheckedChange={(checked) => handleRoleChange(role.value, !!checked)}
+                  disabled={!formData.internshipRoles.includes(role.value) && formData.internshipRoles.length >= 3}
+                  data-testid={`checkbox-role-${role.value}`}
+                />
+                <div className="flex-1">
+                  <Label 
+                    htmlFor={role.value} 
+                    className={`cursor-pointer flex items-center space-x-2 ${
+                      !formData.internshipRoles.includes(role.value) && formData.internshipRoles.length >= 3 
+                        ? 'text-muted-foreground' 
+                        : 'text-foreground'
+                    }`}
+                  >
                     <span>{role.icon}</span>
-                    <span>{role.label}</span>
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                    <span className="text-sm">{role.label}</span>
+                  </Label>
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          {formData.internshipRoles.length === 3 && (
+            <p className="text-xs text-muted-foreground mt-3">
+              💡 You've selected the maximum of 3 roles. Uncheck a role to select a different one.
+            </p>
+          )}
+          
+          {formData.internshipRoles.length > 0 && (
+            <div className="mt-4 p-3 bg-muted/30 rounded-lg">
+              <p className="text-sm font-medium text-foreground mb-2">Selected Roles:</p>
+              <div className="flex flex-wrap gap-2">
+                {formData.internshipRoles.map((roleValue) => {
+                  const role = internshipRoles.find(r => r.value === roleValue);
+                  return role ? (
+                    <Badge key={roleValue} variant="secondary" className="text-xs">
+                      {role.icon} {role.label}
+                    </Badge>
+                  ) : null;
+                })}
+              </div>
+            </div>
+          )}
         </Card>
 
         {/* Work Mode */}
@@ -244,7 +308,15 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
           <div className="text-sm text-muted-foreground space-y-2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <span className="font-medium">Role:</span> {formData.internshipRole ? internshipRoles.find(r => r.value === formData.internshipRole)?.label : 'Not selected'}
+                <span className="font-medium">Roles:</span> 
+                <div className="mt-1">
+                  {formData.internshipRoles.length > 0 ? (
+                    formData.internshipRoles.map(roleValue => {
+                      const role = internshipRoles.find(r => r.value === roleValue);
+                      return role ? role.label : roleValue;
+                    }).join(', ')
+                  ) : 'Not selected'}
+                </div>
               </div>
               <div>
                 <span className="font-medium">Mode:</span> {formData.internshipMode ? workModes.find(m => m.value === formData.internshipMode)?.label : 'Not selected'}
@@ -258,7 +330,7 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
             </div>
             <div className="mt-3 p-3 bg-primary/10 rounded-lg">
               <p className="text-xs">
-                💡 <strong>Tip:</strong> Clear preferences help us match you with the most suitable internship opportunities. You can always update these later.
+                💡 <strong>Tip:</strong> Selecting 2-3 roles increases your match opportunities while keeping them relevant. Clear preferences help us match you with the most suitable internship opportunities.
               </p>
             </div>
           </div>

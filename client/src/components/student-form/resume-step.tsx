@@ -60,7 +60,7 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep, onF
     else if (formData.softSkills.length >= 1) score += 5;
     
     // Preferences (15 points)
-    if (formData.internshipRole.trim()) score += 5;
+    if (formData.internshipRoles.length >= 1) score += 5;
     if (formData.internshipMode.trim()) score += 5;
     if (formData.stipendRange.trim()) score += 5;
     
@@ -149,7 +149,7 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep, onF
       },
       {
         label: "Internship Preferences",
-        completed: !!(formData.internshipRole && formData.internshipMode && formData.stipendRange),
+        completed: !!(formData.internshipRoles.length >= 1 && formData.internshipMode && formData.stipendRange),
         required: true
       },
       {
@@ -470,8 +470,8 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep, onF
               <div>
                 <span className="font-medium text-muted-foreground">Internship Preferences:</span>
                 <p className="text-foreground">
-                  {formData.internshipRole && formData.internshipMode ? 
-                    `${formData.internshipRole} (${formData.internshipMode})` : 
+                  {formData.internshipRoles.length > 0 && formData.internshipMode ? 
+                    `${formData.internshipRoles.length} role(s) selected (${formData.internshipMode})` : 
                     'Not specified'
                   }
                 </p>

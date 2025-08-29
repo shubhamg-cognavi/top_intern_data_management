@@ -38,7 +38,7 @@ export interface StudentFormData {
   preferredRoles: string[];
   
   // Internship Preferences
-  internshipRole: string;
+  internshipRoles: string[]; // Changed from single to multiple roles
   internshipMode: string;
   internshipDuration: string;
   stipendExpectation: string;
@@ -82,7 +82,7 @@ const initialFormData: StudentFormData = {
   specificStartDate: '',
   duration: '',
   preferredRoles: [],
-  internshipRole: '',
+  internshipRoles: [], // Initialize as empty array
   internshipMode: '',
   internshipDuration: '',
   stipendExpectation: '',
