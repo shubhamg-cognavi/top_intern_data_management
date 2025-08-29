@@ -31,11 +31,13 @@ import {
   Brain,
   Upload,
   Eye,
-  MessageCircle
+  MessageCircle,
+  MessageSquare
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
+import MessagingPanel from "@/components/student/messaging-panel";
 
-type ViewType = 'dashboard' | 'profile' | 'jobs' | 'store';
+type ViewType = 'dashboard' | 'profile' | 'jobs' | 'store' | 'messages';
 
 export default function StudentDashboard() {
   const [, setLocation] = useLocation();
@@ -264,6 +266,7 @@ export default function StudentDashboard() {
   const sidebarItems = [
     { id: 'dashboard' as ViewType, label: 'Dashboard', icon: Home },
     { id: 'profile' as ViewType, label: 'My Profile', icon: User },
+    { id: 'messages' as ViewType, label: 'Messages', icon: MessageSquare },
     { id: 'jobs' as ViewType, label: 'Browse Jobs', icon: Search },
     { id: 'store' as ViewType, label: 'App Store', icon: Store },
   ];
@@ -328,6 +331,9 @@ export default function StudentDashboard() {
               )}
               {currentView === 'profile' && (
                 <h1 className="text-2xl font-bold text-foreground">My Profile</h1>
+              )}
+              {currentView === 'messages' && (
+                <h1 className="text-2xl font-bold text-foreground">Messages</h1>
               )}
               {currentView === 'jobs' && (
                 <h1 className="text-2xl font-bold text-foreground">Browse Jobs</h1>
@@ -802,6 +808,10 @@ export default function StudentDashboard() {
                 </div>
               </div>
             </div>
+          )}
+
+          {currentView === 'messages' && student && (
+            <MessagingPanel student={student} />
           )}
 
           {currentView === 'jobs' && (

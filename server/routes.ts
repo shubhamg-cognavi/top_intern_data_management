@@ -444,7 +444,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get assessment URLs for current student (student only)
   app.get("/api/student/assessment-links", verifyStudentToken, async (req: any, res) => {
     try {
-      const student = await storage.getStudent(req.studentId);
+      const student = await storage.getStudent(req.student.id);
       if (!student) {
         return res.status(404).json({ message: "Student not found" });
       }
@@ -513,6 +513,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update student message permissions (admin only)
+  app.patch("/api/admin/students/:id/permissions", verifyToken, async (req: any, res) => {
+    try {
+      const { canSendMessages } = req.body;
+      
+      if (typeof canSendMessages !== 'boolean') {
+        return res.status(400).json({ message: "canSendMessages must be a boolean" });
+      }
+
+      const updatedStudent = await storage.updateStudentPermissions(req.params.id, {
+        canSendMessages
+      });
+      
+      if (!updatedStudent) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
+      res.json({
+        message: `Student messaging permissions ${canSendMessages ? 'enabled' : 'disabled'}`,
+        student: updatedStudent
+      });
+    } catch (error) {
+      console.error('Error updating student permissions:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Update student availability period (admin only)
+  app.patch("/api/admin/students/:id/availability", verifyToken, async (req: any, res) => {
+    try {
+      const availabilityData = req.body;
+      
+      const updatedStudent = await storage.updateStudentAvailability(req.params.id, availabilityData);
+      
+      if (!updatedStudent) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
+      res.json({
+        message: "Student availability updated successfully",
+        student: updatedStudent
+      });
+    } catch (error) {
+      console.error('Error updating student availability:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Get students with expired availability (admin only)
+  app.get("/api/admin/students/expired-availability", verifyToken, async (req: any, res) => {
+    try {
+      const expiredStudents = await storage.getExpiredAvailabilityStudents();
+      res.json(expiredStudents);
+    } catch (error) {
+      console.error('Error fetching expired availability students:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Submit assessment completion (student only)
   app.post("/api/student/assessment-complete", verifyStudentToken, async (req: any, res) => {
     try {
@@ -556,11 +615,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       delete updateData.appliedAt;
       delete updateData.createdAt;
       delete updateData.updatedAt;
+      delete updateData.canSendMessages; // Only admin can change this
+      delete updateData.availabilityExpired; // System managed
       
-      const updatedStudent = await storage.updateStudent(req.studentId, {
+      const updatedStudent = await storage.updateStudent(req.student.id, {
         ...updateData,
         updatedAt: new Date()
       });
+      
+      // Automatically set status to review_required when student updates profile
+      await storage.setStudentStatusToReviewRequired(req.student.id, "Student updated their profile");
+      
+      // Notify all admins about the profile update
+      const admins = await storage.getAllAdmins();
+      for (const admin of admins) {
+        await storage.createAdminNotificationForStatusChange(
+          req.student.id, 
+          admin.id, 
+          "Student updated their profile - review required"
+        );
+      }
       
       res.json({
         message: "Profile updated successfully",
@@ -582,11 +656,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const message = await storage.sendMessage({
-        studentId: req.studentId,
+        studentId: req.student.id,
         adminId,
         content,
         senderType: 'student',
-        senderId: req.studentId,
+        senderId: req.student.id,
         isRead: false,
       });
       
@@ -603,10 +677,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get conversation messages (student only)
   app.get("/api/student/messages/:adminId", verifyStudentToken, async (req: any, res) => {
     try {
-      const messages = await storage.getConversationMessages(req.studentId, req.params.adminId);
+      const messages = await storage.getConversationMessages(req.student.id, req.params.adminId);
       
       // Mark messages as read for this student
-      await storage.markMessagesAsRead(req.studentId, req.params.adminId, req.studentId, 'student');
+      await storage.markMessagesAsRead(req.student.id, req.params.adminId, req.student.id, 'student');
       
       res.json(messages);
     } catch (error) {
@@ -618,7 +692,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all conversations for student (student only)
   app.get("/api/student/conversations", verifyStudentToken, async (req: any, res) => {
     try {
-      const conversations = await storage.getStudentConversations(req.studentId);
+      const conversations = await storage.getStudentConversations(req.student.id);
       res.json(conversations);
     } catch (error) {
       console.error('Error fetching student conversations:', error);

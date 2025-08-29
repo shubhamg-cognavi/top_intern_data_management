@@ -15,10 +15,12 @@ import {
   type InsertMessage,
   type UpdateStudent,
   type UpdateStudentStatus,
+  type UpdateStudentPermissions,
+  type UpdateStudentAvailability,
   type UpdateAssessmentLink
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, ilike, and, or, desc } from "drizzle-orm";
+import { eq, ilike, and, or, desc, sql, isNotNull } from "drizzle-orm";
 
 export interface IStorage {
   // Student operations
@@ -35,6 +37,7 @@ export interface IStorage {
   getAdmin(id: string): Promise<Admin | undefined>;
   getAdminByEmail(email: string): Promise<Admin | undefined>;
   createAdmin(admin: InsertAdmin): Promise<Admin>;
+  getAllAdmins(): Promise<Admin[]>;
   
   // Notification operations
   createNotification(notification: InsertNotification): Promise<Notification>;
@@ -54,6 +57,13 @@ export interface IStorage {
   markMessagesAsRead(studentId: string, adminId: string, readerId: string, senderType: 'admin' | 'student'): Promise<void>;
   getStudentConversations(studentId: string): Promise<any[]>;
   getAdminConversations(adminId: string): Promise<any[]>;
+  
+  // Student permissions and status management
+  updateStudentPermissions(id: string, permissions: UpdateStudentPermissions): Promise<Student | undefined>;
+  updateStudentAvailability(id: string, availability: UpdateStudentAvailability): Promise<Student | undefined>;
+  setStudentStatusToReviewRequired(id: string, reason?: string): Promise<Student | undefined>;
+  getExpiredAvailabilityStudents(): Promise<Student[]>;
+  createAdminNotificationForStatusChange(studentId: string, adminId: string, reason: string): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -148,6 +158,10 @@ export class DatabaseStorage implements IStorage {
       .values(insertAdmin)
       .returning();
     return admin;
+  }
+
+  async getAllAdmins(): Promise<Admin[]> {
+    return await db.select().from(admins);
   }
 
   // Notification operations
@@ -330,6 +344,89 @@ export class DatabaseStorage implements IStorage {
     }
     
     return uniqueConversations;
+  }
+
+  // Student permissions and status management
+  async updateStudentPermissions(id: string, permissions: UpdateStudentPermissions): Promise<Student | undefined> {
+    const [updatedStudent] = await db
+      .update(students)
+      .set({
+        ...permissions,
+        updatedAt: new Date(),
+      })
+      .where(eq(students.id, id))
+      .returning();
+    return updatedStudent;
+  }
+
+  async updateStudentAvailability(id: string, availability: UpdateStudentAvailability): Promise<Student | undefined> {
+    const updateData: any = {
+      ...availability,
+      updatedAt: new Date(),
+    };
+    
+    // Convert string dates to Date objects if provided
+    if (availability.availabilityStartDate) {
+      updateData.availabilityStartDate = new Date(availability.availabilityStartDate);
+    }
+    if (availability.availabilityEndDate) {
+      updateData.availabilityEndDate = new Date(availability.availabilityEndDate);
+    }
+    if (availability.availabilityConfirmedAt) {
+      updateData.availabilityConfirmedAt = new Date(availability.availabilityConfirmedAt);
+    }
+    
+    const [updatedStudent] = await db
+      .update(students)
+      .set(updateData)
+      .where(eq(students.id, id))
+      .returning();
+    return updatedStudent;
+  }
+
+  async setStudentStatusToReviewRequired(id: string, reason?: string): Promise<Student | undefined> {
+    const [updatedStudent] = await db
+      .update(students)
+      .set({
+        status: 'review_required',
+        updatedAt: new Date(),
+      })
+      .where(eq(students.id, id))
+      .returning();
+    return updatedStudent;
+  }
+
+  async getExpiredAvailabilityStudents(): Promise<Student[]> {
+    const now = new Date();
+    return await db
+      .select()
+      .from(students)
+      .where(
+        and(
+          eq(students.availabilityExpired, false),
+          sql`${students.availabilityEndDate} < ${now}`,
+          isNotNull(students.availabilityEndDate)
+        )
+      );
+  }
+
+  async createAdminNotificationForStatusChange(studentId: string, adminId: string, reason: string): Promise<any> {
+    // Get student info
+    const student = await this.getStudent(studentId);
+    if (!student) return null;
+    
+    // Create notification for admin
+    const [notification] = await db
+      .insert(notifications)
+      .values({
+        studentId,
+        adminId,
+        title: `Student Profile Updated - Review Required`,
+        message: `${student.name || student.email} has updated their profile. Reason: ${reason}. Please review their information.`,
+        read: false,
+      })
+      .returning();
+    return notification;
   }
 }
 

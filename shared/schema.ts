@@ -38,8 +38,18 @@ export const students = pgTable("students", {
   resumeFileName: text("resume_file_name"),
   
   // Status tracking
-  status: text("status").notNull().default("invited"), // 'invited', 'applied', 'under_review', 'accepted', 'live'
+  status: text("status").notNull().default("invited"), // 'invited', 'applied', 'under_review', 'accepted', 'live', 'review_required', 'draft'
   appliedAt: timestamp("applied_at"),
+  
+  // Message permissions and communication
+  canSendMessages: boolean("can_send_messages").default(false),
+  
+  // Availability tracking
+  availabilityStartDate: timestamp("availability_start_date"),
+  availabilityEndDate: timestamp("availability_end_date"),
+  availabilityConfirmedAt: timestamp("availability_confirmed_at"),
+  availabilityExpired: boolean("availability_expired").default(false),
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -150,7 +160,18 @@ export const insertMessageSchema = createInsertSchema(messages).omit({
 // Update schemas
 export const updateStudentSchema = insertStudentSchema.partial();
 export const updateStudentStatusSchema = z.object({
-  status: z.enum(['invited', 'applied', 'under_review', 'accepted', 'live']),
+  status: z.enum(['invited', 'applied', 'under_review', 'accepted', 'live', 'review_required', 'draft']),
+});
+
+export const updateStudentPermissionsSchema = z.object({
+  canSendMessages: z.boolean(),
+});
+
+export const updateStudentAvailabilitySchema = z.object({
+  availabilityStartDate: z.string().datetime().optional(),
+  availabilityEndDate: z.string().datetime().optional(),
+  availabilityConfirmedAt: z.string().datetime().optional(),
+  availabilityExpired: z.boolean().optional(),
 });
 export const updateAssessmentLinkSchema = insertAssessmentLinkSchema.partial();
 
@@ -169,6 +190,8 @@ export const studentSignupSchema = z.object({
 export type InsertStudent = z.infer<typeof insertStudentSchema>;
 export type UpdateStudent = z.infer<typeof updateStudentSchema>;
 export type UpdateStudentStatus = z.infer<typeof updateStudentStatusSchema>;
+export type UpdateStudentPermissions = z.infer<typeof updateStudentPermissionsSchema>;
+export type UpdateStudentAvailability = z.infer<typeof updateStudentAvailabilitySchema>;
 export type Student = typeof students.$inferSelect;
 export type Admin = typeof admins.$inferSelect;
 export type InsertAdmin = z.infer<typeof insertAdminSchema>;
