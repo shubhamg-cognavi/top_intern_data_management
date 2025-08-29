@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
+import { useNotifications } from "@/hooks/useNotifications";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,13 +45,14 @@ export default function StudentDashboard() {
   const [currentView, setCurrentView] = useState<ViewType>('dashboard');
   const { student, isLoading, isAuthenticated } = useStudentAuth();
   const { toast } = useToast();
+  const { requestPermission, sendNotification, permission } = useNotifications();
   const queryClient = useQueryClient();
   const [showUploadModal, setShowUploadModal] = useState<{type: 'video' | 'psychometric' | null, show: boolean}>({type: null, show: false});
   const [uploadUrl, setUploadUrl] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
   const [editFormData, setEditFormData] = useState<any>({});
 
-  // Fetch notifications
+  // Fetch notifications and listen for new ones
   const { data: notifications = [] } = useQuery({
     queryKey: ["/api/student/notifications"],
     queryFn: async () => {
@@ -150,8 +152,36 @@ export default function StudentDashboard() {
         variant: "destructive",
       });
       setLocation('/student/login');
+    } else if (isAuthenticated && permission === 'default') {
+      // Request notification permission for authenticated users
+      setTimeout(() => {
+        requestPermission();
+      }, 2000); // Wait 2 seconds after login to request permission
     }
-  }, [isLoading, isAuthenticated, setLocation, toast]);
+  }, [isLoading, isAuthenticated, setLocation, toast, permission, requestPermission]);
+
+  // Listen for new notifications and display browser notifications
+  useEffect(() => {
+    if (notifications && notifications.length > 0 && permission === 'granted') {
+      // Get the latest notification
+      const latestNotification = notifications[0];
+      
+      // Check if this notification is new (you might want to store seen notifications)
+      const seenNotifications = JSON.parse(localStorage.getItem('seenNotifications') || '[]');
+      
+      if (!seenNotifications.includes(latestNotification.id)) {
+        // Send browser notification
+        sendNotification(latestNotification.title, {
+          body: latestNotification.message,
+          icon: '/favicon.ico'
+        });
+        
+        // Mark as seen
+        seenNotifications.push(latestNotification.id);
+        localStorage.setItem('seenNotifications', JSON.stringify(seenNotifications));
+      }
+    }
+  }, [notifications, permission, sendNotification]);
 
   const handleLogout = () => {
     localStorage.removeItem('studentToken');

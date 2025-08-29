@@ -698,12 +698,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Send notification to student (admin only)
-  app.post("/api/admin/notifications", verifyToken, async (req: any, res) => {
+  // Send notification to specific student
+  app.post("/api/admin/notifications/send", verifyToken, async (req: any, res) => {
     try {
-      const { studentId, title, message } = req.body;
+      const { studentId, title, body } = req.body;
       
-      if (!studentId || !title || !message) {
-        return res.status(400).json({ message: "Student ID, title, and message are required" });
+      if (!studentId || !title || !body) {
+        return res.status(400).json({ message: "Student ID, title, and body are required" });
       }
 
       // Verify student exists
@@ -712,16 +713,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Student not found" });
       }
 
+      // Create notification in database
       const notification = await storage.createNotification({
         studentId,
         adminId: req.admin.id,
         title,
-        message
+        message: body
       });
+
+      // Send browser notification (in a real app, this would use web push)
+      console.log(`Browser notification sent to student ${studentId}: ${title} - ${body}`);
       
-      res.json(notification);
+      res.json({ 
+        success: true, 
+        message: "Notification sent successfully",
+        notification 
+      });
     } catch (error) {
-      console.error('Error creating notification:', error);
+      console.error('Error sending notification:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Broadcast notification to all students
+  app.post("/api/admin/notifications/broadcast", verifyToken, async (req: any, res) => {
+    try {
+      const { title, body } = req.body;
+      
+      if (!title || !body) {
+        return res.status(400).json({ message: "Title and body are required" });
+      }
+
+      // Get all students
+      const students = await storage.getAllStudents();
+      
+      if (students.length === 0) {
+        return res.status(404).json({ message: "No students found" });
+      }
+
+      // Create notifications for all students
+      const notifications = [];
+      for (const student of students) {
+        const notification = await storage.createNotification({
+          studentId: student.id,
+          adminId: req.admin.id,
+          title,
+          message: body
+        });
+        notifications.push(notification);
+      }
+
+      // Send browser notifications (in a real app, this would use web push)
+      console.log(`Broadcast notification sent to ${students.length} students: ${title} - ${body}`);
+      
+      res.json({ 
+        success: true, 
+        message: `Notification broadcasted to ${students.length} students`,
+        count: students.length,
+        notifications
+      });
+    } catch (error) {
+      console.error('Error broadcasting notification:', error);
       res.status(500).json({ message: "Internal server error" });
     }
   });

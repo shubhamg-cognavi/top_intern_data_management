@@ -11,6 +11,7 @@ import KanbanBoard from "@/components/admin/kanban-board";
 import StudentDetailModal from "@/components/admin/student-detail-modal";
 import StudentTableView from "@/components/admin/student-table-view";
 import ModelManagementPanel from "@/components/admin/model-management-panel";
+import NotificationPanel from "@/components/admin/notification-panel";
 import { type Student } from "@shared/schema";
 import { 
   Compass, 
@@ -22,7 +23,8 @@ import {
   BarChart3,
   Columns,
   Table,
-  Settings
+  Settings,
+  Bell
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
@@ -30,6 +32,7 @@ export default function AdminDashboard() {
   const [, setLocation] = useLocation();
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [isModelPanelOpen, setIsModelPanelOpen] = useState(false);
+  const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
   const { toast } = useToast();
 
   // Check authentication
@@ -181,7 +184,7 @@ export default function AdminDashboard() {
 
           {/* Dashboard Tabs */}
           <Tabs defaultValue="list" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:grid-cols-4">
               <TabsTrigger value="list" className="flex items-center space-x-2" data-testid="tab-list">
                 <BarChart3 className="h-4 w-4" />
                 <span>Student List</span>
@@ -193,6 +196,10 @@ export default function AdminDashboard() {
               <TabsTrigger value="table" className="flex items-center space-x-2" data-testid="tab-table">
                 <Table className="h-4 w-4" />
                 <span>Table View</span>
+              </TabsTrigger>
+              <TabsTrigger value="notifications" className="flex items-center space-x-2" data-testid="tab-notifications">
+                <Bell className="h-4 w-4" />
+                <span>Notifications</span>
               </TabsTrigger>
             </TabsList>
 
@@ -214,6 +221,10 @@ export default function AdminDashboard() {
               <StudentTableView 
                 onViewStudent={setSelectedStudent}
               />
+            </TabsContent>
+
+            <TabsContent value="notifications">
+              <NotificationPanel />
             </TabsContent>
           </Tabs>
         </div>
