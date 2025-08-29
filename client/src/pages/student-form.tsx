@@ -43,7 +43,7 @@ export interface StudentFormData {
   internshipDuration: string;
   stipendExpectation: string;
   stipendRange: string;
-  workLocation: string;
+  workLocation: string[];
   
   // Portfolio
   videoIntro: string;
@@ -87,7 +87,7 @@ const initialFormData: StudentFormData = {
   internshipDuration: '',
   stipendExpectation: '',
   stipendRange: '',
-  workLocation: '',
+  workLocation: [],
   videoIntro: '',
   psychometricResults: '',
   projects: [],

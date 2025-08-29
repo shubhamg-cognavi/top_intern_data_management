@@ -78,6 +78,21 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
     }
   };
 
+  const handleLocationChange = (locationValue: string, checked: boolean) => {
+    const currentLocations = formData.workLocation || [];
+    if (checked) {
+      // Prevent adding more than 5 locations
+      if (currentLocations.length >= 5) return;
+      updateFormData({
+        workLocation: [...currentLocations, locationValue]
+      });
+    } else {
+      updateFormData({
+        workLocation: currentLocations.filter(loc => loc !== locationValue)
+      });
+    }
+  };
+
   return (
     <div>
       <h2 className="text-xl font-semibold text-foreground mb-6">Internship Preferences</h2>
@@ -256,50 +271,134 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
           </div>
           <p className="text-sm text-muted-foreground mb-4">What are your stipend expectations for the internship?</p>
           
+          {/* Guidance Message */}
+          <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <p className="text-xs text-blue-700">
+              💡 <strong>Smart Tip:</strong> Consider the ₹5,000-₹10,000 or ₹10,000-₹20,000 ranges for your first internship. Many valuable learning opportunities offer moderate compensation but exceptional mentorship and skill development.
+            </p>
+          </div>
+
           <RadioGroup 
             value={formData.stipendRange} 
             onValueChange={(value) => updateFormData({ stipendRange: value })}
             className="space-y-3"
           >
-            {stipendRanges.map((range) => (
-              <div key={range.value} className="flex items-center space-x-3 p-4 border border-input rounded-lg hover:border-primary transition-colors">
-                <RadioGroupItem value={range.value} id={`stipend-${range.value}`} data-testid={`radio-stipend-${range.value}`} />
-                <div>
-                  <Label htmlFor={`stipend-${range.value}`} className="font-medium">{range.label}</Label>
-                  <p className="text-xs text-muted-foreground">{range.description}</p>
+            {stipendRanges.map((range, index) => {
+              // Mark recommended ranges (index 1 and 2 are the 5k-10k and 10k-20k ranges)
+              const isRecommended = index === 1 || index === 2;
+              return (
+                <div 
+                  key={range.value} 
+                  className={`flex items-center space-x-3 p-4 border rounded-lg hover:border-primary transition-colors ${
+                    isRecommended ? 'border-green-300 bg-green-50' : 'border-input'
+                  }`}
+                >
+                  <RadioGroupItem value={range.value} id={`stipend-${range.value}`} data-testid={`radio-stipend-${range.value}`} />
+                  <div className="flex-1">
+                    <div className="flex items-center space-x-2">
+                      <Label htmlFor={`stipend-${range.value}`} className="font-medium">{range.label}</Label>
+                      {isRecommended && (
+                        <Badge variant="secondary" className="text-xs bg-green-100 text-green-700">
+                          Recommended
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{range.description}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </RadioGroup>
         </Card>
 
         {/* Work Location Preference */}
         <Card className="p-6">
-          <div className="flex items-center space-x-2 mb-4">
-            <MapPin className="h-5 w-5 text-primary" />
-            <h3 className="text-lg font-medium text-foreground">Preferred Work Location</h3>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center space-x-2">
+              <MapPin className="h-5 w-5 text-primary" />
+              <h3 className="text-lg font-medium text-foreground">Preferred Work Location</h3>
+            </div>
+            <Badge 
+              variant={formData.workLocation.length >= 1 && formData.workLocation.length <= 5 ? "default" : "destructive"}
+              data-testid="badge-locations-count"
+            >
+              {formData.workLocation.length}/5 selected
+            </Badge>
           </div>
-          <p className="text-sm text-muted-foreground mb-4">Where would you prefer to work? (Only for on-site/hybrid roles)</p>
+          <p className="text-sm text-muted-foreground mb-4">Select multiple cities where you'd be comfortable working (Only for on-site/hybrid roles)</p>
           
-          <Select value={formData.workLocation} onValueChange={(value) => updateFormData({ workLocation: value })}>
-            <SelectTrigger data-testid="select-work-location">
-              <SelectValue placeholder="Select your preferred work location" />
-            </SelectTrigger>
-            <SelectContent>
-              <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Popular Locations</div>
+          {/* Popular Locations */}
+          <div className="mb-6">
+            <div className="text-sm font-medium text-foreground mb-3">Popular Metro Cities</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {workLocations.filter(loc => loc.popular).map((location) => (
-                <SelectItem key={location.value} value={location.value}>
-                  {location.label}
-                </SelectItem>
+                <div 
+                  key={location.value} 
+                  className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors"
+                >
+                  <Checkbox
+                    id={`location-${location.value}`}
+                    checked={formData.workLocation.includes(location.value)}
+                    onCheckedChange={(checked) => handleLocationChange(location.value, !!checked)}
+                    disabled={!formData.workLocation.includes(location.value) && formData.workLocation.length >= 5}
+                    data-testid={`checkbox-location-${location.value}`}
+                  />
+                  <Label 
+                    htmlFor={`location-${location.value}`} 
+                    className={`cursor-pointer text-sm ${
+                      !formData.workLocation.includes(location.value) && formData.workLocation.length >= 5
+                        ? 'text-muted-foreground' 
+                        : 'text-foreground'
+                    }`}
+                  >
+                    {location.label}
+                  </Label>
+                </div>
               ))}
-              <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Other Locations</div>
+            </div>
+          </div>
+
+          {/* Other Locations */}
+          <div className="mb-4">
+            <div className="text-sm font-medium text-foreground mb-3">Other Cities</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {workLocations.filter(loc => !loc.popular).map((location) => (
-                <SelectItem key={location.value} value={location.value}>
-                  {location.label}
-                </SelectItem>
+                <div 
+                  key={location.value} 
+                  className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors"
+                >
+                  <Checkbox
+                    id={`location-${location.value}`}
+                    checked={formData.workLocation.includes(location.value)}
+                    onCheckedChange={(checked) => handleLocationChange(location.value, !!checked)}
+                    disabled={!formData.workLocation.includes(location.value) && formData.workLocation.length >= 5}
+                    data-testid={`checkbox-location-${location.value}`}
+                  />
+                  <Label 
+                    htmlFor={`location-${location.value}`} 
+                    className={`cursor-pointer text-sm ${
+                      !formData.workLocation.includes(location.value) && formData.workLocation.length >= 5
+                        ? 'text-muted-foreground' 
+                        : 'text-foreground'
+                    }`}
+                  >
+                    {location.label}
+                  </Label>
+                </div>
               ))}
-            </SelectContent>
-          </Select>
+            </div>
+          </div>
+
+          {formData.workLocation.length > 0 && (
+            <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-xs text-blue-700">
+                📍 <strong>Selected:</strong> {formData.workLocation.map(loc => {
+                  const location = workLocations.find(l => l.value === loc);
+                  return location?.label;
+                }).filter(Boolean).join(', ')}
+              </p>
+            </div>
+          )}
         </Card>
 
         {/* Preferences Summary */}
@@ -326,6 +425,17 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
               </div>
               <div>
                 <span className="font-medium">Stipend:</span> {formData.stipendRange ? stipendRanges.find(s => s.value === formData.stipendRange)?.label : 'Not selected'}
+              </div>
+              <div>
+                <span className="font-medium">Locations:</span> 
+                <div className="mt-1">
+                  {formData.workLocation.length > 0 ? (
+                    formData.workLocation.map(locValue => {
+                      const location = workLocations.find(l => l.value === locValue);
+                      return location ? location.label : locValue;
+                    }).join(', ')
+                  ) : 'Not selected'}
+                </div>
               </div>
             </div>
             <div className="mt-3 p-3 bg-primary/10 rounded-lg">
