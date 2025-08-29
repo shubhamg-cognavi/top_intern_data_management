@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogOverlay } from "@/components/ui/dialog";
-import { Briefcase, Users, TrendingUp, Award, X, ChevronRight } from "lucide-react";
+import { Briefcase, Star, Eye, Building2, X, ChevronRight } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
 interface WelcomePopupProps {
@@ -32,10 +32,10 @@ export default function WelcomePopup({ isOpen, onClose }: WelcomePopupProps) {
             </div>
             
             <CardTitle className="text-3xl font-bold text-foreground mb-2">
-              Welcome to Your Future!
+              Launch Your Career in Tech & Design
             </CardTitle>
             <p className="text-lg text-muted-foreground max-w-md mx-auto">
-              Join India's top internship and placement program designed to accelerate your career
+              Showcase your skills and get shortlisted by over 10,000 leading companies actively hiring top talent.
             </p>
           </CardHeader>
 
@@ -48,43 +48,43 @@ export default function WelcomePopup({ isOpen, onClose }: WelcomePopupProps) {
                 <div>
                   <h3 className="font-semibold text-foreground mb-2">Premium Internships</h3>
                   <p className="text-sm text-muted-foreground">
-                    Access exclusive internship opportunities with top companies across India
+                    Access exclusive internship opportunities with top companies across India.
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start space-x-4">
                 <div className="p-3 bg-primary/10 text-primary">
-                  <Users className="h-6 w-6" />
+                  <Star className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground mb-2">Expert Mentorship</h3>
+                  <h3 className="font-semibold text-foreground mb-2">Become Internship-Ready</h3>
                   <p className="text-sm text-muted-foreground">
-                    Get guidance from industry experts to boost your career prospects
+                    Build a powerful profile with project showcases and video resumes that make you stand out.
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start space-x-4">
                 <div className="p-3 bg-primary/10 text-primary">
-                  <TrendingUp className="h-6 w-6" />
+                  <Eye className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground mb-2">Skill Development</h3>
+                  <h3 className="font-semibold text-foreground mb-2">Spotlight on Top Talent</h3>
                   <p className="text-sm text-muted-foreground">
-                    Enhance your technical and soft skills through our comprehensive training
+                    Our platform highlights the most promising candidates, ensuring your profile gets noticed by recruiters.
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start space-x-4">
                 <div className="p-3 bg-primary/10 text-primary">
-                  <Award className="h-6 w-6" />
+                  <Building2 className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground mb-2">Guaranteed Placements</h3>
+                  <h3 className="font-semibold text-foreground mb-2">Access 10,000+ Companies</h3>
                   <p className="text-sm text-muted-foreground">
-                    Join our proven track record of successful placements in leading organizations
+                    Get your profile in front of our exclusive network of verified companies hiring for top tech and design roles.
                   </p>
                 </div>
               </div>
@@ -92,11 +92,10 @@ export default function WelcomePopup({ isOpen, onClose }: WelcomePopupProps) {
 
             <div className="bg-primary/5 p-6 mb-6 border-l-4 border-primary">
               <h3 className="font-semibold text-foreground mb-2">
-                🎯 Why Thousands Choose Cognavi
+                🎯 Why Choose Cognavi
               </h3>
               <p className="text-sm text-muted-foreground">
-                Over 10,000+ students have successfully launched their careers through our program. 
-                Join the community of achievers and transform your potential into success.
+                Join a curated community of India's top student talent from premier universities and get on the fast track to your dream career.
               </p>
             </div>
 
