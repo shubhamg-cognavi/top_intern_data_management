@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogOverlay } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogOverlay, DialogTitle } from "@/components/ui/dialog";
 import { Briefcase, Star, Eye, Building2, X, ChevronRight } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
@@ -15,6 +15,7 @@ export default function WelcomePopup({ isOpen, onClose }: WelcomePopupProps) {
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogOverlay className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm" />
       <DialogContent className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogTitle className="sr-only">Welcome to Cognavi - Launch Your Career</DialogTitle>
         <Card className="border-0 shadow-2xl">
           <CardHeader className="relative text-center p-8 bg-gradient-to-br from-primary/10 to-primary/5">
             <Button

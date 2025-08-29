@@ -172,19 +172,19 @@ export default function StudentLogin() {
 
   if (showOtpLogin) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
-        <div className="w-full max-w-md space-y-8">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-3 sm:p-4">
+        <div className="w-full max-w-md space-y-6 sm:space-y-8">
           {/* Header */}
           <div className="text-center">
             <img 
               src={cognaviLogo} 
               alt="Cognavi" 
-              className="mx-auto h-12 w-auto mb-6" 
+              className="mx-auto h-10 sm:h-12 w-auto mb-4 sm:mb-6" 
             />
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
               Enter Login Code
             </h1>
-            <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+            <p className="mt-2 text-sm sm:text-base text-gray-600 dark:text-gray-400 px-2">
               We sent a 4-digit code to {otpEmail}
             </p>
             {registrationOtp && (
@@ -198,7 +198,7 @@ export default function StudentLogin() {
           </div>
 
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6">
               <form onSubmit={handleOtpLogin} className="space-y-4">
                 <div>
                   <Label htmlFor="otp-email">Email Address</Label>
@@ -222,7 +222,7 @@ export default function StudentLogin() {
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="1234"
                     maxLength={4}
-                    className="text-center text-2xl font-mono tracking-widest"
+                    className="text-center text-lg sm:text-2xl font-mono tracking-widest"
                     required
                     data-testid="input-otp-code"
                   />
@@ -290,47 +290,47 @@ export default function StudentLogin() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8">
         <div className="max-w-6xl mx-auto">
           {/* Hero Section */}
-          <div className="text-center mb-12">
+          <div className="text-center mb-8 sm:mb-12">
             <img 
               src={cognaviLogo} 
               alt="Cognavi" 
-              className="mx-auto h-16 w-auto mb-8" 
+              className="mx-auto h-12 sm:h-14 md:h-16 w-auto mb-4 sm:mb-6 lg:mb-8" 
             />
-            <h1 className="text-3xl sm:text-5xl font-bold text-gray-900 dark:text-white mb-6">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 dark:text-white mb-4 sm:mb-6 px-2">
               Apply to Cognavi's Elite Internship Program
             </h1>
-            <p className="text-lg sm:text-xl text-gray-700 dark:text-gray-300 max-w-4xl mx-auto mb-8">
+            <p className="text-base sm:text-lg md:text-xl text-gray-700 dark:text-gray-300 max-w-4xl mx-auto mb-6 sm:mb-8 px-4">
               Join our exclusive network of top talent. If you qualify, your profile will be promoted to 
               <span className="font-semibold text-primary"> 10,000+ leading companies worldwide</span> for internships and career opportunities.
             </p>
             
-            <div className="bg-gradient-to-r from-primary/10 to-secondary/10 p-6 rounded-xl max-w-4xl mx-auto mb-12">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+            <div className="bg-gradient-to-r from-primary/10 to-secondary/10 p-4 sm:p-6 rounded-xl max-w-4xl mx-auto mb-8 sm:mb-12 mx-2 sm:mx-auto">
+              <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white mb-3 sm:mb-4">
                 🎯 How Our Qualifying Process Works
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 text-left">
                 <div className="flex items-start space-x-3">
                   <div className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-bold">1</div>
                   <div>
                     <h4 className="font-medium text-gray-900 dark:text-white">Submit Application</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Complete your profile and showcase your skills</p>
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Complete your profile and showcase your skills</p>
                   </div>
                 </div>
                 <div className="flex items-start space-x-3">
                   <div className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-bold">2</div>
                   <div>
                     <h4 className="font-medium text-gray-900 dark:text-white">Expert Review</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Our team evaluates your potential and fit</p>
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Our team evaluates your potential and fit</p>
                   </div>
                 </div>
                 <div className="flex items-start space-x-3">
                   <div className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-bold">3</div>
                   <div>
                     <h4 className="font-medium text-gray-900 dark:text-white">Elite Program Access</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Join our network and get promoted globally</p>
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Join our network and get promoted globally</p>
                   </div>
                 </div>
               </div>
@@ -338,43 +338,43 @@ export default function StudentLogin() {
           </div>
 
           {/* Program Benefits */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8 sm:mb-12 px-2 sm:px-0">
+            <div className="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-lg shadow-sm">
               <div className="p-3 bg-primary/10 text-primary rounded-lg w-fit mb-4">
                 <Briefcase className="h-6 w-6" />
               </div>
-              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Exclusive Internships</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white mb-2">Exclusive Internships</h3>
+              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
                 Access premium internship opportunities with Fortune 500 companies globally.
               </p>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm">
+            <div className="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-lg shadow-sm">
               <div className="p-3 bg-primary/10 text-primary rounded-lg w-fit mb-4">
                 <Star className="h-6 w-6" />
               </div>
-              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Career Ready Profile</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white mb-2">Career Ready Profile</h3>
+              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
                 Build a professional profile with video resumes and skill assessments.
               </p>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm">
+            <div className="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-lg shadow-sm">
               <div className="p-3 bg-primary/10 text-primary rounded-lg w-fit mb-4">
                 <Eye className="h-6 w-6" />
               </div>
-              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Global Visibility</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white mb-2">Global Visibility</h3>
+              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
                 Get noticed by international recruiters actively seeking top talent.
               </p>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm">
+            <div className="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-lg shadow-sm">
               <div className="p-3 bg-primary/10 text-primary rounded-lg w-fit mb-4">
                 <Building2 className="h-6 w-6" />
               </div>
-              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Elite Network</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+              <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white mb-2">Elite Network</h3>
+              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
                 Join an exclusive community of India's most promising student talent.
               </p>
             </div>
@@ -504,30 +504,30 @@ export default function StudentLogin() {
             </div>
 
             {/* Footer */}
-            <div className="text-center mt-16 pb-8">
-              <div className="bg-gradient-to-r from-primary/5 to-secondary/5 p-8 rounded-xl max-w-4xl mx-auto">
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+            <div className="text-center mt-8 sm:mt-12 lg:mt-16 pb-6 sm:pb-8 px-2 sm:px-0">
+              <div className="bg-gradient-to-r from-primary/5 to-secondary/5 p-4 sm:p-6 lg:p-8 rounded-xl max-w-4xl mx-auto">
+                <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4">
                   🌟 Join India's Elite Student Network
                 </h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-6">
+                <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mb-4 sm:mb-6">
                   Our program has helped over 2,500+ students secure internships at Google, Microsoft, Amazon, and other Fortune 500 companies worldwide.
                 </p>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 text-center">
                   <div>
-                    <div className="text-2xl font-bold text-primary">2,500+</div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">Students Placed</div>
+                    <div className="text-lg sm:text-xl lg:text-2xl font-bold text-primary">2,500+</div>
+                    <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Students Placed</div>
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-primary">10,000+</div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">Partner Companies</div>
+                    <div className="text-lg sm:text-xl lg:text-2xl font-bold text-primary">10,000+</div>
+                    <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Partner Companies</div>
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-primary">95%</div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">Success Rate</div>
+                    <div className="text-lg sm:text-xl lg:text-2xl font-bold text-primary">95%</div>
+                    <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Success Rate</div>
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-primary">150+</div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">Countries</div>
+                    <div className="text-lg sm:text-xl lg:text-2xl font-bold text-primary">150+</div>
+                    <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Countries</div>
                   </div>
                 </div>
                 
