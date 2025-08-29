@@ -217,8 +217,10 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               </div>
               {organizedSkills.highlyRelevant
                 .filter(skill => 
-                  (skill.category === 'technical' ? !formData.technicalSkills : !formData.softSkills)
-                    .some(selected => selected.skillName === skill.name) === false
+                  !(skill.category === 'technical' 
+                    ? formData.technicalSkills.some(selected => selected.skillName === skill.name)
+                    : formData.softSkills.some(selected => selected.skillName === skill.name)
+                  )
                 )
                 .map((skill) => (
                   <SelectItem key={skill.id} value={skill.name}>
@@ -241,8 +243,10 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               </div>
               {organizedSkills.relevant
                 .filter(skill => 
-                  (skill.category === 'technical' ? !formData.technicalSkills : !formData.softSkills)
-                    .some(selected => selected.skillName === skill.name) === false
+                  !(skill.category === 'technical' 
+                    ? formData.technicalSkills.some(selected => selected.skillName === skill.name)
+                    : formData.softSkills.some(selected => selected.skillName === skill.name)
+                  )
                 )
                 .map((skill) => (
                   <SelectItem key={skill.id} value={skill.name}>
@@ -265,8 +269,10 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               </div>
               {organizedSkills.other
                 .filter(skill => 
-                  (skill.category === 'technical' ? !formData.technicalSkills : !formData.softSkills)
-                    .some(selected => selected.skillName === skill.name) === false
+                  !(skill.category === 'technical' 
+                    ? formData.technicalSkills.some(selected => selected.skillName === skill.name)
+                    : formData.softSkills.some(selected => selected.skillName === skill.name)
+                  )
                 )
                 .map((skill) => (
                   <SelectItem key={skill.id} value={skill.name}>
