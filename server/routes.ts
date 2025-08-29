@@ -311,6 +311,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Admin authentication routes
   
+  // Create admin account (one-time setup)
+  app.post("/api/admin/create", async (req, res) => {
+    try {
+      const { email, password, name } = req.body;
+      
+      if (!email || !password || !name) {
+        return res.status(400).json({ message: "Email, password, and name are required" });
+      }
+
+      // Check if admin already exists
+      const existingAdmin = await storage.getAdminByEmail(email);
+      if (existingAdmin) {
+        return res.status(409).json({ message: "Admin account already exists" });
+      }
+
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const admin = await storage.createAdmin({
+        email,
+        password: hashedPassword,
+        name
+      });
+
+      res.json({
+        message: "Admin account created successfully",
+        admin: {
+          id: admin.id,
+          email: admin.email,
+          name: admin.name,
+        }
+      });
+    } catch (error) {
+      console.error('Error creating admin account:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Admin login
   app.post("/api/admin/login", async (req, res) => {
     try {
