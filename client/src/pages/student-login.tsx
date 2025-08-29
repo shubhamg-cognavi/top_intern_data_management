@@ -290,6 +290,20 @@ export default function StudentLogin() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+      {/* Admin Login Button - Top Right */}
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10">
+        <Link href="/admin/login">
+          <Button 
+            variant="outline" 
+            size="sm"
+            className="bg-white/90 hover:bg-white border-gray-200 text-gray-700 hover:text-gray-900 shadow-sm"
+            data-testid="button-admin-login"
+          >
+            Admin Login
+          </Button>
+        </Link>
+      </div>
+
       <div className="container mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8">
         <div className="max-w-6xl mx-auto">
           {/* Hero Section */}
