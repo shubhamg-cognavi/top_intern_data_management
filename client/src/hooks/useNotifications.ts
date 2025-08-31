@@ -23,12 +23,21 @@ export function useNotifications(): NotificationHook {
 
   const requestPermission = async (): Promise<NotificationPermission> => {
     if (!isSupported) {
-      toast({
-        title: "Notifications Not Supported",
-        description: "Your browser doesn't support notifications.",
-        variant: "destructive",
-      });
-      return 'denied';
+      // Check if we're on mobile - be less insistent about notifications
+      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      
+      if (isMobile) {
+        // On mobile, silently handle unsupported notifications without error messages
+        console.info('Notifications not supported on this mobile browser');
+        return 'denied';
+      } else {
+        // On desktop, show a gentle notification
+        toast({
+          title: "Notifications Not Available",
+          description: "Your browser doesn't support notifications.",
+        });
+        return 'denied';
+      }
     }
 
     try {
@@ -40,12 +49,17 @@ export function useNotifications(): NotificationHook {
           title: "Notifications Enabled",
           description: "You'll now receive browser notifications from Cognavi.",
         });
-      } else {
-        toast({
-          title: "Notifications Disabled",
-          description: "You can enable them later in your browser settings.",
-          variant: "destructive",
-        });
+      } else if (result === 'denied') {
+        // Check if mobile for gentler handling
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        
+        if (!isMobile) {
+          toast({
+            title: "Notifications Disabled",
+            description: "You can enable them later in your browser settings.",
+          });
+        }
+        // On mobile, don't show error toast for denied permissions
       }
       
       return result;
