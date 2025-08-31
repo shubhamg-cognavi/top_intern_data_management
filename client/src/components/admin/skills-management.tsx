@@ -61,11 +61,9 @@ export default function SkillsManagement() {
   // Create skill mutation
   const createSkillMutation = useMutation({
     mutationFn: async (skillData: InsertSkillsMaster) => {
-      const token = localStorage.getItem('adminToken');
-      const response = await apiRequest('POST', '/api/admin/skills', skillData, {
-        headers: { 'Authorization': `Bearer ${token}` },
+      return apiRequest('POST', '/api/admin/skills', skillData, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('adminToken')}` },
       });
-      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Success", description: "Skill created successfully" });
@@ -85,11 +83,9 @@ export default function SkillsManagement() {
   // Update skill mutation
   const updateSkillMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: UpdateSkillsMaster }) => {
-      const token = localStorage.getItem('adminToken');
-      const response = await apiRequest('PUT', `/api/admin/skills/${id}`, data, {
-        headers: { 'Authorization': `Bearer ${token}` },
+      return apiRequest('PUT', `/api/admin/skills/${id}`, data, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('adminToken')}` },
       });
-      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Success", description: "Skill updated successfully" });
@@ -109,11 +105,9 @@ export default function SkillsManagement() {
   // Delete skill mutation
   const deleteSkillMutation = useMutation({
     mutationFn: async (id: string) => {
-      const token = localStorage.getItem('adminToken');
-      const response = await apiRequest('DELETE', `/api/admin/skills/${id}`, null, {
-        headers: { 'Authorization': `Bearer ${token}` },
+      return apiRequest('DELETE', `/api/admin/skills/${id}`, null, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('adminToken')}` },
       });
-      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Success", description: "Skill deleted successfully" });
