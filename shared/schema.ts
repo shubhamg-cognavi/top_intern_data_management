@@ -61,6 +61,22 @@ export const students = pgTable("students", {
   badges: jsonb("badges").$type<string[]>().default([]), // ['elite_pool', 'verified_profile', etc.]
   profileUnlocks: jsonb("profile_unlocks").$type<string[]>().default([]), // ['recruiter_visible', 'assessment_eligible', etc.]
   
+  // Ranking and qualification system
+  overallRank: integer("overall_rank"), // Student's rank among all applicants (1-5090)
+  isQualified: boolean("is_qualified").default(false), // Qualified for internship program
+  qualificationScore: integer("qualification_score").default(0), // Score out of 100
+  positionRankings: jsonb("position_rankings").$type<Array<{
+    position: string; // Position name
+    rank: number; // Rank for this specific position
+    isTopHundred: boolean; // Whether in top 100 for this position
+  }>>().default([]),
+  improvementAreas: jsonb("improvement_areas").$type<Array<{
+    area: string; // Skill/area name
+    category: 'technical_skills' | 'soft_skills' | 'experience' | 'portfolio' | 'assessment';
+    description: string; // What's missing or needs improvement
+    priority: 'high' | 'medium' | 'low';
+  }>>().default([]),
+  
   // Status tracking
   status: text("status").notNull().default("invited"), // 'invited', 'applied', 'under_review', 'accepted', 'live', 'review_required', 'draft'
   appliedAt: timestamp("applied_at"),

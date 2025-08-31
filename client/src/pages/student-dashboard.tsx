@@ -34,7 +34,13 @@ import {
   Eye,
   MessageCircle,
   MessageSquare,
-  Menu
+  Menu,
+  Trophy,
+  Award,
+  Target,
+  AlertTriangle,
+  Users,
+  Star
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 import MessagingPanel from "@/components/student/messaging-panel";
@@ -67,6 +73,25 @@ export default function StudentDashboard() {
       });
       if (!response.ok) {
         throw new Error('Failed to fetch notifications');
+      }
+      return response.json();
+    },
+    enabled: isAuthenticated,
+  });
+
+  // Fetch student ranking and stats
+  const { data: rankingData } = useQuery({
+    queryKey: ["/api/student/ranking"],
+    queryFn: async () => {
+      const token = localStorage.getItem('studentToken');
+      const response = await fetch('/api/student/ranking', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch ranking data');
       }
       return response.json();
     },
@@ -470,6 +495,147 @@ export default function StudentDashboard() {
                 </Card>
               </div>
 
+              {/* Student Ranking and Stats Section */}
+              {rankingData && (
+                <Card className="lg:col-span-2">
+                  <CardHeader>
+                    <CardTitle className="flex items-center space-x-2">
+                      <Trophy className="h-5 w-5 text-yellow-500" />
+                      <span>Your Application Status & Ranking</span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+                      {/* Global Stats */}
+                      <div className="bg-muted/30 p-4 rounded-lg">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Users className="h-4 w-4 text-blue-500" />
+                          <span className="text-sm font-medium">Total Applications</span>
+                        </div>
+                        <div className="text-2xl font-bold">{rankingData.globalStats.totalApplications.toLocaleString()}</div>
+                        <p className="text-xs text-muted-foreground">Students applied</p>
+                      </div>
+                      
+                      <div className="bg-muted/30 p-4 rounded-lg">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Award className="h-4 w-4 text-green-500" />
+                          <span className="text-sm font-medium">Qualified</span>
+                        </div>
+                        <div className="text-2xl font-bold text-green-600">{rankingData.globalStats.qualifiedStudents}</div>
+                        <p className="text-xs text-muted-foreground">{rankingData.globalStats.qualificationRate}% qualification rate</p>
+                      </div>
+                      
+                      {/* Student's Overall Status */}
+                      <div className={`p-4 rounded-lg ${
+                        rankingData.student.isQualified 
+                          ? 'bg-green-50 border border-green-200 dark:bg-green-950 dark:border-green-800' 
+                          : 'bg-orange-50 border border-orange-200 dark:bg-orange-950 dark:border-orange-800'
+                      }`}>
+                        <div className="flex items-center space-x-2 mb-2">
+                          {rankingData.student.isQualified ? (
+                            <CheckCircle className="h-4 w-4 text-green-500" />
+                          ) : (
+                            <AlertTriangle className="h-4 w-4 text-orange-500" />
+                          )}
+                          <span className="text-sm font-medium">Your Status</span>
+                        </div>
+                        <div className={`text-lg font-bold ${
+                          rankingData.student.isQualified ? 'text-green-600' : 'text-orange-600'
+                        }`}>
+                          {rankingData.student.isQualified ? 'Qualified' : 'Not Qualified'}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Score: {rankingData.student.qualificationScore || 0}/100
+                        </p>
+                      </div>
+                      
+                      {/* Student's Rank */}
+                      <div className="bg-muted/30 p-4 rounded-lg">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Target className="h-4 w-4 text-purple-500" />
+                          <span className="text-sm font-medium">Your Rank</span>
+                        </div>
+                        <div className="text-2xl font-bold">
+                          {rankingData.student.overallRank ? `#${rankingData.student.overallRank}` : 'Unranked'}
+                        </div>
+                        <p className="text-xs text-muted-foreground">Overall ranking</p>
+                      </div>
+                    </div>
+                    
+                    {/* Position Rankings */}
+                    {rankingData.student.positionRankings && rankingData.student.positionRankings.length > 0 && (
+                      <div className="mt-6">
+                        <h4 className="font-medium mb-3 flex items-center space-x-2">
+                          <Star className="h-4 w-4 text-yellow-500" />
+                          <span>Position-Specific Rankings</span>
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                          {rankingData.student.positionRankings.map((position: any, index: number) => (
+                            <div key={index} className={`p-3 rounded-lg border ${
+                              position.isTopHundred 
+                                ? 'bg-yellow-50 border-yellow-200 dark:bg-yellow-950 dark:border-yellow-800'
+                                : 'bg-muted/20 border-border'
+                            }`}>
+                              <div className="flex items-center justify-between">
+                                <span className="text-sm font-medium">{position.position}</span>
+                                {position.isTopHundred && (
+                                  <Badge variant="secondary" className="text-xs bg-yellow-500 text-white">
+                                    Top 100
+                                  </Badge>
+                                )}
+                              </div>
+                              <div className="text-lg font-bold mt-1">#{position.rank}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Improvement Areas */}
+                    {!rankingData.student.isQualified && rankingData.student.improvementAreas && rankingData.student.improvementAreas.length > 0 && (
+                      <div className="mt-6">
+                        <h4 className="font-medium mb-3 flex items-center space-x-2">
+                          <TrendingUp className="h-4 w-4 text-blue-500" />
+                          <span>Areas for Improvement</span>
+                        </h4>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          Work on these areas to qualify for our internship program in future applications:
+                        </p>
+                        <div className="space-y-3">
+                          {rankingData.student.improvementAreas.map((area: any, index: number) => (
+                            <div key={index} className={`p-3 rounded-lg border-l-4 ${
+                              area.priority === 'high' ? 'border-l-red-500 bg-red-50 dark:bg-red-950' :
+                              area.priority === 'medium' ? 'border-l-orange-500 bg-orange-50 dark:bg-orange-950' :
+                              'border-l-blue-500 bg-blue-50 dark:bg-blue-950'
+                            }`}>
+                              <div className="flex items-start justify-between">
+                                <div className="flex-1">
+                                  <div className="flex items-center space-x-2">
+                                    <span className="font-medium text-sm">{area.area}</span>
+                                    <Badge variant="outline" className="text-xs">
+                                      {area.category.replace('_', ' ')}
+                                    </Badge>
+                                  </div>
+                                  <p className="text-sm text-muted-foreground mt-1">{area.description}</p>
+                                </div>
+                                <Badge variant={area.priority === 'high' ? 'destructive' : area.priority === 'medium' ? 'default' : 'secondary'} className="text-xs">
+                                  {area.priority}
+                                </Badge>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                          <p className="text-sm text-blue-800 dark:text-blue-200">
+                            💡 <strong>Pro Tip:</strong> Focus on high-priority items first, then work through medium and low priority areas. You can reapply once you've improved these areas!
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+              
               {/* Interview Requests */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
                 <Card>

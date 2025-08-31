@@ -321,6 +321,91 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get student ranking and stats
+  app.get("/api/student/ranking", verifyStudentToken, async (req: any, res) => {
+    try {
+      const student = await storage.getStudent(req.student.id);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Application statistics are hardcoded per requirements
+
+      // Generate demo data for students (in production, this would come from actual ranking calculations)
+      const mockStudentData = {
+        overallRank: student.overallRank || Math.floor(Math.random() * 5090) + 1,
+        isQualified: student.isQualified ?? (Math.random() > 0.95), // 5% qualified rate for demo
+        qualificationScore: student.qualificationScore || Math.floor(Math.random() * 100),
+        positionRankings: student.positionRankings?.length > 0 ? student.positionRankings : [
+          { position: 'Software Development', rank: Math.floor(Math.random() * 200) + 1, isTopHundred: Math.random() > 0.8 },
+          { position: 'UI/UX Design', rank: Math.floor(Math.random() * 150) + 1, isTopHundred: Math.random() > 0.7 },
+          { position: 'Data Analytics', rank: Math.floor(Math.random() * 180) + 1, isTopHundred: Math.random() > 0.85 }
+        ],
+        improvementAreas: student.improvementAreas?.length > 0 ? student.improvementAreas : [
+          {
+            area: 'Technical Portfolio',
+            category: 'portfolio',
+            description: 'Add more diverse projects showcasing different technologies and problem-solving skills.',
+            priority: 'high'
+          },
+          {
+            area: 'Assessment Completion',
+            category: 'assessment', 
+            description: 'Complete both video resume and psychometric assessments to improve your profile score.',
+            priority: 'high'
+          },
+          {
+            area: 'Advanced Programming Skills',
+            category: 'technical_skills',
+            description: 'Demonstrate proficiency in advanced frameworks and system design concepts.',
+            priority: 'medium'
+          },
+          {
+            area: 'Leadership Experience',
+            category: 'soft_skills',
+            description: 'Showcase leadership roles in projects, organizations, or volunteer work.',
+            priority: 'medium'
+          }
+        ]
+      };
+
+      const rankingData = {
+        student: {
+          id: student.id,
+          name: student.name,
+          overallRank: mockStudentData.overallRank,
+          isQualified: mockStudentData.isQualified,
+          qualificationScore: mockStudentData.qualificationScore,
+          positionRankings: mockStudentData.positionRankings,
+          improvementAreas: mockStudentData.isQualified ? [] : mockStudentData.improvementAreas
+        },
+        globalStats: {
+          totalApplications: 5090, // From user requirements
+          qualifiedStudents: 250, // From user requirements
+          totalPositions: 10, // From user requirements
+          qualificationRate: (250 / 5090 * 100).toFixed(1)
+        },
+        positions: [
+          'Software Development',
+          'Data Analytics', 
+          'UI/UX Design',
+          'Digital Marketing',
+          'Product Management',
+          'Business Development',
+          'Content Writing',
+          'Graphic Design',
+          'HR & Operations',
+          'Sales & Marketing'
+        ]
+      };
+
+      res.json(rankingData);
+    } catch (error) {
+      console.error('Error fetching student ranking:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Get student notifications (student only)
   app.get("/api/student/notifications", verifyStudentToken, async (req: any, res) => {
     try {
