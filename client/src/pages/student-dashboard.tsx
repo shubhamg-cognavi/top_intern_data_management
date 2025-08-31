@@ -33,7 +33,8 @@ import {
   Upload,
   Eye,
   MessageCircle,
-  MessageSquare
+  MessageSquare,
+  Menu
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 import MessagingPanel from "@/components/student/messaging-panel";
@@ -51,6 +52,7 @@ export default function StudentDashboard() {
   const [uploadUrl, setUploadUrl] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
   const [editFormData, setEditFormData] = useState<any>({});
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Fetch notifications and listen for new ones
   const { data: notifications = [] } = useQuery({
@@ -321,18 +323,39 @@ export default function StudentDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Mobile Sidebar Overlay */}
+      {sidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden" 
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+      
       {/* Sidebar */}
-      <div className="fixed left-0 top-0 w-64 h-full bg-card border-r border-border">
-        <div className="p-6">
-          <div className="flex items-center space-x-2 mb-8">
-            <img src={cognaviLogo} alt="Cognavi" className="h-6" />
+      <div className={`fixed left-0 top-0 w-64 h-full bg-card border-r border-border z-50 transition-transform duration-300 ${
+        sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+      } lg:translate-x-0`}>
+        <div className="p-4 lg:p-6">
+          <div className="flex items-center justify-between mb-6 lg:mb-8">
+            <img src={cognaviLogo} alt="Cognavi" className="h-5 lg:h-6" />
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="lg:hidden" 
+              onClick={() => setSidebarOpen(false)}
+            >
+              <X className="h-4 w-4" />
+            </Button>
           </div>
           
           <nav className="space-y-2">
             {sidebarItems.map((item) => (
               <button
                 key={item.id}
-                onClick={() => setCurrentView(item.id)}
+                onClick={() => {
+                  setCurrentView(item.id);
+                  setSidebarOpen(false); // Close mobile sidebar on selection
+                }}
                 className={`w-full flex items-center space-x-3 px-3 py-2 text-left transition-colors ${
                   currentView === item.id
                     ? 'bg-primary/10 text-primary border-r-2 border-primary'
@@ -341,7 +364,7 @@ export default function StudentDashboard() {
                 data-testid={`nav-${item.id}`}
               >
                 <item.icon className="h-4 w-4" />
-                <span>{item.label}</span>
+                <span className="text-sm lg:text-base">{item.label}</span>
               </button>
             ))}
           </nav>
@@ -349,45 +372,57 @@ export default function StudentDashboard() {
       </div>
 
       {/* Main Content */}
-      <div className="ml-64 min-h-screen">
+      <div className="lg:ml-64 min-h-screen">
         {/* Header */}
-        <header className="bg-card border-b border-border px-8 py-4">
+        <header className="bg-card border-b border-border px-4 py-3 lg:px-8 lg:py-4">
           <div className="flex items-center justify-between">
-            <div>
-              {currentView === 'dashboard' && (
-                <div>
-                  <h1 className="text-2xl font-bold text-foreground">Welcome, {student?.name || 'Student'}!</h1>
-                  <p className="text-muted-foreground">Your journey to a great career starts here.</p>
-                </div>
-              )}
-              {currentView === 'profile' && (
-                <h1 className="text-2xl font-bold text-foreground">My Profile</h1>
-              )}
-              {currentView === 'messages' && (
-                <h1 className="text-2xl font-bold text-foreground">Messages</h1>
-              )}
-              {currentView === 'jobs' && (
-                <h1 className="text-2xl font-bold text-foreground">Browse Jobs</h1>
-              )}
-              {currentView === 'store' && (
-                <h1 className="text-2xl font-bold text-foreground">App Store</h1>
-              )}
+            <div className="flex items-center space-x-3">
+              {/* Mobile Menu Button */}
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="lg:hidden" 
+                onClick={() => setSidebarOpen(true)}
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
+              
+              <div>
+                {currentView === 'dashboard' && (
+                  <div>
+                    <h1 className="text-lg lg:text-2xl font-bold text-foreground">Welcome, {student?.name || 'Student'}!</h1>
+                    <p className="text-sm lg:text-base text-muted-foreground hidden sm:block">Your journey to a great career starts here.</p>
+                  </div>
+                )}
+                {currentView === 'profile' && (
+                  <h1 className="text-lg lg:text-2xl font-bold text-foreground">My Profile</h1>
+                )}
+                {currentView === 'messages' && (
+                  <h1 className="text-lg lg:text-2xl font-bold text-foreground">Messages</h1>
+                )}
+                {currentView === 'jobs' && (
+                  <h1 className="text-lg lg:text-2xl font-bold text-foreground">Browse Jobs</h1>
+                )}
+                {currentView === 'store' && (
+                  <h1 className="text-lg lg:text-2xl font-bold text-foreground">App Store</h1>
+                )}
+              </div>
             </div>
             
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2 lg:space-x-4">
               {currentView === 'dashboard' && (
-                <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                <div className="hidden md:flex items-center space-x-2 text-sm text-muted-foreground">
                   <span>My Focus:</span>
-                  <select className="bg-background border border-border text-foreground px-2 py-1">
+                  <select className="bg-background border border-border text-foreground px-2 py-1 text-xs lg:text-sm">
                     <option>Internships</option>
                     <option>Full-time</option>
                     <option>Part-time</option>
                   </select>
                 </div>
               )}
-              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                <span>Welcome, {student?.email}</span>
-                <Button variant="ghost" onClick={handleLogout} data-testid="button-logout">
+              <div className="flex items-center space-x-1 lg:space-x-2">
+                <span className="text-xs lg:text-sm text-muted-foreground hidden sm:inline">{student?.email}</span>
+                <Button variant="ghost" size="sm" onClick={handleLogout} data-testid="button-logout">
                   <LogOut className="h-4 w-4" />
                 </Button>
               </div>
@@ -396,11 +431,11 @@ export default function StudentDashboard() {
         </header>
 
         {/* Content Area */}
-        <main className="p-8">
+        <main className="p-4 lg:p-8">
           {currentView === 'dashboard' && (
             <div className="space-y-6">
               {/* Progress Cards */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center justify-between">
@@ -436,7 +471,7 @@ export default function StudentDashboard() {
               </div>
 
               {/* Interview Requests */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
                 <Card>
                   <CardHeader>
                     <CardTitle>New Interview Requests</CardTitle>
@@ -490,16 +525,17 @@ export default function StudentDashboard() {
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground mb-3">Record a 2-3 minute video introducing yourself</p>
-                        <div className="flex space-x-2">
+                        <div className="flex flex-wrap gap-2">
                           {assessmentLinks?.videoResumeUrl ? (
                             <Button 
                               size="sm" 
                               onClick={() => window.open(assessmentLinks.videoResumeUrl, '_blank')}
                               data-testid="button-video-resume"
-                              className="flex items-center space-x-2"
+                              className="flex items-center space-x-2 text-xs lg:text-sm"
                             >
                               <Video className="h-4 w-4" />
-                              <span>{student?.videoIntro ? 'Retake Video' : 'Take Video'}</span>
+                              <span className="hidden sm:inline">{student?.videoIntro ? 'Retake Video' : 'Take Video'}</span>
+                              <span className="sm:hidden">{student?.videoIntro ? 'Retake' : 'Take'}</span>
                               <ExternalLink className="h-3 w-3" />
                             </Button>
                           ) : (
@@ -507,10 +543,11 @@ export default function StudentDashboard() {
                               size="sm" 
                               onClick={() => setShowUploadModal({ type: 'video', show: true })}
                               data-testid="button-upload-video-direct"
-                              className="flex items-center space-x-2"
+                              className="flex items-center space-x-2 text-xs lg:text-sm"
                             >
                               <Upload className="h-4 w-4" />
-                              <span>Upload Video Resume</span>
+                              <span className="hidden sm:inline">Upload Video Resume</span>
+                              <span className="sm:hidden">Upload</span>
                             </Button>
                           )}
                           {student?.videoIntro && (
@@ -519,7 +556,7 @@ export default function StudentDashboard() {
                               variant="outline"
                               onClick={() => window.open(student.videoIntro!, '_blank')}
                               data-testid="button-view-video"
-                              className="flex items-center space-x-1"
+                              className="flex items-center space-x-1 text-xs lg:text-sm"
                             >
                               <Eye className="h-3 w-3" />
                               <span>View</span>
@@ -530,10 +567,11 @@ export default function StudentDashboard() {
                             variant="outline"
                             onClick={() => setShowUploadModal({ type: 'video', show: true })}
                             data-testid="button-upload-video"
-                            className="flex items-center space-x-1"
+                            className="flex items-center space-x-1 text-xs lg:text-sm"
                           >
                             <Upload className="h-3 w-3" />
-                            <span>{student?.videoIntro ? 'Update Video' : 'Upload Completed'}</span>
+                            <span className="hidden sm:inline">{student?.videoIntro ? 'Update Video' : 'Upload Completed'}</span>
+                            <span className="sm:hidden">{student?.videoIntro ? 'Update' : 'Upload'}</span>
                           </Button>
                         </div>
                       </div>
@@ -557,16 +595,17 @@ export default function StudentDashboard() {
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground mb-3">Complete skills and personality assessment</p>
-                        <div className="flex space-x-2">
+                        <div className="flex flex-wrap gap-2">
                           {assessmentLinks?.psychometricUrl ? (
                             <Button 
                               size="sm" 
                               onClick={() => window.open(assessmentLinks.psychometricUrl, '_blank')}
                               data-testid="button-psychometric-test"
-                              className="flex items-center space-x-2"
+                              className="flex items-center space-x-2 text-xs lg:text-sm"
                             >
                               <Brain className="h-4 w-4" />
-                              <span>Take Assessment</span>
+                              <span className="hidden sm:inline">Take Assessment</span>
+                              <span className="sm:hidden">Take</span>
                               <ExternalLink className="h-3 w-3" />
                             </Button>
                           ) : (
@@ -574,10 +613,11 @@ export default function StudentDashboard() {
                               size="sm" 
                               onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
                               data-testid="button-upload-psychometric-direct"
-                              className="flex items-center space-x-2"
+                              className="flex items-center space-x-2 text-xs lg:text-sm"
                             >
                               <Upload className="h-4 w-4" />
-                              <span>Upload Assessment Results</span>
+                              <span className="hidden sm:inline">Upload Assessment Results</span>
+                              <span className="sm:hidden">Upload</span>
                             </Button>
                           )}
                           {student?.psychometricResults && (
@@ -586,10 +626,11 @@ export default function StudentDashboard() {
                               variant="outline"
                               onClick={() => window.open(student.psychometricResults!, '_blank')}
                               data-testid="button-view-psychometric"
-                              className="flex items-center space-x-1"
+                              className="flex items-center space-x-1 text-xs lg:text-sm"
                             >
                               <Eye className="h-3 w-3" />
-                              <span>View Results</span>
+                              <span className="hidden sm:inline">View Results</span>
+                              <span className="sm:hidden">View</span>
                             </Button>
                           )}
                           <Button 
@@ -597,10 +638,11 @@ export default function StudentDashboard() {
                             variant="outline"
                             onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
                             data-testid="button-upload-psychometric"
-                            className="flex items-center space-x-1"
+                            className="flex items-center space-x-1 text-xs lg:text-sm"
                           >
                             <Upload className="h-3 w-3" />
-                            <span>{student?.psychometricResults ? 'Update Results' : 'Upload Results'}</span>
+                            <span className="hidden sm:inline">{student?.psychometricResults ? 'Update Results' : 'Upload Results'}</span>
+                            <span className="sm:hidden">{student?.psychometricResults ? 'Update' : 'Upload'}</span>
                           </Button>
                         </div>
                       </div>
