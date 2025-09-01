@@ -6,18 +6,19 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Download, Filter, Eye, MessageSquare, Calendar, Clock, User } from "lucide-react";
+import { Search, Download, Filter, Eye, MessageSquare, Calendar, Clock, User, Star } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { type Student } from "@shared/schema";
-import SendNotificationModal from "./send-notification-modal";
+import AdminMessagingPanel from "./admin-messaging-panel";
 import CSVExportModal from "@/components/admin/csv-export-modal";
 import { apiRequest } from "@/lib/queryClient";
 
 interface StudentTableViewProps {
   onViewStudent: (student: Student) => void;
+  onScoreStudent?: (student: Student) => void;
 }
 
-export default function StudentTableView({ onViewStudent }: StudentTableViewProps) {
+export default function StudentTableView({ onViewStudent, onScoreStudent }: StudentTableViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [showCSVModal, setShowCSVModal] = useState(false);
@@ -271,7 +272,7 @@ export default function StudentTableView({ onViewStudent }: StudentTableViewProp
                             <Eye className="h-3 w-3 mr-1" />
                             View
                           </Button>
-                          <SendNotificationModal 
+                          <AdminMessagingPanel 
                             student={student}
                             trigger={
                               <Button 
@@ -285,6 +286,18 @@ export default function StudentTableView({ onViewStudent }: StudentTableViewProp
                               </Button>
                             }
                           />
+                          {onScoreStudent && (
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              onClick={() => onScoreStudent(student)}
+                              className="border border-gray-300 hover:border-gray-400 focus:border-gray-500"
+                              data-testid={`button-score-${student.id}`}
+                            >
+                              <Star className="h-3 w-3 mr-1" />
+                              Score
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,7 +45,11 @@ const positions = [
   'Sales & Marketing'
 ];
 
-export default function RankingManagement() {
+interface RankingManagementProps {
+  selectedStudent?: Student | null;
+}
+
+export default function RankingManagement({ selectedStudent: preSelectedStudent }: RankingManagementProps = {}) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [rankingFormData, setRankingFormData] = useState<RankingData>({
@@ -64,6 +68,13 @@ export default function RankingManagement() {
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Auto-select student when passed as prop
+  useEffect(() => {
+    if (preSelectedStudent) {
+      handleStudentSelect(preSelectedStudent);
+    }
+  }, [preSelectedStudent]);
 
   const { data: students = [], isLoading } = useQuery<Student[]>({
     queryKey: ['/api/students'],

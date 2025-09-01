@@ -46,7 +46,6 @@ import {
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 import MessagingPanel from "@/components/student/messaging-panel";
 import { ProfilePhotoUploader } from "@/components/ProfilePhotoUploader";
-import SkillsSelectionStep from "@/components/student-form/skills-selection-step";
 
 type ViewType = 'dashboard' | 'profile' | 'jobs' | 'store' | 'messages';
 
@@ -71,11 +70,6 @@ export default function StudentDashboard() {
     link: '',
     fileUrl: '',
     fileName: ''
-  });
-  const [isEditingSkills, setIsEditingSkills] = useState(false);
-  const [skillsFormData, setSkillsFormData] = useState<any>({
-    technicalSkills: [],
-    softSkills: []
   });
 
   // Fetch notifications and listen for new ones
@@ -1418,143 +1412,57 @@ export default function StudentDashboard() {
                   {/* Skills */}
                   <Card>
                     <CardHeader>
-                      <div className="flex items-center justify-between">
                         <CardTitle>Skills & Expertise</CardTitle>
-                        <Button 
-                          size="sm" 
-                          variant="outline" 
-                          onClick={() => {
-                            setIsEditingSkills(!isEditingSkills);
-                            if (!isEditingSkills) {
-                              // Initialize skills data for editing
-                              const hardSkills = student?.hardSkills || [];
-                              const softSkills = student?.softSkills || [];
-                              
-                              // Convert to format expected by SkillsSelectionStep
-                              const convertedTechnical = hardSkills.map((skill: any) => ({
-                                skillName: skill.skillName,
-                                proficiencyLevel: skill.proficiency === 'know_about' ? 'beginner' : 
-                                                skill.proficiency === 'can_use' ? 'intermediate' : 'advanced'
-                              }));
-                              
-                              const convertedSoft = softSkills.map((skill: any) => ({
-                                skillName: skill.skillName,
-                                proficiencyLevel: skill.proficiency === 'know_about' ? 'beginner' : 
-                                                skill.proficiency === 'can_use' ? 'intermediate' : 'advanced'
-                              }));
-                              
-                              setSkillsFormData({
-                                technicalSkills: convertedTechnical,
-                                softSkills: convertedSoft
-                              });
-                            }
-                          }}
-                          data-testid="button-edit-skills"
-                        >
-                          <Edit className="h-4 w-4 mr-2" />
-                          {isEditingSkills ? 'Cancel' : 'Edit'}
-                        </Button>
-                      </div>
                     </CardHeader>
                     <CardContent>
-                      {isEditingSkills ? (
-                        <div className="space-y-6">
-                          <SkillsSelectionStep 
-                            formData={skillsFormData}
-                            updateFormData={(updates) => setSkillsFormData({...skillsFormData, ...updates})}
-                          />
-                          <div className="flex space-x-3">
-                            <Button 
-                              onClick={() => {
-                                // Save skills
-                                const hardSkillsData = skillsFormData.technicalSkills.map((skill: any) => ({
-                                  skillId: '', // Will be handled by backend
-                                  skillName: skill.skillName,
-                                  proficiency: skill.proficiencyLevel === 'beginner' ? 'know_about' : 
-                                             skill.proficiencyLevel === 'intermediate' ? 'can_use' : 'can_teach'
-                                }));
-                                
-                                const softSkillsData = skillsFormData.softSkills.map((skill: any) => ({
-                                  skillId: '', // Will be handled by backend
-                                  skillName: skill.skillName,
-                                  proficiency: skill.proficiencyLevel === 'beginner' ? 'know_about' : 
-                                             skill.proficiencyLevel === 'intermediate' ? 'can_use' : 'can_teach'
-                                }));
-                                
-                                updateProfileMutation.mutate({
-                                  hardSkills: hardSkillsData,
-                                  softSkills: softSkillsData
-                                });
-                                setIsEditingSkills(false);
-                              }}
-                              data-testid="button-save-skills"
-                            >
-                              Save Skills
-                            </Button>
-                            <Button 
-                              variant="outline"
-                              onClick={() => setIsEditingSkills(false)}
-                              data-testid="button-cancel-skills"
-                            >
-                              Cancel
-                            </Button>
+                      <div className="space-y-4">
+                        {/* Technical Skills */}
+                        {student?.hardSkills && student.hardSkills.length > 0 && (
+                          <div>
+                            <h4 className="text-sm font-medium text-muted-foreground mb-2">Technical Skills</h4>
+                            <div className="flex flex-wrap gap-2">
+                              {student.hardSkills.map((skill: any, index: number) => (
+                                <div key={index} className="flex items-center gap-1">
+                                  <Badge variant="secondary">{skill.skillName}</Badge>
+                                  <Badge variant="outline" className="text-xs">
+                                    {skill.proficiency === 'know_about' ? 'Beginner' : 
+                                     skill.proficiency === 'can_use' ? 'Intermediate' : 'Advanced'}
+                                  </Badge>
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                        </div>
-                      ) : (
-                        <div className="space-y-4">
-                          {/* Technical Skills */}
-                          {student?.hardSkills && student.hardSkills.length > 0 && (
-                            <div>
-                              <h4 className="text-sm font-medium text-muted-foreground mb-2">Technical Skills</h4>
-                              <div className="flex flex-wrap gap-2">
-                                {student.hardSkills.map((skill: any, index: number) => (
-                                  <div key={index} className="flex items-center gap-1">
-                                    <Badge variant="secondary">{skill.skillName}</Badge>
-                                    <Badge variant="outline" className="text-xs">
-                                      {skill.proficiency === 'know_about' ? 'Beginner' : 
-                                       skill.proficiency === 'can_use' ? 'Intermediate' : 'Advanced'}
-                                    </Badge>
-                                  </div>
-                                ))}
-                              </div>
+                        )}
+                        
+                        {/* Soft Skills */}
+                        {student?.softSkills && student.softSkills.length > 0 && (
+                          <div>
+                            <h4 className="text-sm font-medium text-muted-foreground mb-2">Soft Skills</h4>
+                            <div className="flex flex-wrap gap-2">
+                              {student.softSkills.map((skill: any, index: number) => (
+                                <div key={index} className="flex items-center gap-1">
+                                  <Badge variant="secondary" className="bg-purple-50 text-purple-700">{skill.skillName}</Badge>
+                                  <Badge variant="outline" className="text-xs">
+                                    {skill.proficiency === 'know_about' ? 'Beginner' : 
+                                     skill.proficiency === 'can_use' ? 'Intermediate' : 'Advanced'}
+                                  </Badge>
+                                </div>
+                              ))}
                             </div>
-                          )}
-                          
-                          {/* Soft Skills */}
-                          {student?.softSkills && student.softSkills.length > 0 && (
-                            <div>
-                              <h4 className="text-sm font-medium text-muted-foreground mb-2">Soft Skills</h4>
-                              <div className="flex flex-wrap gap-2">
-                                {student.softSkills.map((skill: any, index: number) => (
-                                  <div key={index} className="flex items-center gap-1">
-                                    <Badge variant="secondary" className="bg-purple-50 text-purple-700">{skill.skillName}</Badge>
-                                    <Badge variant="outline" className="text-xs">
-                                      {skill.proficiency === 'know_about' ? 'Beginner' : 
-                                       skill.proficiency === 'can_use' ? 'Intermediate' : 'Advanced'}
-                                    </Badge>
-                                  </div>
-                                ))}
-                              </div>
+                          </div>
+                        )}
+                        
+                        {/* No skills message */}
+                        {(!student?.hardSkills?.length && !student?.softSkills?.length) && (
+                          <div className="text-center py-6 text-muted-foreground">
+                            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-3">
+                              <span className="text-2xl">🎯</span>
                             </div>
-                          )}
-                          
-                          {/* No skills message */}
-                          {(!student?.hardSkills?.length && !student?.softSkills?.length) && (
-                            <div className="text-center py-6 text-muted-foreground">
-                              <Target className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                              <p>Showcase your technical and soft skills</p>
-                              <Button 
-                                size="sm" 
-                                variant="outline" 
-                                className="mt-2"
-                                onClick={() => setIsEditingSkills(true)}
-                              >
-                                Add Skills
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      )}
+                            <p className="text-lg font-medium mb-2">No skills listed yet</p>
+                            <p className="text-sm">Skills can be added during the application process</p>
+                          </div>
+                        )}
+                      </div>
                     </CardContent>
                   </Card>
 

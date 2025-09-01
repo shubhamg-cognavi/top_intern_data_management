@@ -33,6 +33,8 @@ export default function AdminDashboard() {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [isModelPanelOpen, setIsModelPanelOpen] = useState(false);
   const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("activity-logs");
+  const [studentToScore, setStudentToScore] = useState<Student | null>(null);
   const { toast } = useToast();
 
   // Check authentication
@@ -50,6 +52,12 @@ export default function AdminDashboard() {
 
   // Get admin data
   const adminData = JSON.parse(localStorage.getItem('adminData') || '{}');
+
+  // Handle scoring a student
+  const handleScoreStudent = (student: Student) => {
+    setStudentToScore(student);
+    setActiveTab("rankings");
+  };
 
   // Fetch metrics
   const { data: metrics } = useQuery({
@@ -183,7 +191,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Dashboard Tabs */}
-          <Tabs defaultValue="activity-logs" className="space-y-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
             <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:grid-cols-4">
               <TabsTrigger value="activity-logs" className="flex items-center space-x-2" data-testid="tab-activity-logs">
                 <Activity className="h-4 w-4" />
@@ -210,11 +218,12 @@ export default function AdminDashboard() {
             <TabsContent value="table">
               <StudentTableView 
                 onViewStudent={setSelectedStudent}
+                onScoreStudent={handleScoreStudent}
               />
             </TabsContent>
 
             <TabsContent value="rankings">
-              <RankingManagement />
+              <RankingManagement selectedStudent={studentToScore} />
             </TabsContent>
 
             <TabsContent value="notifications">

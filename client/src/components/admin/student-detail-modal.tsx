@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { type Student } from "@shared/schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import SendNotificationModal from "@/components/admin/send-notification-modal";
+import AdminMessagingPanel from "@/components/admin/admin-messaging-panel";
 import AssessmentLinksModal from "@/components/admin/assessment-links-modal";
 import { 
   X, 
@@ -315,10 +315,10 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
                 )}
               </div>
 
-              {/* Send Notification */}
+              {/* Send Message */}
               <div>
                 <h3 className="font-semibold text-foreground mb-3">Communication</h3>
-                <SendNotificationModal student={student} />
+                <AdminMessagingPanel student={student} />
               </div>
 
               {/* Contact Info */}
