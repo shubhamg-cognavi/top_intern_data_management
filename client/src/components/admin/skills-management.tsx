@@ -12,26 +12,18 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { type SkillsMaster, type InsertSkillsMaster, type UpdateSkillsMaster } from "@shared/schema";
-import { Plus, Edit, Trash2, Search, Filter, Brain, Code, Users } from "lucide-react";
+import { Edit, Trash2, Search, Filter, Brain, Code, Users } from "lucide-react";
 
 export default function SkillsManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<SkillsMaster | null>(null);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Form state
-  const [formData, setFormData] = useState({
-    name: "",
-    category: "technical" as "technical" | "soft",
-    subcategory: "",
-    relevantCourses: [] as string[],
-    relevantRoles: [] as string[],
-  });
+  // No form state needed for view-only mode
 
   // Fetch skills
   const { data: skills = [], isLoading } = useQuery<SkillsMaster[]>({
@@ -123,55 +115,9 @@ export default function SkillsManagement() {
     },
   });
 
-  const resetForm = () => {
-    setFormData({
-      name: "",
-      category: "technical",
-      subcategory: "",
-      relevantCourses: [],
-      relevantRoles: [],
-    });
-    setSelectedSkill(null);
-  };
-
-  const handleEdit = (skill: SkillsMaster) => {
+  const handleViewSkill = (skill: SkillsMaster) => {
     setSelectedSkill(skill);
-    setFormData({
-      name: skill.name,
-      category: skill.category as "technical" | "soft",
-      subcategory: skill.subcategory || "",
-      relevantCourses: skill.relevantCourses || [],
-      relevantRoles: skill.relevantRoles || [],
-    });
     setIsEditModalOpen(true);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!formData.name.trim()) {
-      toast({
-        title: "Validation Error",
-        description: "Skill name is required",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const skillData = {
-      name: formData.name.trim(),
-      category: formData.category,
-      subcategory: formData.subcategory.trim() || null,
-      relevantCourses: formData.relevantCourses,
-      relevantRoles: formData.relevantRoles,
-      isActive: true,
-    };
-
-    if (selectedSkill) {
-      updateSkillMutation.mutate({ id: selectedSkill.id, data: skillData });
-    } else {
-      createSkillMutation.mutate(skillData);
-    }
   };
 
   // Filter skills
@@ -191,59 +137,164 @@ export default function SkillsManagement() {
     active: skills.filter(s => s.isActive).length,
   };
 
-  const SkillFormModal = ({ isOpen, onClose, title }: { isOpen: boolean; onClose: () => void; title: string }) => (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label htmlFor="skill-name">Skill Name *</Label>
-            <Input
-              id="skill-name"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="e.g., React, JavaScript, Communication"
-              required
-            />
-          </div>
+  const SkillViewModal = ({ isOpen, onClose, skill }: { isOpen: boolean; onClose: () => void; skill: SkillsMaster | null }) => {
+    if (!skill) return null;
+    
+    return (
+      <Dialog open={isOpen} onOpenChange={onClose}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <span>{skill.name}</span>
+              <Badge variant={skill.verified ? "default" : "outline"} className="text-xs">
+                {skill.verified ? "✓ Verified" : "Unverified"}
+              </Badge>
+              <Badge variant={skill.isActive ? "default" : "secondary"} className="text-xs">
+                {skill.isActive ? "Active" : "Inactive"}
+              </Badge>
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Basic Information */}
+            <div className="space-y-4">
+              <div>
+                <Label className="text-sm font-semibold text-muted-foreground">MASTER ID</Label>
+                <p className="text-sm font-mono bg-muted p-2 rounded">{skill.masterId || 'N/A'}</p>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-semibold text-muted-foreground">DESCRIPTION</Label>
+                <p className="text-sm leading-relaxed">{skill.description || 'No description available'}</p>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-sm font-semibold text-muted-foreground">CATEGORY</Label>
+                  <div className="mt-1">
+                    <Badge variant={skill.category === 'Technology' ? 'default' : skill.category === 'Soft Skill' ? 'secondary' : 'outline'} className="text-xs">
+                      {skill.category === 'Technology' && <Code className="mr-1 h-3 w-3" />}
+                      {skill.category === 'Soft Skill' && <Users className="mr-1 h-3 w-3" />}
+                      {skill.category === 'Hard Skill' && <Brain className="mr-1 h-3 w-3" />}
+                      {skill.category}
+                    </Badge>
+                  </div>
+                </div>
+                
+                <div>
+                  <Label className="text-sm font-semibold text-muted-foreground">SKILL TYPE</Label>
+                  <p className="text-sm">{skill.skillType || 'N/A'}</p>
+                </div>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-semibold text-muted-foreground">MARKET DEMAND</Label>
+                <div className="mt-1">
+                  <Badge 
+                    variant={skill.marketDemand === 'High' ? 'default' : skill.marketDemand === 'Medium' ? 'secondary' : 'outline'} 
+                    className="text-xs"
+                  >
+                    {skill.marketDemand || 'N/A'}
+                  </Badge>
+                </div>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-semibold text-muted-foreground">ALIASES</Label>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {skill.aliases && skill.aliases.length > 0 ? (
+                    skill.aliases.map((alias, index) => (
+                      <Badge key={index} variant="outline" className="text-xs">
+                        {alias}
+                      </Badge>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No aliases</p>
+                  )}
+                </div>
+              </div>
+            </div>
 
-          <div>
-            <Label htmlFor="skill-category">Category *</Label>
-            <Select value={formData.category} onValueChange={(value: "technical" | "soft") => setFormData({ ...formData, category: value })}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="technical">Technical</SelectItem>
-                <SelectItem value="soft">Soft Skills</SelectItem>
-              </SelectContent>
-            </Select>
+            {/* Relationships & Ecosystem */}
+            <div className="space-y-4">
+              <div>
+                <Label className="text-sm font-semibold text-muted-foreground">PARENT SKILL</Label>
+                <p className="text-sm">{skill.parentSkill || 'None'}</p>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-semibold text-muted-foreground">CHILD SKILLS</Label>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {skill.childSkills && skill.childSkills.length > 0 ? (
+                    skill.childSkills.map((childSkill, index) => (
+                      <Badge key={index} variant="outline" className="text-xs">
+                        {childSkill}
+                      </Badge>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No child skills</p>
+                  )}
+                </div>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-semibold text-muted-foreground">ECOSYSTEM</Label>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {skill.ecosystem && skill.ecosystem.length > 0 ? (
+                    skill.ecosystem.map((tech, index) => (
+                      <Badge key={index} variant="secondary" className="text-xs">
+                        {tech}
+                      </Badge>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No ecosystem data</p>
+                  )}
+                </div>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-semibold text-muted-foreground">CAREER PATHS</Label>
+                <div className="space-y-1 mt-1">
+                  {skill.careerPaths && skill.careerPaths.length > 0 ? (
+                    skill.careerPaths.map((path, index) => (
+                      <div key={index} className="text-sm bg-muted/50 p-2 rounded">
+                        {path}
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No career paths</p>
+                  )}
+                </div>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-semibold text-muted-foreground">RELEVANT COURSES</Label>
+                <p className="text-sm">{skill.relevantCourses?.length || 0} courses</p>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-semibold text-muted-foreground">RELEVANT ROLES</Label>
+                <p className="text-sm">{skill.relevantRoles?.length || 0} roles</p>
+              </div>
+              
+              {skill.createdAt && (
+                <div>
+                  <Label className="text-sm font-semibold text-muted-foreground">CREATED</Label>
+                  <p className="text-sm">{new Date(skill.createdAt).toLocaleDateString()}</p>
+                </div>
+              )}
+            </div>
           </div>
-
-          <div>
-            <Label htmlFor="skill-subcategory">Subcategory</Label>
-            <Input
-              id="skill-subcategory"
-              value={formData.subcategory}
-              onChange={(e) => setFormData({ ...formData, subcategory: e.target.value })}
-              placeholder="e.g., Frontend, Programming, Leadership"
-            />
-          </div>
-
-          <div className="flex justify-end space-x-2 pt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+          
+          <div className="flex justify-end pt-4">
+            <Button onClick={onClose}>
+              Close
             </Button>
-            <Button type="submit" disabled={createSkillMutation.isPending || updateSkillMutation.isPending}>
-              {selectedSkill ? "Update" : "Create"} Skill
-            </Button>
           </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
+        </DialogContent>
+      </Dialog>
+    );
+  };
 
   if (isLoading) {
     return (
@@ -259,12 +310,8 @@ export default function SkillsManagement() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-foreground">Skills Master</h2>
-          <p className="text-muted-foreground">Manage technical and soft skills database with course mapping</p>
+          <p className="text-muted-foreground">Comprehensive skills database from external taxonomy with detailed metadata</p>
         </div>
-        <Button onClick={() => setIsAddModalOpen(true)} data-testid="button-add-skill">
-          <Plus className="mr-2 h-4 w-4" />
-          Add Skill
-        </Button>
       </div>
 
       {/* Stats Cards */}
@@ -438,7 +485,7 @@ export default function SkillsManagement() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => handleEdit(skill)}
+                          onClick={() => handleViewSkill(skill)}
                           data-testid={`button-edit-${skill.name.toLowerCase().replace(/\s+/g, '-')}`}
                           className="h-8 w-8 p-0"
                         >
@@ -465,15 +512,10 @@ export default function SkillsManagement() {
       </Card>
 
       {/* Modals */}
-      <SkillFormModal
-        isOpen={isAddModalOpen}
-        onClose={() => { setIsAddModalOpen(false); resetForm(); }}
-        title="Add New Skill"
-      />
-      <SkillFormModal
+      <SkillViewModal
         isOpen={isEditModalOpen}
-        onClose={() => { setIsEditModalOpen(false); resetForm(); }}
-        title="Edit Skill"
+        onClose={() => { setIsEditModalOpen(false); setSelectedSkill(null); }}
+        skill={selectedSkill}
       />
     </div>
   );
