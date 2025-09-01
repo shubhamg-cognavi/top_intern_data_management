@@ -98,22 +98,22 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
               </div>
             </div>
             <div className="text-right">
-              <Badge className={`${currentStatus?.color} text-white mb-2`}>
+              <Badge className={`${currentStatus?.color} text-white mb-2 rounded-none`}>
                 {currentStatus?.label || student.status}
               </Badge>
               <p className="text-xs text-muted-foreground">
-                Applied {formatDate(student.appliedAt)}
+                Applied {student.appliedAt ? formatDate(student.appliedAt.toString()) : 'Not specified'}
               </p>
             </div>
           </div>
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
-            className="absolute top-4 right-4"
+            className="absolute top-4 right-4 bg-white hover:bg-gray-100 border-gray-300 shadow-sm"
             onClick={onClose}
             data-testid="button-close-student-detail"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4 text-gray-600" />
           </Button>
         </CardHeader>
         
@@ -123,27 +123,27 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
             <div className="lg:col-span-2 space-y-6">
               {/* Skills */}
               <div>
-                <h3 className="font-semibold text-foreground mb-3">Technical Skills ({student.technicalSkills.length})</h3>
+                <h3 className="font-semibold text-foreground mb-3">Technical Skills ({student.technicalSkills?.length || 0})</h3>
                 <div className="flex flex-wrap gap-2 mb-4">
-                  {student.technicalSkills.map(skill => (
-                    <Badge key={skill} variant="secondary">
-                      {skill}
+                  {student.technicalSkills?.map((skillObj, index) => (
+                    <Badge key={index} variant="secondary" className="rounded-none">
+                      {typeof skillObj === 'string' ? skillObj : skillObj.skill}
                     </Badge>
                   ))}
                 </div>
                 
-                <h3 className="font-semibold text-foreground mb-3">Soft Skills ({student.softSkills.length})</h3>
+                <h3 className="font-semibold text-foreground mb-3">Soft Skills ({student.softSkills?.length || 0})</h3>
                 <div className="flex flex-wrap gap-2">
-                  {student.softSkills.map(skill => (
-                    <Badge key={skill} variant="outline">
-                      {skill}
+                  {student.softSkills?.map((skillObj, index) => (
+                    <Badge key={index} variant="outline" className="rounded-none">
+                      {typeof skillObj === 'string' ? skillObj : skillObj.skill}
                     </Badge>
                   ))}
                 </div>
               </div>
 
               {/* Projects */}
-              {student.projects.length > 0 && (
+              {student.projects && student.projects.length > 0 && (
                 <div>
                   <h3 className="font-semibold text-foreground mb-3">Key Projects ({student.projects.length})</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -190,12 +190,12 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
                     </span>
                   </div>
                 </div>
-                {student.preferredRoles.length > 0 && (
+                {student.preferredRoles && student.preferredRoles.length > 0 && (
                   <div className="mt-3">
                     <span className="text-muted-foreground text-sm">Preferred Roles:</span>
                     <div className="flex flex-wrap gap-1 mt-1">
                       {student.preferredRoles.map(role => (
-                        <Badge key={role} variant="outline" className="text-xs">
+                        <Badge key={role} variant="outline" className="text-xs rounded-none">
                           {role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
                         </Badge>
                       ))}
