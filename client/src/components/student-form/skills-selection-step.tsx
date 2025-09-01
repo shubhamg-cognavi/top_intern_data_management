@@ -9,7 +9,8 @@ import { StudentFormData, SkillWithProficiency } from "@/pages/student-form";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useState, useEffect, useMemo } from "react";
-import { Plus, X, Filter, Lightbulb, Star, Target, Brain } from "lucide-react";
+import { Plus, X, Filter, Lightbulb, Star, Target, Brain, Search } from "lucide-react";
+import Fuse from 'fuse.js';
 
 interface SkillsSelectionStepProps {
   formData: StudentFormData;
@@ -43,9 +44,11 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
   const [selectedSoftSkill, setSelectedSoftSkill] = useState<string>("");
   const [selectedSoftProficiency, setSelectedSoftProficiency] = useState<'know_about' | 'can_use' | 'can_teach'>('know_about');
   
-  // Free text skill inputs
-  const [customHardSkill, setCustomHardSkill] = useState<string>("");
-  const [customSoftSkill, setCustomSoftSkill] = useState<string>("");
+  // Fuzzy search states
+  const [hardSkillSearchTerm, setHardSkillSearchTerm] = useState<string>("");
+  const [softSkillSearchTerm, setSoftSkillSearchTerm] = useState<string>("");
+  const [showHardSkillSuggestions, setShowHardSkillSuggestions] = useState<boolean>(false);
+  const [showSoftSkillSuggestions, setShowSoftSkillSuggestions] = useState<boolean>(false);
 
   // Fetch hard skills with enhanced stream mapping
   const { data: hardSkillsData } = useQuery<SkillsWithPriority>({
@@ -94,8 +97,76 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
     };
   }, [softSkillsData, allSoftSkills]);
 
+  // Set up fuzzy search for technical skills
+  const hardSkillsFuse = useMemo(() => {
+    const allTechSkills = [
+      ...organizedHardSkills.highlyRelevant,
+      ...organizedHardSkills.relevant,
+      ...organizedHardSkills.other
+    ];
+    return new Fuse(allTechSkills, {
+      keys: ['name', 'subcategory'],
+      threshold: 0.3,
+      minMatchCharLength: 1,
+    });
+  }, [organizedHardSkills]);
+
+  // Set up fuzzy search for soft skills
+  const softSkillsFuse = useMemo(() => {
+    const allSoftSkillsList = [
+      ...organizedSoftSkills.highlyRelevant,
+      ...organizedSoftSkills.relevant,
+      ...organizedSoftSkills.other
+    ];
+    return new Fuse(allSoftSkillsList, {
+      keys: ['name', 'subcategory'],
+      threshold: 0.3,
+      minMatchCharLength: 1,
+    });
+  }, [organizedSoftSkills]);
+
+  // Get filtered hard skills based on search
+  const filteredHardSkills = useMemo(() => {
+    if (!hardSkillSearchTerm.trim()) {
+      return organizedHardSkills;
+    }
+    
+    const searchResults = hardSkillsFuse.search(hardSkillSearchTerm).map(result => result.item);
+    return {
+      highlyRelevant: searchResults.filter(skill => 
+        organizedHardSkills.highlyRelevant.some(s => s.id === skill.id)
+      ),
+      relevant: searchResults.filter(skill => 
+        organizedHardSkills.relevant.some(s => s.id === skill.id)
+      ),
+      other: searchResults.filter(skill => 
+        organizedHardSkills.other.some(s => s.id === skill.id)
+      )
+    };
+  }, [hardSkillSearchTerm, organizedHardSkills, hardSkillsFuse]);
+
+  // Get filtered soft skills based on search
+  const filteredSoftSkills = useMemo(() => {
+    if (!softSkillSearchTerm.trim()) {
+      return organizedSoftSkills;
+    }
+    
+    const searchResults = softSkillsFuse.search(softSkillSearchTerm).map(result => result.item);
+    return {
+      highlyRelevant: searchResults.filter(skill => 
+        organizedSoftSkills.highlyRelevant.some(s => s.id === skill.id)
+      ),
+      relevant: searchResults.filter(skill => 
+        organizedSoftSkills.relevant.some(s => s.id === skill.id)
+      ),
+      other: searchResults.filter(skill => 
+        organizedSoftSkills.other.some(s => s.id === skill.id)
+      )
+    };
+  }, [softSkillSearchTerm, organizedSoftSkills, softSkillsFuse]);
+
   const addHardSkill = (skillName?: string, isCustom?: boolean) => {
-    const skill = skillName || selectedHardSkill;
+    const skill = skillName || hardSkillSearchTerm || selectedHardSkill;
     if (!skill || formData.technicalSkills.length >= 5) return;
     
     // Check if skill already exists
@@ -118,19 +189,20 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
       technicalSkills: [...formData.technicalSkills, newSkill]
     });
 
-    // Reset selection
+    // Reset selection and search
     setSelectedHardSkill("");
-    setCustomHardSkill("");
+    setHardSkillSearchTerm("");
+    setShowHardSkillSuggestions(false);
     setSelectedHardProficiency('know_about');
   };
 
   const addCustomHardSkill = () => {
-    if (!customHardSkill.trim()) return;
-    addHardSkill(customHardSkill.trim(), true);
+    if (!hardSkillSearchTerm.trim()) return;
+    addHardSkill(hardSkillSearchTerm.trim(), true);
   };
 
   const addSoftSkill = (skillName?: string, isCustom?: boolean) => {
-    const skill = skillName || selectedSoftSkill;
+    const skill = skillName || softSkillSearchTerm || selectedSoftSkill;
     if (!skill || formData.softSkills.length >= 3) return;
     
     // Check if skill already exists
@@ -153,15 +225,16 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
       softSkills: [...formData.softSkills, newSkill]
     });
 
-    // Reset selection
+    // Reset selection and search
     setSelectedSoftSkill("");
-    setCustomSoftSkill("");
+    setSoftSkillSearchTerm("");
+    setShowSoftSkillSuggestions(false);
     setSelectedSoftProficiency('know_about');
   };
 
   const addCustomSoftSkill = () => {
-    if (!customSoftSkill.trim()) return;
-    addSoftSkill(customSoftSkill.trim(), true);
+    if (!softSkillSearchTerm.trim()) return;
+    addSoftSkill(softSkillSearchTerm.trim(), true);
   };
 
   const removeHardSkill = (skillName: string) => {
@@ -177,20 +250,34 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
   };
 
   const updateHardSkillProficiency = (skillName: string, proficiency: 'know_about' | 'can_use' | 'can_teach') => {
+    // Convert proficiency levels
+    const proficiencyMap = {
+      'know_about': 'beginner' as const,
+      'can_use': 'intermediate' as const,
+      'can_teach': 'advanced' as const
+    };
+    
     updateFormData({
       technicalSkills: formData.technicalSkills.map((skill: any) => 
         skill.skillName === skillName 
-          ? { ...skill, proficiencyLevel: proficiency }
+          ? { ...skill, proficiencyLevel: proficiencyMap[proficiency] }
           : skill
       )
     });
   };
 
   const updateSoftSkillProficiency = (skillName: string, proficiency: 'know_about' | 'can_use' | 'can_teach') => {
+    // Convert proficiency levels
+    const proficiencyMap = {
+      'know_about': 'beginner' as const,
+      'can_use': 'intermediate' as const,
+      'can_teach': 'advanced' as const
+    };
+    
     updateFormData({
-      softSkills: formData.softSkills.map(skill => 
+      softSkills: formData.softSkills.map((skill: any) => 
         skill.skillName === skillName 
-          ? { ...skill, proficiencyLevel: proficiency }
+          ? { ...skill, proficiencyLevel: proficiencyMap[proficiency] }
           : skill
       )
     });
@@ -199,6 +286,16 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
   const getProficiencyColor = (level: 'know_about' | 'can_use' | 'can_teach') => {
     const proficiency = proficiencyLevels.find(p => p.value === level);
     return proficiency?.color || 'bg-gray-100 text-gray-800';
+  };
+
+  // Helper function to convert stored proficiency to display proficiency
+  const getDisplayProficiency = (proficiency: string): 'know_about' | 'can_use' | 'can_teach' => {
+    const reverseMap: Record<string, 'know_about' | 'can_use' | 'can_teach'> = {
+      'beginner': 'know_about',
+      'intermediate': 'can_use', 
+      'advanced': 'can_teach'
+    };
+    return reverseMap[proficiency] || 'know_about';
   };
 
   const SkillSelect = ({ 
@@ -349,13 +446,94 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           </CardHeader>
           <CardContent className="pt-0">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <SkillSelect
-                skills={organizedHardSkills}
-                value={selectedHardSkill}
-                onValueChange={setSelectedHardSkill}
-                placeholder="Select a hard skill"
-                testId="select-hard-skill"
-              />
+              <div className="relative">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Type to search skills..."
+                  value={hardSkillSearchTerm}
+                  onChange={(e) => {
+                    setHardSkillSearchTerm(e.target.value);
+                    setShowHardSkillSuggestions(true);
+                  }}
+                  onFocus={() => setShowHardSkillSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowHardSkillSuggestions(false), 200)}
+                  className="pl-10"
+                  data-testid="input-hard-skill-search"
+                />
+                {showHardSkillSuggestions && hardSkillSearchTerm && (
+                  <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                    {filteredHardSkills.highlyRelevant.length > 0 && (
+                      <>
+                        <div className="px-3 py-2 text-xs font-semibold text-green-600 bg-green-50">
+                          🎯 Highly Recommended
+                        </div>
+                        {filteredHardSkills.highlyRelevant.slice(0, 3).map((skill) => (
+                          <button
+                            key={skill.id}
+                            type="button"
+                            className="w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
+                            onClick={() => {
+                              setHardSkillSearchTerm(skill.name);
+                              setShowHardSkillSuggestions(false);
+                            }}
+                          >
+                            <div className="font-medium">{skill.name}</div>
+                            {skill.subcategory && (
+                              <div className="text-xs text-gray-500">{skill.subcategory}</div>
+                            )}
+                          </button>
+                        ))}
+                      </>
+                    )}
+                    {filteredHardSkills.relevant.length > 0 && (
+                      <>
+                        <div className="px-3 py-2 text-xs font-semibold text-blue-600 bg-blue-50">
+                          💡 Relevant Skills
+                        </div>
+                        {filteredHardSkills.relevant.slice(0, 4).map((skill) => (
+                          <button
+                            key={skill.id}
+                            type="button"
+                            className="w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
+                            onClick={() => {
+                              setHardSkillSearchTerm(skill.name);
+                              setShowHardSkillSuggestions(false);
+                            }}
+                          >
+                            <div className="font-medium">{skill.name}</div>
+                            {skill.subcategory && (
+                              <div className="text-xs text-gray-500">{skill.subcategory}</div>
+                            )}
+                          </button>
+                        ))}
+                      </>
+                    )}
+                    {filteredHardSkills.other.length > 0 && (
+                      <>
+                        <div className="px-3 py-2 text-xs font-semibold text-gray-600 bg-gray-50">
+                          📚 Other Skills
+                        </div>
+                        {filteredHardSkills.other.slice(0, 3).map((skill) => (
+                          <button
+                            key={skill.id}
+                            type="button"
+                            className="w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
+                            onClick={() => {
+                              setHardSkillSearchTerm(skill.name);
+                              setShowHardSkillSuggestions(false);
+                            }}
+                          >
+                            <div className="font-medium">{skill.name}</div>
+                            {skill.subcategory && (
+                              <div className="text-xs text-gray-500">{skill.subcategory}</div>
+                            )}
+                          </button>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
 
               <Select value={selectedHardProficiency} onValueChange={(value: 'know_about' | 'can_use' | 'can_teach') => setSelectedHardProficiency(value)}>
                 <SelectTrigger data-testid="select-hard-proficiency">
@@ -375,7 +553,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
               <Button 
                 onClick={() => addHardSkill()}
-                disabled={!selectedHardSkill || formData.technicalSkills.length >= 5}
+                disabled={!hardSkillSearchTerm.trim() || formData.technicalSkills.length >= 5}
                 data-testid="button-add-hard-skill"
               >
                 <Plus className="h-4 w-4 mr-2" />
@@ -397,8 +575,8 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <Input
                 placeholder="Enter custom hard skill"
-                value={customHardSkill}
-                onChange={(e) => setCustomHardSkill(e.target.value)}
+                value={hardSkillSearchTerm}
+                onChange={(e) => setHardSkillSearchTerm(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addCustomHardSkill()}
                 data-testid="input-custom-hard-skill"
               />
@@ -421,7 +599,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
               <Button 
                 onClick={addCustomHardSkill}
-                disabled={!customHardSkill.trim() || formData.technicalSkills.length >= 5}
+                disabled={!hardSkillSearchTerm.trim() || formData.technicalSkills.length >= 5}
                 variant="outline"
                 data-testid="button-add-custom-hard-skill"
               >
@@ -447,14 +625,14 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                   {isHighlyRecommended && <Star className="h-4 w-4 text-green-600" />}
                   {isRelevant && !isHighlyRecommended && <Target className="h-4 w-4 text-blue-600" />}
                   <span className="font-medium">{skill.skillName}</span>
-                  <Badge className={cn("text-xs", getProficiencyColor(skill.proficiencyLevel))}>
-                    {skill.proficiencyLevel}
+                  <Badge className={cn("text-xs", getProficiencyColor(getDisplayProficiency(skill.proficiencyLevel)))}>
+                    {getDisplayProficiency(skill.proficiencyLevel)}
                   </Badge>
                   {isCustom && <Badge variant="outline" className="text-xs">Custom</Badge>}
                 </div>
                 <div className="flex items-center space-x-2">
                   <Select 
-                    value={skill.proficiencyLevel} 
+                    value={getDisplayProficiency(skill.proficiencyLevel)} 
                     onValueChange={(value: 'know_about' | 'can_use' | 'can_teach') => updateHardSkillProficiency(skill.skillName, value)}
                   >
                     <SelectTrigger className="w-32">
@@ -506,13 +684,94 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           </CardHeader>
           <CardContent className="pt-0">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <SkillSelect
-                skills={organizedSoftSkills}
-                value={selectedSoftSkill}
-                onValueChange={setSelectedSoftSkill}
-                placeholder="Select a soft skill"
-                testId="select-soft-skill"
-              />
+              <div className="relative">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Type to search soft skills..."
+                  value={softSkillSearchTerm}
+                  onChange={(e) => {
+                    setSoftSkillSearchTerm(e.target.value);
+                    setShowSoftSkillSuggestions(true);
+                  }}
+                  onFocus={() => setShowSoftSkillSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowSoftSkillSuggestions(false), 200)}
+                  className="pl-10"
+                  data-testid="input-soft-skill-search"
+                />
+                {showSoftSkillSuggestions && softSkillSearchTerm && (
+                  <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                    {filteredSoftSkills.highlyRelevant.length > 0 && (
+                      <>
+                        <div className="px-3 py-2 text-xs font-semibold text-green-600 bg-green-50">
+                          🎯 Highly Recommended
+                        </div>
+                        {filteredSoftSkills.highlyRelevant.slice(0, 3).map((skill) => (
+                          <button
+                            key={skill.id}
+                            type="button"
+                            className="w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
+                            onClick={() => {
+                              setSoftSkillSearchTerm(skill.name);
+                              setShowSoftSkillSuggestions(false);
+                            }}
+                          >
+                            <div className="font-medium">{skill.name}</div>
+                            {skill.subcategory && (
+                              <div className="text-xs text-gray-500">{skill.subcategory}</div>
+                            )}
+                          </button>
+                        ))}
+                      </>
+                    )}
+                    {filteredSoftSkills.relevant.length > 0 && (
+                      <>
+                        <div className="px-3 py-2 text-xs font-semibold text-blue-600 bg-blue-50">
+                          💡 Relevant Skills
+                        </div>
+                        {filteredSoftSkills.relevant.slice(0, 4).map((skill) => (
+                          <button
+                            key={skill.id}
+                            type="button"
+                            className="w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
+                            onClick={() => {
+                              setSoftSkillSearchTerm(skill.name);
+                              setShowSoftSkillSuggestions(false);
+                            }}
+                          >
+                            <div className="font-medium">{skill.name}</div>
+                            {skill.subcategory && (
+                              <div className="text-xs text-gray-500">{skill.subcategory}</div>
+                            )}
+                          </button>
+                        ))}
+                      </>
+                    )}
+                    {filteredSoftSkills.other.length > 0 && (
+                      <>
+                        <div className="px-3 py-2 text-xs font-semibold text-gray-600 bg-gray-50">
+                          📚 Other Skills
+                        </div>
+                        {filteredSoftSkills.other.slice(0, 3).map((skill) => (
+                          <button
+                            key={skill.id}
+                            type="button"
+                            className="w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
+                            onClick={() => {
+                              setSoftSkillSearchTerm(skill.name);
+                              setShowSoftSkillSuggestions(false);
+                            }}
+                          >
+                            <div className="font-medium">{skill.name}</div>
+                            {skill.subcategory && (
+                              <div className="text-xs text-gray-500">{skill.subcategory}</div>
+                            )}
+                          </button>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
 
               <Select value={selectedSoftProficiency} onValueChange={(value: 'know_about' | 'can_use' | 'can_teach') => setSelectedSoftProficiency(value)}>
                 <SelectTrigger data-testid="select-soft-proficiency">
@@ -532,7 +791,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
               <Button 
                 onClick={() => addSoftSkill()}
-                disabled={!selectedSoftSkill || formData.softSkills.length >= 3}
+                disabled={!softSkillSearchTerm.trim() || formData.softSkills.length >= 3}
                 data-testid="button-add-soft-skill"
               >
                 <Plus className="h-4 w-4 mr-2" />
@@ -554,8 +813,8 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <Input
                 placeholder="Enter custom soft skill"
-                value={customSoftSkill}
-                onChange={(e) => setCustomSoftSkill(e.target.value)}
+                value={softSkillSearchTerm}
+                onChange={(e) => setSoftSkillSearchTerm(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addCustomSoftSkill()}
                 data-testid="input-custom-soft-skill"
               />
@@ -578,7 +837,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
               <Button 
                 onClick={addCustomSoftSkill}
-                disabled={!customSoftSkill.trim() || formData.softSkills.length >= 3}
+                disabled={!softSkillSearchTerm.trim() || formData.softSkills.length >= 3}
                 variant="outline"
                 data-testid="button-add-custom-soft-skill"
               >
@@ -603,14 +862,14 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                   {isHighlyRecommended && <Star className="h-4 w-4 text-green-600" />}
                   {isRelevant && !isHighlyRecommended && <Target className="h-4 w-4 text-blue-600" />}
                   <span className="font-medium">{skill.skillName}</span>
-                  <Badge className={cn("text-xs", getProficiencyColor(skill.proficiencyLevel))}>
-                    {skill.proficiencyLevel}
+                  <Badge className={cn("text-xs", getProficiencyColor(getDisplayProficiency(skill.proficiencyLevel)))}>
+                    {getDisplayProficiency(skill.proficiencyLevel)}
                   </Badge>
                   {isCustom && <Badge variant="outline" className="text-xs">Custom</Badge>}
                 </div>
                 <div className="flex items-center space-x-2">
                   <Select 
-                    value={skill.proficiencyLevel} 
+                    value={getDisplayProficiency(skill.proficiencyLevel)} 
                     onValueChange={(value: 'know_about' | 'can_use' | 'can_teach') => updateSoftSkillProficiency(skill.skillName, value)}
                   >
                     <SelectTrigger className="w-32">
