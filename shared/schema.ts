@@ -275,7 +275,13 @@ export const insertStudentSchema = createInsertSchema(students).omit({
     fileName: z.string().optional(),
   })).optional().default([]),
   // Make other fields optional for flexible application
-  stipendExpectation: z.number().optional().nullable(),
+  stipendExpectation: z.union([z.string(), z.number()]).optional().nullable().transform((val) => {
+    if (typeof val === 'string') {
+      const num = parseInt(val);
+      return isNaN(num) ? null : num;
+    }
+    return val;
+  }),
 });
 
 export const insertAdminSchema = createInsertSchema(admins).omit({

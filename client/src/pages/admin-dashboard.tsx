@@ -6,8 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import StudentList from "@/components/admin/student-list";
-import KanbanBoard from "@/components/admin/kanban-board";
 import StudentDetailModal from "@/components/admin/student-detail-modal";
 import StudentTableView from "@/components/admin/student-table-view";
 import ModelManagementPanel from "@/components/admin/model-management-panel";
@@ -21,8 +19,6 @@ import {
   Clock, 
   CheckCircle, 
   Briefcase,
-  BarChart3,
-  Columns,
   Table,
   Settings,
   Bell,
@@ -185,23 +181,15 @@ export default function AdminDashboard() {
           </div>
 
           {/* Dashboard Tabs */}
-          <Tabs defaultValue="list" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:grid-cols-5">
-              <TabsTrigger value="list" className="flex items-center space-x-2" data-testid="tab-list">
-                <BarChart3 className="h-4 w-4" />
-                <span>Student List</span>
-              </TabsTrigger>
-              <TabsTrigger value="kanban" className="flex items-center space-x-2" data-testid="tab-kanban">
-                <Columns className="h-4 w-4" />
-                <span>Kanban Board</span>
+          <Tabs defaultValue="activity-logs" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:grid-cols-3">
+              <TabsTrigger value="activity-logs" className="flex items-center space-x-2" data-testid="tab-activity-logs">
+                <Activity className="h-4 w-4" />
+                <span>Activity Logs</span>
               </TabsTrigger>
               <TabsTrigger value="table" className="flex items-center space-x-2" data-testid="tab-table">
                 <Table className="h-4 w-4" />
                 <span>Table View</span>
-              </TabsTrigger>
-              <TabsTrigger value="activity-logs" className="flex items-center space-x-2" data-testid="tab-activity-logs">
-                <Activity className="h-4 w-4" />
-                <span>Activity Logs</span>
               </TabsTrigger>
               <TabsTrigger value="notifications" className="flex items-center space-x-2" data-testid="tab-notifications">
                 <Bell className="h-4 w-4" />
@@ -211,20 +199,6 @@ export default function AdminDashboard() {
 
             <TabsContent value="activity-logs">
               <ActivityLogs />
-            </TabsContent>
-
-            <TabsContent value="list">
-              <StudentList 
-                students={students}
-                onSelectStudent={setSelectedStudent}
-              />
-            </TabsContent>
-
-            <TabsContent value="kanban">
-              <KanbanBoard 
-                students={students}
-                onUpdateStudent={refetchStudents}
-              />
             </TabsContent>
 
             <TabsContent value="table">
