@@ -532,6 +532,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Approve video resume (admin only)
+  app.patch("/api/students/:id/approve-video", verifyToken, async (req, res) => {
+    try {
+      const student = await storage.updateStudent(req.params.id, {
+        videoResumeApproved: true
+      });
+      
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Log activity
+      await storage.createActivityLog({
+        adminId: req.admin.id,
+        action: 'approve_video_resume',
+        targetType: 'student',
+        targetId: student.id,
+        description: `Approved video resume for ${student.name}`,
+        userAgent: req.get('User-Agent')
+      });
+      
+      res.json(student);
+    } catch (error) {
+      console.error('Error approving video resume:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // University routes
   
   // Get all universities

@@ -690,32 +690,32 @@ export default function StudentDashboard() {
                             <Badge variant="secondary" className="text-xs">Completed</Badge>
                           )}
                         </div>
-                        <p className="text-xs text-muted-foreground mb-3">Record a 2-3 minute video introducing yourself</p>
+                        <p className="text-xs text-muted-foreground mb-3">
+                          Record a 2-3 minute video introducing yourself. After submission, our team will review and approve it.
+                        </p>
                         <div className="flex flex-wrap gap-2">
-                          {assessmentLinks?.videoResumeUrl ? (
-                            <Button 
-                              size="sm" 
-                              onClick={() => window.open(assessmentLinks.videoResumeUrl, '_blank')}
-                              data-testid="button-video-resume"
-                              className="flex items-center space-x-2 text-xs lg:text-sm"
-                            >
-                              <Video className="h-4 w-4" />
-                              <span className="hidden sm:inline">{student?.videoIntro ? 'Retake Video' : 'Take Video'}</span>
-                              <span className="sm:hidden">{student?.videoIntro ? 'Retake' : 'Take'}</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </Button>
-                          ) : (
-                            <Button 
-                              size="sm" 
-                              onClick={() => setShowUploadModal({ type: 'video', show: true })}
-                              data-testid="button-upload-video-direct"
-                              className="flex items-center space-x-2 text-xs lg:text-sm"
-                            >
-                              <Upload className="h-4 w-4" />
-                              <span className="hidden sm:inline">Upload Video Resume</span>
-                              <span className="sm:hidden">Upload</span>
-                            </Button>
-                          )}
+                          <Button 
+                            size="sm" 
+                            onClick={() => window.open(`https://students.cognavi.com/top-intern-student/video-resume?email=${student?.email}`, '_blank')}
+                            data-testid="button-video-resume"
+                            className="flex items-center space-x-2 text-xs lg:text-sm"
+                          >
+                            <Video className="h-4 w-4" />
+                            <span className="hidden sm:inline">{student?.videoIntro ? 'Retake Video' : 'Take Video'}</span>
+                            <span className="sm:hidden">{student?.videoIntro ? 'Retake' : 'Take'}</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => setShowUploadModal({ type: 'video', show: true })}
+                            data-testid="button-upload-video-direct"
+                            className="flex items-center space-x-2 text-xs lg:text-sm"
+                          >
+                            <Upload className="h-4 w-4" />
+                            <span className="hidden sm:inline">Submit Completed</span>
+                            <span className="sm:hidden">Submit</span>
+                          </Button>
                           {student?.videoIntro && (
                             <Button 
                               size="sm" 
@@ -728,28 +728,17 @@ export default function StudentDashboard() {
                               <span>View</span>
                             </Button>
                           )}
-                          <Button 
-                            size="sm" 
-                            variant="outline"
-                            onClick={() => setShowUploadModal({ type: 'video', show: true })}
-                            data-testid="button-upload-video"
-                            className="flex items-center space-x-1 text-xs lg:text-sm"
-                          >
-                            <Upload className="h-3 w-3" />
-                            <span className="hidden sm:inline">{student?.videoIntro ? 'Update Video' : 'Upload Completed'}</span>
-                            <span className="sm:hidden">{student?.videoIntro ? 'Update' : 'Upload'}</span>
-                          </Button>
                         </div>
                       </div>
 
-                      {/* Psychometric Assessment */}
-                      <div className="p-3 border border-border bg-muted/20">
+                      {/* Psychometric Assessment - Only available after video resume approval */}
+                      <div className={`p-3 border border-border ${student?.videoResumeApproved ? 'bg-muted/20' : 'bg-muted/10 opacity-60'}`}>
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center space-x-3">
                             {student?.psychometricResults ? (
                               <CheckCircle className="h-4 w-4 text-green-500" />
                             ) : (
-                              <div className="w-4 h-4 border border-primary text-primary flex items-center justify-center text-xs font-bold">3</div>
+                              <div className="w-4 h-4 border border-muted-foreground text-muted-foreground flex items-center justify-center text-xs font-bold">3</div>
                             )}
                             <span className="text-sm font-medium flex items-center space-x-2">
                               <Brain className="h-4 w-4" />
@@ -760,57 +749,65 @@ export default function StudentDashboard() {
                             <Badge variant="secondary" className="text-xs">Completed</Badge>
                           )}
                         </div>
-                        <p className="text-xs text-muted-foreground mb-3">Complete skills and personality assessment</p>
-                        <div className="flex flex-wrap gap-2">
-                          {assessmentLinks?.psychometricUrl ? (
-                            <Button 
-                              size="sm" 
-                              onClick={() => window.open(assessmentLinks.psychometricUrl, '_blank')}
-                              data-testid="button-psychometric-test"
-                              className="flex items-center space-x-2 text-xs lg:text-sm"
-                            >
-                              <Brain className="h-4 w-4" />
-                              <span className="hidden sm:inline">Take Assessment</span>
-                              <span className="sm:hidden">Take</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </Button>
-                          ) : (
-                            <Button 
-                              size="sm" 
-                              onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
-                              data-testid="button-upload-psychometric-direct"
-                              className="flex items-center space-x-2 text-xs lg:text-sm"
-                            >
-                              <Upload className="h-4 w-4" />
-                              <span className="hidden sm:inline">Upload Assessment Results</span>
-                              <span className="sm:hidden">Upload</span>
-                            </Button>
-                          )}
-                          {student?.psychometricResults && (
-                            <Button 
-                              size="sm" 
-                              variant="outline"
-                              onClick={() => window.open(student.psychometricResults!, '_blank')}
-                              data-testid="button-view-psychometric"
-                              className="flex items-center space-x-1 text-xs lg:text-sm"
-                            >
-                              <Eye className="h-3 w-3" />
-                              <span className="hidden sm:inline">View Results</span>
-                              <span className="sm:hidden">View</span>
-                            </Button>
-                          )}
-                          <Button 
-                            size="sm" 
-                            variant="outline"
-                            onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
-                            data-testid="button-upload-psychometric"
-                            className="flex items-center space-x-1 text-xs lg:text-sm"
-                          >
-                            <Upload className="h-3 w-3" />
-                            <span className="hidden sm:inline">{student?.psychometricResults ? 'Update Results' : 'Upload Results'}</span>
-                            <span className="sm:hidden">{student?.psychometricResults ? 'Update' : 'Upload'}</span>
-                          </Button>
-                        </div>
+                        {!student?.videoResumeApproved ? (
+                          <p className="text-xs text-muted-foreground mb-3">
+                            🔒 Complete and get your video resume approved first to unlock this assessment
+                          </p>
+                        ) : (
+                          <>
+                            <p className="text-xs text-muted-foreground mb-3">Complete skills and personality assessment</p>
+                            <div className="flex flex-wrap gap-2">
+                              {assessmentLinks?.psychometricUrl ? (
+                                <Button 
+                                  size="sm" 
+                                  onClick={() => window.open(assessmentLinks.psychometricUrl, '_blank')}
+                                  data-testid="button-psychometric-test"
+                                  className="flex items-center space-x-2 text-xs lg:text-sm"
+                                >
+                                  <Brain className="h-4 w-4" />
+                                  <span className="hidden sm:inline">Take Assessment</span>
+                                  <span className="sm:hidden">Take</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </Button>
+                              ) : (
+                                <Button 
+                                  size="sm" 
+                                  onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
+                                  data-testid="button-upload-psychometric-direct"
+                                  className="flex items-center space-x-2 text-xs lg:text-sm"
+                                >
+                                  <Upload className="h-4 w-4" />
+                                  <span className="hidden sm:inline">Upload Assessment Results</span>
+                                  <span className="sm:hidden">Upload</span>
+                                </Button>
+                              )}
+                              {student?.psychometricResults && (
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  onClick={() => window.open(student.psychometricResults!, '_blank')}
+                                  data-testid="button-view-psychometric"
+                                  className="flex items-center space-x-1 text-xs lg:text-sm"
+                                >
+                                  <Eye className="h-3 w-3" />
+                                  <span className="hidden sm:inline">View Results</span>
+                                  <span className="sm:hidden">View</span>
+                                </Button>
+                              )}
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
+                                data-testid="button-upload-psychometric"
+                                className="flex items-center space-x-1 text-xs lg:text-sm"
+                              >
+                                <Upload className="h-3 w-3" />
+                                <span className="hidden sm:inline">{student?.psychometricResults ? 'Update Results' : 'Upload Results'}</span>
+                                <span className="sm:hidden">{student?.psychometricResults ? 'Update' : 'Upload'}</span>
+                              </Button>
+                            </div>
+                          </>
+                        )}
                       </div>
                     </div>
                   </CardContent>
@@ -1201,10 +1198,13 @@ export default function StudentDashboard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Upload {showUploadModal.type === 'video' ? 'Video Resume' : 'Psychometric Assessment Results'}
+              {showUploadModal.type === 'video' ? 'Submit Video Resume Completion' : 'Upload Psychometric Assessment Results'}
             </DialogTitle>
             <DialogDescription>
-              Please provide the URL/link to your completed {showUploadModal.type === 'video' ? 'video resume' : 'assessment results'} from the external platform.
+              {showUploadModal.type === 'video' 
+                ? 'After completing your video resume at the external platform, provide the completion URL here. Our team will review and approve it.' 
+                : 'Please provide the URL/link to your completed assessment results from the external platform.'
+              }
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">

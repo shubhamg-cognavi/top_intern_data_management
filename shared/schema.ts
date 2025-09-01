@@ -42,6 +42,7 @@ export const students = pgTable("students", {
   
   // Enhanced portfolio with file support
   videoIntro: text("video_intro"),
+  videoResumeApproved: boolean("video_resume_approved").default(false), // Admin approval for video resume
   psychometricResults: text("psychometric_results"),
   projects: jsonb("projects").$type<Array<{
     title: string;

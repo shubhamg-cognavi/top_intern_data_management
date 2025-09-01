@@ -71,6 +71,36 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
     },
   });
 
+  const approveVideoResumeMutation = useMutation({
+    mutationFn: async () => {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch(`/api/students/${student.id}/approve-video`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) throw new Error('Failed to approve video resume');
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Video Resume Approved",
+        description: `${student.name}'s video resume has been approved. They can now access psychometric assessment.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/students'] });
+      onUpdate();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Approval Failed",
+        description: error.message || "Failed to approve video resume",
+        variant: "destructive",
+      });
+    },
+  });
+
   const formatDate = (dateString: string | null) => {
     if (!dateString) return "Not specified";
     return new Date(dateString).toLocaleDateString();
@@ -216,22 +246,41 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
                 
                 <Card className="bg-muted/30 mb-4">
                   <CardContent className="p-4">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                        <Play className="h-5 w-5 text-primary" />
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                          <Play className="h-5 w-5 text-primary" />
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-foreground">Video Resume</h4>
+                          <div className="flex items-center space-x-2">
+                            <Button variant="link" size="sm" className="p-0 h-auto text-primary" asChild>
+                              <a 
+                                href={`https://students.cognavi.com/top-intern-student/video-resume?email=${student.email}`} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                              >
+                                View Video <ExternalLink className="ml-1 h-3 w-3" />
+                              </a>
+                            </Button>
+                            {student.videoIntro && (
+                              <Badge variant={student.videoResumeApproved ? "default" : "secondary"} className="text-xs rounded-none">
+                                {student.videoResumeApproved ? "Approved" : "Pending Review"}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <h4 className="font-medium text-foreground">Video Resume</h4>
-                        <Button variant="link" size="sm" className="p-0 h-auto text-primary" asChild>
-                          <a 
-                            href={`https://students.cognavi.com/top-intern-student/video-resume?email=${student.email}`} 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                          >
-                            View Video <ExternalLink className="ml-1 h-3 w-3" />
-                          </a>
+                      {student.videoIntro && !student.videoResumeApproved && (
+                        <Button
+                          size="sm"
+                          onClick={() => approveVideoResumeMutation.mutate()}
+                          disabled={approveVideoResumeMutation.isPending}
+                          data-testid="button-approve-video"
+                        >
+                          {approveVideoResumeMutation.isPending ? 'Approving...' : 'Approve'}
                         </Button>
-                      </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
