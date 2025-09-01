@@ -6,14 +6,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StudentFormData } from "@/pages/student-form";
-import { CalendarDays, MapPin, Clock, DollarSign, Briefcase, Users } from "lucide-react";
+import { CalendarDays, MapPin, Clock, DollarSign, Briefcase, Users, Loader2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { type AvailableRole } from "@shared/schema";
 
 interface AvailabilityStepProps {
   formData: StudentFormData;
   updateFormData: (updates: Partial<StudentFormData>) => void;
 }
 
-const internshipRoles = [
+// Fallback roles in case API fails to load
+const fallbackInternshipRoles = [
   { value: "software_development", label: "Software Development", icon: "💻" },
   { value: "data_science", label: "Data Science & Analytics", icon: "📊" },
   { value: "ui_ux_design", label: "UI/UX Design", icon: "🎨" },
@@ -63,6 +66,28 @@ const workLocations = [
 ];
 
 export default function AvailabilityStep({ formData, updateFormData }: AvailabilityStepProps) {
+  // Fetch available roles from API
+  const { data: availableRoles = [], isLoading: isLoadingRoles } = useQuery<AvailableRole[]>({
+    queryKey: ['/api/available-roles'],
+    queryFn: async () => {
+      const response = await fetch('/api/available-roles');
+      if (!response.ok) {
+        throw new Error('Failed to fetch available roles');
+      }
+      return response.json();
+    },
+    retry: 1,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  // Transform API data to match expected format, with fallback
+  const internshipRoles = isLoadingRoles ? fallbackInternshipRoles : (
+    availableRoles.length > 0 ? availableRoles.map(role => ({
+      value: role.name.toLowerCase().replace(/[^a-z0-9]+/g, '_'), // Convert name to URL-friendly format
+      label: role.name,
+      icon: role.icon || "💼"
+    })) : fallbackInternshipRoles
+  );
   const handleRoleChange = (roleValue: string, checked: boolean) => {
     const currentRoles = formData.internshipRoles;
     if (checked) {

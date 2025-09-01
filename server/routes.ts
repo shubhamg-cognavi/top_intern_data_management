@@ -12,7 +12,9 @@ import {
   insertCourseSchema,
   insertSkillsMasterSchema,
   insertActivityLogSchema,
-  updateSkillsMasterSchema
+  updateSkillsMasterSchema,
+  insertAvailableRoleSchema,
+  updateAvailableRoleSchema
 } from "@shared/schema";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
@@ -781,6 +783,131 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         res.status(500).json({ message: "Internal server error" });
       }
+    }
+  });
+
+  // ============================================
+  // Available Roles API Endpoints (for internship roles)
+  // ============================================
+
+  // Get all available roles
+  app.get("/api/available-roles", async (req, res) => {
+    try {
+      const roles = await storage.getAllAvailableRoles();
+      res.json(roles);
+    } catch (error) {
+      console.error('Error fetching available roles:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Admin routes for managing available roles
+  app.get("/api/admin/available-roles", verifyToken, async (req, res) => {
+    try {
+      const roles = await storage.getAllAvailableRoles();
+      res.json(roles);
+    } catch (error) {
+      console.error('Error fetching available roles for admin:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Create new available role (admin only)
+  app.post("/api/admin/available-roles", verifyToken, async (req, res) => {
+    try {
+      const validatedData = insertAvailableRoleSchema.parse(req.body);
+      
+      // Check if role already exists
+      const existingRole = await storage.getAvailableRoleByName(validatedData.name);
+      if (existingRole) {
+        return res.status(409).json({ message: "Role already exists" });
+      }
+
+      const role = await storage.createAvailableRole(validatedData);
+      
+      // Log activity
+      await storage.createActivityLog({
+        adminId: req.admin.id,
+        activityType: 'role_created',
+        description: `Admin created available role: ${role.name}`,
+        metadata: { roleId: role.id, roleName: role.name, category: role.category },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+      
+      res.json(role);
+    } catch (error) {
+      console.error('Error creating available role:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Update available role (admin only)
+  app.patch("/api/admin/available-roles/:id", verifyToken, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = updateAvailableRoleSchema.parse(req.body);
+      
+      const updatedRole = await storage.updateAvailableRole(id, validatedData);
+      if (!updatedRole) {
+        return res.status(404).json({ message: "Available role not found" });
+      }
+      
+      // Log activity
+      await storage.createActivityLog({
+        adminId: req.admin.id,
+        activityType: 'role_updated',
+        description: `Admin updated available role: ${updatedRole.name}`,
+        metadata: { roleId: updatedRole.id, roleName: updatedRole.name, changes: validatedData },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+      
+      res.json(updatedRole);
+    } catch (error) {
+      console.error('Error updating available role:', error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Validation error", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Delete available role (admin only)
+  app.delete("/api/admin/available-roles/:id", verifyToken, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Get role before deletion for logging
+      const role = await storage.getAvailableRoleById(id);
+      if (!role) {
+        return res.status(404).json({ message: "Available role not found" });
+      }
+      
+      const success = await storage.deleteAvailableRole(id);
+      if (!success) {
+        return res.status(404).json({ message: "Available role not found" });
+      }
+      
+      // Log activity
+      await storage.createActivityLog({
+        adminId: req.admin.id,
+        activityType: 'role_deleted',
+        description: `Admin deleted available role: ${role.name}`,
+        metadata: { roleId: role.id, roleName: role.name, category: role.category },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+      
+      res.json({ message: "Available role deleted successfully" });
+    } catch (error) {
+      console.error('Error deleting available role:', error);
+      res.status(500).json({ message: "Internal server error" });
     }
   });
 

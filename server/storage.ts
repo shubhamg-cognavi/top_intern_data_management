@@ -6,6 +6,7 @@ import {
   universities,
   courses,
   skillsMaster,
+  availableRoles,
   interviewRequests,
   messages,
   studentOTPs,
@@ -17,6 +18,7 @@ import {
   type University,
   type Course,
   type SkillsMaster,
+  type AvailableRole,
   type InterviewRequest,
   type StudentOTP,
   type ActivityLog,
@@ -27,6 +29,7 @@ import {
   type InsertUniversity,
   type InsertCourse,
   type InsertSkillsMaster,
+  type InsertAvailableRole,
   type InsertInterviewRequest,
   type InsertMessage,
   type InsertStudentOTP,
@@ -41,6 +44,7 @@ import {
   type UpdateUniversity,
   type UpdateCourse,
   type UpdateSkillsMaster,
+  type UpdateAvailableRole,
   type UpdateInterviewRequest
 } from "@shared/schema";
 import { db } from "./db";
@@ -151,6 +155,14 @@ export interface IStorage {
   createSkill(skill: InsertSkillsMaster): Promise<SkillsMaster>;
   updateSkillMaster(id: string, skill: UpdateSkillsMaster): Promise<SkillsMaster | undefined>;
   deleteSkill(id: string): Promise<void>;
+
+  // Available Roles operations
+  createAvailableRole(role: InsertAvailableRole): Promise<AvailableRole>;
+  getAllAvailableRoles(): Promise<AvailableRole[]>;
+  getAvailableRoleById(id: string): Promise<AvailableRole | undefined>;
+  getAvailableRoleByName(name: string): Promise<AvailableRole | undefined>;
+  updateAvailableRole(id: string, role: UpdateAvailableRole): Promise<AvailableRole | undefined>;
+  deleteAvailableRole(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1010,6 +1022,68 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error('Error getting most common skills:', error);
       return [];
+    }
+  }
+
+  // Available Roles operations
+  async createAvailableRole(insertAvailableRole: InsertAvailableRole): Promise<AvailableRole> {
+    const [role] = await db
+      .insert(availableRoles)
+      .values(insertAvailableRole)
+      .returning();
+    return role;
+  }
+
+  async getAllAvailableRoles(): Promise<AvailableRole[]> {
+    return await db
+      .select()
+      .from(availableRoles)
+      .where(eq(availableRoles.isActive, true))
+      .orderBy(availableRoles.displayOrder, availableRoles.name);
+  }
+
+  async getAvailableRoleById(id: string): Promise<AvailableRole | undefined> {
+    const [role] = await db
+      .select()
+      .from(availableRoles)
+      .where(eq(availableRoles.id, id));
+    return role || undefined;
+  }
+
+  async getAvailableRoleByName(name: string): Promise<AvailableRole | undefined> {
+    const [role] = await db
+      .select()
+      .from(availableRoles)
+      .where(
+        and(
+          eq(availableRoles.name, name),
+          eq(availableRoles.isActive, true)
+        )
+      );
+    return role || undefined;
+  }
+
+  async updateAvailableRole(id: string, updateAvailableRole: UpdateAvailableRole): Promise<AvailableRole | undefined> {
+    const [role] = await db
+      .update(availableRoles)
+      .set({ ...updateAvailableRole, updatedAt: new Date() })
+      .where(eq(availableRoles.id, id))
+      .returning();
+    return role || undefined;
+  }
+
+  async deleteAvailableRole(id: string): Promise<boolean> {
+    try {
+      // Soft delete by setting isActive to false
+      const [role] = await db
+        .update(availableRoles)
+        .set({ isActive: false, updatedAt: new Date() })
+        .where(eq(availableRoles.id, id))
+        .returning();
+      return !!role;
+    } catch (error) {
+      console.error('Error deleting available role:', error);
+      return false;
     }
   }
 }

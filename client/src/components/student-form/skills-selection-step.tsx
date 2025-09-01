@@ -449,6 +449,69 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           </Badge>
         </div>
 
+        {/* Prominently Display Highly Recommended Technical Skills */}
+        {organizedHardSkills.highlyRelevant.length > 0 && (
+          <div className="mb-6 p-4 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/30 dark:to-emerald-900/30 rounded-lg border-2 border-green-200 dark:border-green-800">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-sm font-semibold text-green-800 dark:text-green-200 flex items-center">
+                <Star className="h-4 w-4 mr-2 text-green-600" />
+                🎯 Highly Recommended for {formData.course} Students
+              </h4>
+              <Badge variant="outline" className="text-green-700 border-green-300 text-xs">
+                Top Matches
+              </Badge>
+            </div>
+            <p className="text-xs text-green-700 dark:text-green-300 mb-3 opacity-90">
+              These skills are most relevant for your academic background and career goals. Click to add instantly!
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+              {organizedHardSkills.highlyRelevant
+                .filter(skill => !formData.technicalSkills.some((selected: any) => selected.skillName === skill.name))
+                .slice(0, 6) // Limit to top 6 to avoid overwhelming
+                .map((skill, index) => (
+                  <button
+                    key={skill.id}
+                    onClick={() => {
+                      if (formData.technicalSkills.length < 5) {
+                        setSelectedHardSkill(skill.name);
+                        setSelectedHardProficiency('know_about');
+                        addHardSkill(skill.name);
+                      }
+                    }}
+                    disabled={formData.technicalSkills.length >= 5}
+                    data-testid={`quick-add-recommended-hard-${skill.name}`}
+                    className={cn(
+                      "skill-button p-3 bg-white dark:bg-gray-800 border-2 border-green-300 dark:border-green-700",
+                      "hover:bg-green-100 dark:hover:bg-green-900/50 hover:border-green-400 dark:hover:border-green-600",
+                      "disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300",
+                      "flex flex-col items-center text-center space-y-1 group relative overflow-hidden",
+                      "hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
+                    )}
+                    style={{ 
+                      animationDelay: `${index * 0.1}s`,
+                      borderRadius: '0px'
+                    }}
+                  >
+                    <div className="flex items-center justify-center w-full">
+                      <Star className="h-4 w-4 text-green-600 mr-2" />
+                      <span className="font-medium text-sm text-gray-900 dark:text-gray-100">{skill.name}</span>
+                    </div>
+                    <span className="text-xs text-gray-600 dark:text-gray-400 opacity-75">{skill.subcategory}</span>
+                    <Sparkles className="absolute bottom-1 right-1 h-3 w-3 text-green-500 opacity-0 group-hover:opacity-70 transition-opacity duration-300" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent to-green-200/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  </button>
+                ))}
+            </div>
+            {organizedHardSkills.highlyRelevant.length > 6 && (
+              <div className="mt-3 text-center">
+                <Badge variant="outline" className="text-green-600 border-green-300 text-xs">
+                  +{organizedHardSkills.highlyRelevant.length - 6} more recommended skills available in the dropdown below
+                </Badge>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Most Common Technical Skills Quick Select */}
         {commonHardSkills.length > 0 && (
           <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border">
@@ -727,6 +790,69 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
             {formData.softSkills.length}/3 selected {formData.softSkills.length < 2 && "(minimum 2 required)"}
           </Badge>
         </div>
+
+        {/* Prominently Display Highly Recommended Soft Skills */}
+        {organizedSoftSkills.highlyRelevant.length > 0 && (
+          <div className="mb-6 p-4 bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 rounded-lg border-2 border-purple-200 dark:border-purple-800">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-sm font-semibold text-purple-800 dark:text-purple-200 flex items-center">
+                <Star className="h-4 w-4 mr-2 text-purple-600" />
+                🌟 Essential Soft Skills for {formData.course} Success
+              </h4>
+              <Badge variant="outline" className="text-purple-700 border-purple-300 text-xs">
+                Career Essentials
+              </Badge>
+            </div>
+            <p className="text-xs text-purple-700 dark:text-purple-300 mb-3 opacity-90">
+              These interpersonal skills are crucial for success in your chosen field. Add them to strengthen your profile!
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+              {organizedSoftSkills.highlyRelevant
+                .filter(skill => !formData.softSkills.some(selected => selected.skillName === skill.name))
+                .slice(0, 6) // Limit to top 6 to avoid overwhelming
+                .map((skill, index) => (
+                  <button
+                    key={skill.id}
+                    onClick={() => {
+                      if (formData.softSkills.length < 3) {
+                        setSelectedSoftSkill(skill.name);
+                        setSelectedSoftProficiency('know_about');
+                        addSoftSkill(skill.name);
+                      }
+                    }}
+                    disabled={formData.softSkills.length >= 3}
+                    data-testid={`quick-add-recommended-soft-${skill.name}`}
+                    className={cn(
+                      "skill-button p-3 bg-white dark:bg-gray-800 border-2 border-purple-300 dark:border-purple-700",
+                      "hover:bg-purple-100 dark:hover:bg-purple-900/50 hover:border-purple-400 dark:hover:border-purple-600",
+                      "disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300",
+                      "flex flex-col items-center text-center space-y-1 group relative overflow-hidden",
+                      "hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
+                    )}
+                    style={{ 
+                      animationDelay: `${index * 0.1}s`,
+                      borderRadius: '0px'
+                    }}
+                  >
+                    <div className="flex items-center justify-center w-full">
+                      <Star className="h-4 w-4 text-purple-600 mr-2" />
+                      <span className="font-medium text-sm text-gray-900 dark:text-gray-100">{skill.name}</span>
+                    </div>
+                    <span className="text-xs text-gray-600 dark:text-gray-400 opacity-75">{skill.subcategory}</span>
+                    <Sparkles className="absolute bottom-1 right-1 h-3 w-3 text-purple-500 opacity-0 group-hover:opacity-70 transition-opacity duration-300" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent to-purple-200/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  </button>
+                ))}
+            </div>
+            {organizedSoftSkills.highlyRelevant.length > 6 && (
+              <div className="mt-3 text-center">
+                <Badge variant="outline" className="text-purple-600 border-purple-300 text-xs">
+                  +{organizedSoftSkills.highlyRelevant.length - 6} more recommended skills available in the dropdown below
+                </Badge>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Most Common Soft Skills Quick Select */}
         {commonSoftSkills.length > 0 && (

@@ -12,13 +12,15 @@ import {
   Link, 
   Calendar, 
   Plus,
-  Database
+  Database,
+  Briefcase
 } from "lucide-react";
 import UniversityManagement from "./models/university-management";
 import CourseManagement from "./models/course-management";
 import SkillsManagement from "./skills-management";
 import AssessmentLinksManagement from "./models/assessment-links-management";
 import InterviewRequestsManagement from "./models/interview-requests-management";
+import AvailableRolesManagement from "./models/available-roles-management";
 
 interface ModelManagementPanelProps {
   isOpen: boolean;
@@ -49,6 +51,14 @@ const managementSections = [
     icon: Brain,
     color: "text-purple-600",
     component: SkillsManagement
+  },
+  {
+    id: "available-roles",
+    title: "Available Roles",
+    description: "Manage internship roles for application form",
+    icon: Briefcase,
+    color: "text-indigo-600",
+    component: AvailableRolesManagement
   },
   {
     id: "assessments",

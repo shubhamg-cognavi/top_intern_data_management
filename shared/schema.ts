@@ -177,6 +177,19 @@ export const courses = pgTable("courses", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Available Roles table for internship roles management
+export const availableRoles = pgTable("available_roles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(), // Role name like "Software Development", "Data Science"
+  description: text("description"), // Detailed description of the role
+  icon: text("icon").default("💼"), // Emoji or icon for the role
+  category: text("category").notNull().default("technical"), // 'technical', 'business', 'creative', 'research'
+  isActive: boolean("is_active").default(true), // Whether the role is currently available
+  displayOrder: integer("display_order").default(0), // For ordering in UI
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Enhanced skills master table with parent-child relationships
 export const skillsMaster = pgTable("skills_master", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -399,6 +412,14 @@ export const updateCourseSchema = insertCourseSchema.partial();
 export const updateSkillsMasterSchema = insertSkillsMasterSchema.partial();
 export const updateInterviewRequestSchema = insertInterviewRequestSchema.partial();
 
+// Available Roles schemas
+export const insertAvailableRoleSchema = createInsertSchema(availableRoles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export const updateAvailableRoleSchema = insertAvailableRoleSchema.partial();
+
 // Student registration and OTP login schemas
 export const studentRegistrationSchema = z.object({
   name: z.string().min(2),
@@ -458,3 +479,6 @@ export type StudentLogin = z.infer<typeof studentLoginSchema>;
 export type StudentSignup = z.infer<typeof studentSignupSchema>;
 export type ActivityLog = typeof activityLogs.$inferSelect;
 export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
+export type AvailableRole = typeof availableRoles.$inferSelect;
+export type InsertAvailableRole = z.infer<typeof insertAvailableRoleSchema>;
+export type UpdateAvailableRole = z.infer<typeof updateAvailableRoleSchema>;
