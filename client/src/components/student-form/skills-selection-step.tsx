@@ -9,7 +9,7 @@ import { StudentFormData, SkillWithProficiency } from "@/pages/student-form";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useState, useEffect, useMemo } from "react";
-import { Plus, X, Filter, Lightbulb, Star, Target, Brain, Search } from "lucide-react";
+import { Plus, X, Filter, Lightbulb, Star, Target, Brain, Search, TrendingUp } from "lucide-react";
 import Fuse from 'fuse.js';
 
 interface SkillsSelectionStepProps {
@@ -50,10 +50,20 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
   const [showHardSkillSuggestions, setShowHardSkillSuggestions] = useState<boolean>(false);
   const [showSoftSkillSuggestions, setShowSoftSkillSuggestions] = useState<boolean>(false);
 
+  // Fetch most common hard skills
+  const { data: commonHardSkills = [] } = useQuery<SkillMaster[]>({
+    queryKey: ['/api/skills/common', '?category=hard']
+  });
+
   // Fetch hard skills with enhanced stream mapping
   const { data: hardSkillsData } = useQuery<SkillsWithPriority>({
     queryKey: ['/api/skills', `?category=hard&priority=true&courseName=${formData.course}&degree=${formData.degree}`],
     enabled: !!(formData.course || formData.degree),
+  });
+
+  // Fetch most common soft skills
+  const { data: commonSoftSkills = [] } = useQuery<SkillMaster[]>({
+    queryKey: ['/api/skills/common', '?category=soft']
   });
 
   // Fetch soft skills with enhanced stream mapping
@@ -439,6 +449,33 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           </Badge>
         </div>
 
+        {/* Most Common Technical Skills Quick Select */}
+        {commonHardSkills.length > 0 && (
+          <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border">
+            <h4 className="text-sm font-medium text-blue-800 dark:text-blue-200 mb-3 flex items-center">
+              <TrendingUp className="h-4 w-4 mr-2" />
+              Most Popular Technical Skills
+            </h4>
+            <div className="flex flex-wrap gap-2">
+              {commonHardSkills.slice(0, 10).map((skill) => (
+                <button
+                  key={skill.id}
+                  onClick={() => {
+                    setSelectedHardSkill(skill.name);
+                    setSelectedHardProficiency('know_about');
+                    setHardSkillSearchTerm(skill.name);
+                  }}
+                  disabled={formData.technicalSkills.some((s: any) => s.skillName === skill.name)}
+                  data-testid={`quick-select-hard-skill-${skill.name}`}
+                  className="px-3 py-1.5 text-xs bg-blue-100 dark:bg-blue-800 text-blue-800 dark:text-blue-200 rounded-full hover:bg-blue-200 dark:hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {skill.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Add Technical Skill from Recommended List */}
         <Card className="mb-4">
           <CardHeader className="pb-3">
@@ -676,6 +713,33 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
             {formData.softSkills.length}/3 selected {formData.softSkills.length < 2 && "(minimum 2 required)"}
           </Badge>
         </div>
+
+        {/* Most Common Soft Skills Quick Select */}
+        {commonSoftSkills.length > 0 && (
+          <div className="mb-6 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border">
+            <h4 className="text-sm font-medium text-green-800 dark:text-green-200 mb-3 flex items-center">
+              <TrendingUp className="h-4 w-4 mr-2" />
+              Most Popular Soft Skills
+            </h4>
+            <div className="flex flex-wrap gap-2">
+              {commonSoftSkills.slice(0, 10).map((skill) => (
+                <button
+                  key={skill.id}
+                  onClick={() => {
+                    setSelectedSoftSkill(skill.name);
+                    setSelectedSoftProficiency('know_about');
+                    setSoftSkillSearchTerm(skill.name);
+                  }}
+                  disabled={formData.softSkills.some((s: any) => s.skillName === skill.name)}
+                  data-testid={`quick-select-soft-skill-${skill.name}`}
+                  className="px-3 py-1.5 text-xs bg-green-100 dark:bg-green-800 text-green-800 dark:text-green-200 rounded-full hover:bg-green-200 dark:hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {skill.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Add Soft Skill from Recommended List */}
         <Card className="mb-4">

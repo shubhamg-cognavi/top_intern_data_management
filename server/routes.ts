@@ -786,6 +786,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Skills management routes
   
+  // Get most common skills from student selections
+  app.get("/api/skills/common", async (req, res) => {
+    try {
+      const { category } = req.query;
+      const mostCommonSkills = await storage.getMostCommonSkills(category as string);
+      res.json(mostCommonSkills);
+    } catch (error) {
+      console.error('Error fetching common skills:', error);
+      res.status(500).json({ message: 'Failed to fetch common skills' });
+    }
+  });
+
   // Get skills with enhanced filtering and academic stream mapping
   app.get("/api/skills", async (req, res) => {
     try {

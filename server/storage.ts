@@ -147,6 +147,7 @@ export interface IStorage {
   // Skills management operations  
   getAllSkills(): Promise<SkillsMaster[]>;
   getSkillById(id: string): Promise<SkillsMaster | undefined>;
+  getMostCommonSkills(category?: string): Promise<SkillsMaster[]>;
   createSkill(skill: InsertSkillsMaster): Promise<SkillsMaster>;
   updateSkillMaster(id: string, skill: UpdateSkillsMaster): Promise<SkillsMaster | undefined>;
   deleteSkill(id: string): Promise<void>;
@@ -960,6 +961,56 @@ export class DatabaseStorage implements IStorage {
     await db
       .delete(skillsMaster)
       .where(eq(skillsMaster.id, id));
+  }
+
+  async getMostCommonSkills(category?: string): Promise<SkillsMaster[]> {
+    try {
+      // Get all students
+      const allStudents = await db.select().from(students);
+      
+      // Count skill occurrences
+      const skillCounts: { [skillName: string]: number } = {};
+      
+      allStudents.forEach(student => {
+        let skills: string[] = [];
+        
+        if (!category || category === 'hard') {
+          skills = [...skills, ...(student.technicalSkills || [])];
+        }
+        if (!category || category === 'soft') {
+          skills = [...skills, ...(student.softSkills || [])];
+        }
+        
+        skills.forEach(skill => {
+          if (typeof skill === 'string') {
+            skillCounts[skill] = (skillCounts[skill] || 0) + 1;
+          }
+        });
+      });
+      
+      // Sort skills by count and get top 15
+      const sortedSkills = Object.entries(skillCounts)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 15)
+        .map(([skillName]) => skillName);
+      
+      // Get skill master records for these common skills
+      const allSkills = await this.getAllSkills();
+      const commonSkillRecords = allSkills.filter(skill => 
+        sortedSkills.includes(skill.name) && 
+        (!category || skill.category === category)
+      );
+      
+      // Sort by the original frequency order
+      const sortedCommonSkills = sortedSkills
+        .map(skillName => commonSkillRecords.find(skill => skill.name === skillName))
+        .filter(skill => skill !== undefined) as SkillsMaster[];
+      
+      return sortedCommonSkills;
+    } catch (error) {
+      console.error('Error getting most common skills:', error);
+      return [];
+    }
   }
 }
 
