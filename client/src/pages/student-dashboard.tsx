@@ -757,30 +757,28 @@ export default function StudentDashboard() {
                           <>
                             <p className="text-xs text-muted-foreground mb-3">Complete skills and personality assessment</p>
                             <div className="flex flex-wrap gap-2">
-                              {assessmentLinks?.psychometricUrl ? (
-                                <Button 
-                                  size="sm" 
-                                  onClick={() => window.open(assessmentLinks.psychometricUrl, '_blank')}
-                                  data-testid="button-psychometric-test"
-                                  className="flex items-center space-x-2 text-xs lg:text-sm"
-                                >
-                                  <Brain className="h-4 w-4" />
-                                  <span className="hidden sm:inline">Take Assessment</span>
-                                  <span className="sm:hidden">Take</span>
-                                  <ExternalLink className="h-3 w-3" />
-                                </Button>
-                              ) : (
-                                <Button 
-                                  size="sm" 
-                                  onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
-                                  data-testid="button-upload-psychometric-direct"
-                                  className="flex items-center space-x-2 text-xs lg:text-sm"
-                                >
-                                  <Upload className="h-4 w-4" />
-                                  <span className="hidden sm:inline">Upload Assessment Results</span>
-                                  <span className="sm:hidden">Upload</span>
-                                </Button>
-                              )}
+                              <Button 
+                                size="sm" 
+                                onClick={() => window.open(`https://students.cognavi.com/top-intern-student/culture-fit?email=${student?.email}`, '_blank')}
+                                data-testid="button-psychometric-test"
+                                className="flex items-center space-x-2 text-xs lg:text-sm"
+                              >
+                                <Brain className="h-4 w-4" />
+                                <span className="hidden sm:inline">Take Assessment</span>
+                                <span className="sm:hidden">Take</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
+                                data-testid="button-upload-psychometric-direct"
+                                className="flex items-center space-x-2 text-xs lg:text-sm"
+                              >
+                                <Upload className="h-4 w-4" />
+                                <span className="hidden sm:inline">Submit Completed</span>
+                                <span className="sm:hidden">Submit</span>
+                              </Button>
                               {student?.psychometricResults && (
                                 <Button 
                                   size="sm" 
@@ -794,17 +792,6 @@ export default function StudentDashboard() {
                                   <span className="sm:hidden">View</span>
                                 </Button>
                               )}
-                              <Button 
-                                size="sm" 
-                                variant="outline"
-                                onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
-                                data-testid="button-upload-psychometric"
-                                className="flex items-center space-x-1 text-xs lg:text-sm"
-                              >
-                                <Upload className="h-3 w-3" />
-                                <span className="hidden sm:inline">{student?.psychometricResults ? 'Update Results' : 'Upload Results'}</span>
-                                <span className="sm:hidden">{student?.psychometricResults ? 'Update' : 'Upload'}</span>
-                              </Button>
                             </div>
                           </>
                         )}
