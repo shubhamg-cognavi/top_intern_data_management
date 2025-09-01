@@ -651,10 +651,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getSkillsByCategory(category: 'hard' | 'soft'): Promise<SkillsMaster[]> {
-    // Map category to the actual database values
+    // Map category to the actual database values - updated to include all relevant categories
     const categoryCondition = category === 'hard' 
-      ? or(eq(skillsMaster.category, 'Technology'), eq(skillsMaster.category, 'Hard Skill'))
-      : eq(skillsMaster.category, 'Soft Skill');
+      ? or(
+          eq(skillsMaster.category, 'Technology'),
+          eq(skillsMaster.category, 'Hard Skill'),
+          eq(skillsMaster.category, 'Programming Language'),
+          eq(skillsMaster.category, 'Library/Framework'),
+          eq(skillsMaster.category, 'Database/API'),
+          eq(skillsMaster.category, 'DevOps'),
+          eq(skillsMaster.category, 'Cloud Computing'),
+          eq(skillsMaster.category, 'Data & Analytics'),
+          eq(skillsMaster.category, 'Security'),
+          eq(skillsMaster.category, 'Software/Platform'),
+          eq(skillsMaster.category, 'Tool')
+        )
+      : or(
+          eq(skillsMaster.category, 'Soft Skill'),
+          eq(skillsMaster.category, 'Soft Skills')
+        );
       
     return await db
       .select()
@@ -688,13 +703,16 @@ export class DatabaseStorage implements IStorage {
       );
   }
 
-  // Get skills prioritized by relevance to academic stream
-  async getSkillsWithStreamPriority(courseName: string, degree?: string): Promise<{
+  // Get skills prioritized by relevance to academic stream (updated to accept category filter)
+  async getSkillsWithStreamPriority(courseName: string, degree?: string, category?: 'hard' | 'soft'): Promise<{
     highlyRelevant: SkillsMaster[];
     relevant: SkillsMaster[];
     other: SkillsMaster[];
   }> {
-    const allSkills = await this.getAllSkills();
+    // Get skills filtered by category if specified
+    const allSkills = category 
+      ? await this.getSkillsByCategory(category)
+      : await this.getAllSkills();
     
     const highlyRelevant: SkillsMaster[] = [];
     const relevant: SkillsMaster[] = [];

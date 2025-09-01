@@ -936,7 +936,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (priority && courseName && typeof courseName === 'string') {
         const skillsWithPriority = await storage.getSkillsWithStreamPriority(
           courseName, 
-          degree && typeof degree === 'string' ? degree : undefined
+          degree && typeof degree === 'string' ? degree : undefined,
+          category && typeof category === 'string' ? category as 'hard' | 'soft' : undefined
         );
         skills = {
           highlyRelevant: skillsWithPriority.highlyRelevant,

@@ -549,6 +549,64 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           </div>
         )}
 
+        {/* Technical Skills Hierarchy & Ecosystem Visualization */}
+        {organizedHardSkills.other.length > 0 && (
+          <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/30 rounded-lg border border-blue-200">
+            <h4 className="text-sm font-semibold text-blue-800 dark:text-blue-200 mb-3 flex items-center">
+              <Brain className="h-4 w-4 mr-2" />
+              🛠️ Technical Skills Ecosystem & Categories
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+              {/* Group skills by subcategory for hierarchy */}
+              {Object.entries(
+                organizedHardSkills.other.reduce((acc, skill) => {
+                  const subcategory = skill.subcategory || 'General';
+                  if (!acc[subcategory]) acc[subcategory] = [];
+                  acc[subcategory].push(skill);
+                  return acc;
+                }, {} as Record<string, typeof organizedHardSkills.other>)
+              )
+              .sort(([a], [b]) => a.localeCompare(b)) // Sort categories alphabetically
+              .map(([subcategory, skills]) => (
+                <div key={subcategory} className="bg-white dark:bg-gray-800 p-3 rounded border">
+                  <h5 className="text-xs font-semibold text-blue-600 dark:text-blue-300 mb-2 uppercase tracking-wide">
+                    {subcategory}
+                  </h5>
+                  <div className="space-y-1">
+                    {skills.slice(0, 3).map(skill => (
+                      <div
+                        key={skill.id}
+                        className="text-xs text-gray-500 dark:text-gray-400 flex items-center justify-between"
+                      >
+                        <span className="truncate flex-1 mr-1">{skill.name}</span>
+                        <button
+                          onClick={() => {
+                            if (formData.technicalSkills.length < 5) {
+                              setSelectedHardSkill(skill.name);
+                              setSelectedHardProficiency('know_about');
+                              addHardSkill(skill.name);
+                            }
+                          }}
+                          disabled={formData.technicalSkills.length >= 5 || formData.technicalSkills.some((s: any) => s.skillName === skill.name)}
+                          className="text-blue-500 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                          data-testid={`quick-add-ecosystem-hard-${skill.name}`}
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                    {skills.length > 3 && (
+                      <div className="text-xs text-gray-400 italic">
+                        +{skills.length - 3} more...
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Add Technical Skill from Recommended List */}
         <Card className="mb-4">
           <CardHeader className="pb-3">
@@ -570,14 +628,14 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                   className="pl-10 search-input"
                   data-testid="input-hard-skill-search"
                 />
-                {showHardSkillSuggestions && hardSkillSearchTerm && (
+                {showHardSkillSuggestions && (hardSkillSearchTerm || organizedHardSkills.highlyRelevant.length > 0 || organizedHardSkills.relevant.length > 0) && (
                   <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                    {filteredHardSkills.highlyRelevant.length > 0 && (
+                    {(hardSkillSearchTerm ? filteredHardSkills.highlyRelevant : organizedHardSkills.highlyRelevant).length > 0 && (
                       <>
                         <div className="px-3 py-2 text-xs font-semibold text-green-600 bg-green-50">
                           🎯 Highly Recommended
                         </div>
-                        {filteredHardSkills.highlyRelevant.slice(0, 3).map((skill) => (
+                        {(hardSkillSearchTerm ? filteredHardSkills.highlyRelevant : organizedHardSkills.highlyRelevant).slice(0, 3).map((skill) => (
                           <button
                             key={skill.id}
                             type="button"
@@ -595,12 +653,12 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                         ))}
                       </>
                     )}
-                    {filteredHardSkills.relevant.length > 0 && (
+                    {(hardSkillSearchTerm ? filteredHardSkills.relevant : organizedHardSkills.relevant).length > 0 && (
                       <>
                         <div className="px-3 py-2 text-xs font-semibold text-blue-600 bg-blue-50">
                           💡 Relevant Skills
                         </div>
-                        {filteredHardSkills.relevant.slice(0, 4).map((skill) => (
+                        {(hardSkillSearchTerm ? filteredHardSkills.relevant : organizedHardSkills.relevant).slice(0, 4).map((skill) => (
                           <button
                             key={skill.id}
                             type="button"
@@ -618,12 +676,12 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                         ))}
                       </>
                     )}
-                    {filteredHardSkills.other.length > 0 && (
+                    {(hardSkillSearchTerm ? filteredHardSkills.other : organizedHardSkills.other).length > 0 && (
                       <>
                         <div className="px-3 py-2 text-xs font-semibold text-gray-600 bg-gray-50">
                           📚 Other Skills
                         </div>
-                        {filteredHardSkills.other.slice(0, 3).map((skill) => (
+                        {(hardSkillSearchTerm ? filteredHardSkills.other : organizedHardSkills.other).slice(0, 3).map((skill) => (
                           <button
                             key={skill.id}
                             type="button"
@@ -891,6 +949,62 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           </div>
         )}
 
+        {/* Skills Hierarchy & Ecosystem Visualization */}
+        {organizedSoftSkills.other.length > 0 && (
+          <div className="mb-6 p-4 bg-gradient-to-r from-slate-50 to-gray-50 dark:from-slate-900/30 dark:to-gray-900/30 rounded-lg border border-gray-200">
+            <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-3 flex items-center">
+              <Brain className="h-4 w-4 mr-2" />
+              🌟 Skills Ecosystem & Hierarchy
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {/* Group skills by subcategory for hierarchy */}
+              {Object.entries(
+                organizedSoftSkills.other.reduce((acc, skill) => {
+                  const subcategory = skill.subcategory || 'General';
+                  if (!acc[subcategory]) acc[subcategory] = [];
+                  acc[subcategory].push(skill);
+                  return acc;
+                }, {} as Record<string, typeof organizedSoftSkills.other>)
+              ).map(([subcategory, skills]) => (
+                <div key={subcategory} className="bg-white dark:bg-gray-800 p-3 rounded border">
+                  <h5 className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2 uppercase tracking-wide">
+                    {subcategory}
+                  </h5>
+                  <div className="space-y-1">
+                    {skills.slice(0, 4).map(skill => (
+                      <div
+                        key={skill.id}
+                        className="text-xs text-gray-500 dark:text-gray-400 flex items-center justify-between"
+                      >
+                        <span>{skill.name}</span>
+                        <button
+                          onClick={() => {
+                            if (formData.softSkills.length < 3) {
+                              setSelectedSoftSkill(skill.name);
+                              setSelectedSoftProficiency('know_about');
+                              addSoftSkill(skill.name);
+                            }
+                          }}
+                          disabled={formData.softSkills.length >= 3 || formData.softSkills.some(s => s.skillName === skill.name)}
+                          className="text-blue-500 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                          data-testid={`quick-add-ecosystem-soft-${skill.name}`}
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                    {skills.length > 4 && (
+                      <div className="text-xs text-gray-400 italic">
+                        +{skills.length - 4} more...
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Add Soft Skill from Recommended List */}
         <Card className="mb-4">
           <CardHeader className="pb-3">
@@ -912,14 +1026,14 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                   className="pl-10"
                   data-testid="input-soft-skill-search"
                 />
-                {showSoftSkillSuggestions && softSkillSearchTerm && (
+                {showSoftSkillSuggestions && (softSkillSearchTerm || organizedSoftSkills.highlyRelevant.length > 0 || organizedSoftSkills.relevant.length > 0) && (
                   <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                    {filteredSoftSkills.highlyRelevant.length > 0 && (
+                    {(softSkillSearchTerm ? filteredSoftSkills.highlyRelevant : organizedSoftSkills.highlyRelevant).length > 0 && (
                       <>
                         <div className="px-3 py-2 text-xs font-semibold text-green-600 bg-green-50">
                           🎯 Highly Recommended
                         </div>
-                        {filteredSoftSkills.highlyRelevant.slice(0, 3).map((skill) => (
+                        {(softSkillSearchTerm ? filteredSoftSkills.highlyRelevant : organizedSoftSkills.highlyRelevant).slice(0, 3).map((skill) => (
                           <button
                             key={skill.id}
                             type="button"
@@ -937,12 +1051,12 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                         ))}
                       </>
                     )}
-                    {filteredSoftSkills.relevant.length > 0 && (
+                    {(softSkillSearchTerm ? filteredSoftSkills.relevant : organizedSoftSkills.relevant).length > 0 && (
                       <>
                         <div className="px-3 py-2 text-xs font-semibold text-blue-600 bg-blue-50">
                           💡 Relevant Skills
                         </div>
-                        {filteredSoftSkills.relevant.slice(0, 4).map((skill) => (
+                        {(softSkillSearchTerm ? filteredSoftSkills.relevant : organizedSoftSkills.relevant).slice(0, 4).map((skill) => (
                           <button
                             key={skill.id}
                             type="button"
@@ -960,12 +1074,12 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                         ))}
                       </>
                     )}
-                    {filteredSoftSkills.other.length > 0 && (
+                    {(softSkillSearchTerm ? filteredSoftSkills.other : organizedSoftSkills.other).length > 0 && (
                       <>
                         <div className="px-3 py-2 text-xs font-semibold text-gray-600 bg-gray-50">
                           📚 Other Skills
                         </div>
-                        {filteredSoftSkills.other.slice(0, 3).map((skill) => (
+                        {(softSkillSearchTerm ? filteredSoftSkills.other : organizedSoftSkills.other).slice(0, 3).map((skill) => (
                           <button
                             key={skill.id}
                             type="button"
