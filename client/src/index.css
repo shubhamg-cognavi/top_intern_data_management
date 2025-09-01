@@ -109,3 +109,25 @@
 .progress-bar {
   transition: width 0.3s ease;
 }
+
+/* Straight edges for badges and UI elements */
+.badge-square,
+[data-radix-badge],
+.badge {
+  border-radius: 0 !important;
+}
+
+/* Override all rounded elements in admin interface */
+.admin-interface .rounded,
+.admin-interface .rounded-md,
+.admin-interface .rounded-lg,
+.admin-interface .rounded-xl,
+.admin-interface .rounded-full {
+  border-radius: 0 !important;
+}
+
+/* Make all badges square */
+[role="status"],
+.inline-flex.items-center.rounded-full {
+  border-radius: 0 !important;
+}

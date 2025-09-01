@@ -32,7 +32,6 @@ export default function SkillsManagement() {
     skillType: "",
     description: "",
     marketDemand: "Medium" as "High" | "Medium" | "Low",
-    verified: false,
   });
 
   // Fetch skills
@@ -77,7 +76,7 @@ export default function SkillsManagement() {
           skillType: skillData.skillType || null,
           description: skillData.description || null,
           marketDemand: skillData.marketDemand || null,
-          verified: skillData.verified || false,
+          verified: false,
           isActive: true,
           aliases: [],
           parentSkill: null,
@@ -161,7 +160,6 @@ export default function SkillsManagement() {
       skillType: "",
       description: "",
       marketDemand: "Medium",
-      verified: false,
     });
   };
 
@@ -252,10 +250,7 @@ export default function SkillsManagement() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <span>{skill.name}</span>
-              <Badge variant={skill.verified ? "default" : "outline"} className="text-xs">
-                {skill.verified ? "✓ Verified" : "Unverified"}
-              </Badge>
-              <Badge variant={skill.isActive ? "default" : "secondary"} className="text-xs">
+              <Badge variant={skill.isActive ? "default" : "secondary"} className="text-xs badge-square">
                 {skill.isActive ? "Active" : "Inactive"}
               </Badge>
             </DialogTitle>
@@ -278,7 +273,7 @@ export default function SkillsManagement() {
                 <div>
                   <Label className="text-sm font-semibold text-muted-foreground">CATEGORY</Label>
                   <div className="mt-1">
-                    <Badge variant={skill.category === 'Technology' ? 'default' : skill.category === 'Soft Skill' ? 'secondary' : 'outline'} className="text-xs">
+                    <Badge variant={skill.category === 'Technology' ? 'default' : skill.category === 'Soft Skill' ? 'secondary' : 'outline'} className="text-xs badge-square">
                       {skill.category === 'Technology' && <Code className="mr-1 h-3 w-3" />}
                       {skill.category === 'Soft Skill' && <Users className="mr-1 h-3 w-3" />}
                       {skill.category === 'Hard Skill' && <Brain className="mr-1 h-3 w-3" />}
@@ -298,7 +293,7 @@ export default function SkillsManagement() {
                 <div className="mt-1">
                   <Badge 
                     variant={skill.marketDemand === 'High' ? 'default' : skill.marketDemand === 'Medium' ? 'secondary' : 'outline'} 
-                    className="text-xs"
+                    className="text-xs badge-square"
                   >
                     {skill.marketDemand || 'N/A'}
                   </Badge>
@@ -310,7 +305,7 @@ export default function SkillsManagement() {
                 <div className="flex flex-wrap gap-1 mt-1">
                   {skill.aliases && skill.aliases.length > 0 ? (
                     skill.aliases.map((alias, index) => (
-                      <Badge key={index} variant="outline" className="text-xs">
+                      <Badge key={index} variant="outline" className="text-xs badge-square">
                         {alias}
                       </Badge>
                     ))
@@ -333,7 +328,7 @@ export default function SkillsManagement() {
                 <div className="flex flex-wrap gap-1 mt-1">
                   {skill.childSkills && skill.childSkills.length > 0 ? (
                     skill.childSkills.map((childSkill, index) => (
-                      <Badge key={index} variant="outline" className="text-xs">
+                      <Badge key={index} variant="outline" className="text-xs badge-square">
                         {childSkill}
                       </Badge>
                     ))
@@ -348,7 +343,7 @@ export default function SkillsManagement() {
                 <div className="flex flex-wrap gap-1 mt-1">
                   {skill.ecosystem && skill.ecosystem.length > 0 ? (
                     skill.ecosystem.map((tech, index) => (
-                      <Badge key={index} variant="secondary" className="text-xs">
+                      <Badge key={index} variant="secondary" className="text-xs badge-square">
                         {tech}
                       </Badge>
                     ))
@@ -411,7 +406,7 @@ export default function SkillsManagement() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 admin-interface">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -527,7 +522,6 @@ export default function SkillsManagement() {
                 <TableHead>Category</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Market Demand</TableHead>
-                <TableHead>Verified</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right pr-6">Actions</TableHead>
               </TableRow>
@@ -535,7 +529,7 @@ export default function SkillsManagement() {
             <TableBody>
               {filteredSkills.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center">
+                  <TableCell colSpan={6} className="h-24 text-center">
                     <div className="text-muted-foreground">
                       {searchTerm || categoryFilter !== "all" 
                         ? "No skills match your search criteria."
@@ -558,7 +552,7 @@ export default function SkillsManagement() {
                       </div>
                     </TableCell>
                     <TableCell className="py-2">
-                      <Badge variant={skill.category === 'Technology' ? 'default' : skill.category === 'Soft Skill' ? 'secondary' : 'outline'} className="text-xs">
+                      <Badge variant={skill.category === 'Technology' ? 'default' : skill.category === 'Soft Skill' ? 'secondary' : 'outline'} className="text-xs badge-square">
                         {skill.category === 'Technology' ? (
                           <Code className="mr-1 h-3 w-3" />
                         ) : skill.category === 'Soft Skill' ? (
@@ -571,7 +565,7 @@ export default function SkillsManagement() {
                     </TableCell>
                     <TableCell className="py-2">
                       {skill.skillType && (
-                        <Badge variant="outline" className="text-xs">
+                        <Badge variant="outline" className="text-xs badge-square">
                           {skill.skillType}
                         </Badge>
                       )}
@@ -580,19 +574,14 @@ export default function SkillsManagement() {
                       {skill.marketDemand && (
                         <Badge 
                           variant={skill.marketDemand === 'High' ? 'default' : skill.marketDemand === 'Medium' ? 'secondary' : 'outline'} 
-                          className="text-xs"
+                          className="text-xs badge-square"
                         >
                           {skill.marketDemand}
                         </Badge>
                       )}
                     </TableCell>
                     <TableCell className="py-2">
-                      <Badge variant={skill.verified ? "default" : "outline"} className="text-xs">
-                        {skill.verified ? "✓ Verified" : "Unverified"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="py-2">
-                      <Badge variant={skill.isActive ? "default" : "secondary"} className="text-xs">
+                      <Badge variant={skill.isActive ? "default" : "secondary"} className="text-xs badge-square">
                         {skill.isActive ? "Active" : "Inactive"}
                       </Badge>
                     </TableCell>
