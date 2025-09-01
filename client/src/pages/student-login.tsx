@@ -42,7 +42,7 @@ export default function StudentLogin() {
       setShowOtpLogin(true);
       toast({
         title: "Registration Successful!",
-        description: `Your 4-digit code is: ${data.otp || 'Check your email'}`,
+        description: `Your 4-digit login code is: ${data.otp}`,
         duration: 8000,
       });
     },
@@ -88,8 +88,8 @@ export default function StudentLogin() {
     onSuccess: (data) => {
       setRegistrationOtp(data.otp || "");
       toast({
-        title: "New Code Sent",
-        description: `Your new 4-digit code is: ${data.otp || 'Check your email'}`,
+        title: "New Code Generated",
+        description: `Your new 4-digit login code is: ${data.otp}`,
         duration: 8000,
       });
     },
@@ -185,7 +185,7 @@ export default function StudentLogin() {
               Enter Login Code
             </h1>
             <p className="mt-2 text-sm sm:text-base text-gray-600 dark:text-gray-400 px-2">
-              We sent a 4-digit code to {otpEmail}
+              Your 4-digit login code for {otpEmail}
             </p>
             {registrationOtp && (
               <div className="mt-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">

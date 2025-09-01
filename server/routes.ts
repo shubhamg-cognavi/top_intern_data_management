@@ -96,17 +96,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userAgent: req.get('User-Agent')
       });
 
-      // In development, include OTP in response (in production, send via email/SMS)
+      // Temporarily include OTP in response for both dev and production
+      // TODO: Replace with proper email/SMS service in production
       res.status(201).json({
-        message: 'Registration successful. Please check your email for the 4-digit login code.',
+        message: 'Registration successful. Your 4-digit login code is displayed below.',
         student: {
           id: student.id,
           email: student.email,
           name: student.name,
           status: student.status
         },
-        // Include OTP in response for development (remove in production)
-        otp: process.env.NODE_ENV === 'development' ? otp : undefined
+        // Show OTP in response until email integration is ready
+        otp: otp
       });
     } catch (error: any) {
       console.error('Student registration error:', error);
@@ -182,9 +183,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const otp = await storage.createOrUpdateOTP(email);
 
       res.status(200).json({
-        message: 'New 4-digit code sent. Please check your email.',
-        // Include OTP in response for development (remove in production)
-        otp: process.env.NODE_ENV === 'development' ? otp : undefined
+        message: 'New 4-digit code generated. Your login code is displayed below.',
+        // Show OTP in response until email integration is ready
+        otp: otp
       });
     } catch (error: any) {
       console.error('Resend OTP error:', error);
