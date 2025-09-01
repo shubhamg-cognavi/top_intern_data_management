@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -176,15 +177,17 @@ export default function SkillsManagement() {
   // Filter skills
   const filteredSkills = skills.filter(skill => {
     const matchesSearch = skill.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         (skill.subcategory && skill.subcategory.toLowerCase().includes(searchTerm.toLowerCase()));
+                         (skill.description && skill.description.toLowerCase().includes(searchTerm.toLowerCase())) ||
+                         (skill.skillType && skill.skillType.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesCategory = categoryFilter === "all" || skill.category === categoryFilter;
     return matchesSearch && matchesCategory;
   });
 
   const skillStats = {
     total: skills.length,
-    technical: skills.filter(s => s.category === "technical").length,
-    soft: skills.filter(s => s.category === "soft").length,
+    technology: skills.filter(s => s.category === "Technology").length,
+    soft: skills.filter(s => s.category === "Soft Skill").length,
+    hard: skills.filter(s => s.category === "Hard Skill").length,
     active: skills.filter(s => s.isActive).length,
   };
 
@@ -282,8 +285,8 @@ export default function SkillsManagement() {
             <div className="flex items-center space-x-2">
               <Code className="h-5 w-5 text-blue-600" />
               <div>
-                <p className="text-sm font-medium">Technical</p>
-                <p className="text-2xl font-bold">{skillStats.technical}</p>
+                <p className="text-sm font-medium">Technology</p>
+                <p className="text-2xl font-bold">{skillStats.technology}</p>
               </div>
             </div>
           </CardContent>
@@ -295,6 +298,17 @@ export default function SkillsManagement() {
               <div>
                 <p className="text-sm font-medium">Soft Skills</p>
                 <p className="text-2xl font-bold">{skillStats.soft}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-2">
+              <Brain className="h-5 w-5 text-purple-600" />
+              <div>
+                <p className="text-sm font-medium">Hard Skills</p>
+                <p className="text-2xl font-bold">{skillStats.hard}</p>
               </div>
             </div>
           </CardContent>
@@ -317,7 +331,7 @@ export default function SkillsManagement() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
           <Input
-            placeholder="Search skills by name or subcategory..."
+            placeholder="Search skills by name, description, or type..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
@@ -330,81 +344,123 @@ export default function SkillsManagement() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Categories</SelectItem>
-            <SelectItem value="technical">Technical</SelectItem>
-            <SelectItem value="soft">Soft Skills</SelectItem>
+            <SelectItem value="Technology">Technology</SelectItem>
+            <SelectItem value="Soft Skill">Soft Skills</SelectItem>
+            <SelectItem value="Hard Skill">Hard Skills</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      {/* Skills List */}
+      {/* Skills Table */}
       <Card>
-        <CardHeader>
+        <CardHeader className="pb-3">
           <CardTitle className="text-lg">Skills Database ({filteredSkills.length})</CardTitle>
         </CardHeader>
-        <CardContent>
-          {filteredSkills.length === 0 ? (
-            <Alert>
-              <AlertDescription>
-                {searchTerm || categoryFilter !== "all" 
-                  ? "No skills match your search criteria."
-                  : "No skills found. Create your first skill to get started."
-                }
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <div className="space-y-3">
-              {filteredSkills.map((skill) => (
-                <div
-                  key={skill.id}
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50"
-                >
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-3">
-                      <h4 className="font-medium">{skill.name}</h4>
-                      <Badge variant={skill.category === "technical" ? "default" : "secondary"}>
-                        {skill.category}
-                      </Badge>
-                      {skill.subcategory && (
-                        <Badge variant="outline">{skill.subcategory}</Badge>
-                      )}
-                      {!skill.isActive && (
-                        <Badge variant="destructive">Inactive</Badge>
-                      )}
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[250px] pl-6">Name</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Market Demand</TableHead>
+                <TableHead>Verified</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right pr-6">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredSkills.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="h-24 text-center">
+                    <div className="text-muted-foreground">
+                      {searchTerm || categoryFilter !== "all" 
+                        ? "No skills match your search criteria."
+                        : "No skills found. Create your first skill to get started."
+                      }
                     </div>
-                    {((skill.relevantCourses?.length ?? 0) > 0 || (skill.relevantRoles?.length ?? 0) > 0) && (
-                      <div className="mt-2 text-sm text-muted-foreground">
-                        {(skill.relevantCourses?.length ?? 0) > 0 && (
-                          <span>Courses: {skill.relevantCourses?.length ?? 0}</span>
-                        )}
-                        {(skill.relevantRoles?.length ?? 0) > 0 && (
-                          <span className="ml-4">Roles: {skill.relevantRoles?.length ?? 0}</span>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredSkills.map((skill) => (
+                  <TableRow key={skill.id} className="h-14 hover:bg-muted/50">
+                    <TableCell className="font-medium py-2 pl-6">
+                      <div>
+                        <div className="font-semibold text-sm">{skill.name}</div>
+                        {skill.description && (
+                          <div className="text-xs text-muted-foreground truncate max-w-[200px]">
+                            {skill.description}
+                          </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleEdit(skill)}
-                      data-testid={`button-edit-skill-${skill.id}`}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => deleteSkillMutation.mutate(skill.id)}
-                      disabled={deleteSkillMutation.isPending}
-                      data-testid={`button-delete-skill-${skill.id}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                    </TableCell>
+                    <TableCell className="py-2">
+                      <Badge variant={skill.category === 'Technology' ? 'default' : skill.category === 'Soft Skill' ? 'secondary' : 'outline'} className="text-xs">
+                        {skill.category === 'Technology' ? (
+                          <Code className="mr-1 h-3 w-3" />
+                        ) : skill.category === 'Soft Skill' ? (
+                          <Users className="mr-1 h-3 w-3" />
+                        ) : (
+                          <Brain className="mr-1 h-3 w-3" />
+                        )}
+                        {skill.category}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="py-2">
+                      {skill.skillType && (
+                        <Badge variant="outline" className="text-xs">
+                          {skill.skillType}
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="py-2">
+                      {skill.marketDemand && (
+                        <Badge 
+                          variant={skill.marketDemand === 'High' ? 'default' : skill.marketDemand === 'Medium' ? 'secondary' : 'outline'} 
+                          className="text-xs"
+                        >
+                          {skill.marketDemand}
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="py-2">
+                      <Badge variant={skill.verified ? "default" : "outline"} className="text-xs">
+                        {skill.verified ? "✓ Verified" : "Unverified"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="py-2">
+                      <Badge variant={skill.isActive ? "default" : "secondary"} className="text-xs">
+                        {skill.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right py-2 pr-6">
+                      <div className="flex justify-end space-x-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEdit(skill)}
+                          data-testid={`button-edit-${skill.name.toLowerCase().replace(/\s+/g, '-')}`}
+                          className="h-8 w-8 p-0"
+                        >
+                          <Edit className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => deleteSkillMutation.mutate(skill.id)}
+                          disabled={deleteSkillMutation.isPending}
+                          data-testid={`button-delete-${skill.name.toLowerCase().replace(/\s+/g, '-')}`}
+                          className="h-8 w-8 p-0"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 

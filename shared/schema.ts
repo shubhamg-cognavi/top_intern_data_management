@@ -192,10 +192,14 @@ export const skillsMaster = pgTable("skills_master", {
   childSkills: jsonb("child_skills").$type<string[]>().default([]), // Array of child skill names
   ecosystem: jsonb("ecosystem").$type<string[]>().default([]), // Related technologies/tools
   careerPaths: jsonb("career_paths").$type<string[]>().default([]), // Relevant career paths
+  // milestones: jsonb("milestones").$type<Array<{level: string; text: string}>>().default([]), // Skill milestones by level
+  // assessments: jsonb("assessments").$type<string[]>().default([]), // Assessment methods
   relevantCourses: jsonb("relevant_courses").$type<string[]>().default([]), // Course IDs where this skill is relevant
   relevantRoles: jsonb("relevant_roles").$type<string[]>().default([]), // Role types where this skill is relevant
+  // isHidden: boolean("is_hidden").default(false), // Hide from skill selection
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
+  // lastUpdated: timestamp("last_updated").defaultNow(),
 });
 
 // Interview requests table for dashboard
