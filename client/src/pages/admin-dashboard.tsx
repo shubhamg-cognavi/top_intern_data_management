@@ -185,12 +185,8 @@ export default function AdminDashboard() {
           </div>
 
           {/* Dashboard Tabs */}
-          <Tabs defaultValue="activity-logs" className="space-y-6">
+          <Tabs defaultValue="list" className="space-y-6">
             <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:grid-cols-5">
-              <TabsTrigger value="activity-logs" className="flex items-center space-x-2" data-testid="tab-activity-logs">
-                <Activity className="h-4 w-4" />
-                <span>Activity Logs</span>
-              </TabsTrigger>
               <TabsTrigger value="list" className="flex items-center space-x-2" data-testid="tab-list">
                 <BarChart3 className="h-4 w-4" />
                 <span>Student List</span>
@@ -202,6 +198,10 @@ export default function AdminDashboard() {
               <TabsTrigger value="table" className="flex items-center space-x-2" data-testid="tab-table">
                 <Table className="h-4 w-4" />
                 <span>Table View</span>
+              </TabsTrigger>
+              <TabsTrigger value="activity-logs" className="flex items-center space-x-2" data-testid="tab-activity-logs">
+                <Activity className="h-4 w-4" />
+                <span>Activity Logs</span>
               </TabsTrigger>
               <TabsTrigger value="notifications" className="flex items-center space-x-2" data-testid="tab-notifications">
                 <Bell className="h-4 w-4" />
