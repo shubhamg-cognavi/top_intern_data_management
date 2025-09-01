@@ -61,6 +61,16 @@ export default function StudentDashboard() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editFormData, setEditFormData] = useState<any>({});
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showProjectModal, setShowProjectModal] = useState(false);
+  const [editingProject, setEditingProject] = useState<any>(null);
+  const [projectFormData, setProjectFormData] = useState({
+    title: '',
+    description: '',
+    skillsUsed: '',
+    link: '',
+    fileUrl: '',
+    fileName: ''
+  });
 
   // Fetch notifications and listen for new ones
   const { data: notifications = [] } = useQuery({
@@ -316,6 +326,151 @@ export default function StudentDashboard() {
       languages: editFormData.languages || [],
     };
     updateProfileMutation.mutate(profileData);
+  };
+
+  // Project management handlers
+  const addProjectMutation = useMutation({
+    mutationFn: async (projectData: any) => {
+      const token = localStorage.getItem('studentToken');
+      const response = await fetch('/api/student/projects', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(projectData),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to add project');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
+      setShowProjectModal(false);
+      setProjectFormData({ title: '', description: '', skillsUsed: '', link: '', fileUrl: '', fileName: '' });
+      toast({
+        title: "Project Added",
+        description: "Your project has been added successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add project. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateProjectMutation = useMutation({
+    mutationFn: async ({ projectId, projectData }: { projectId: string; projectData: any }) => {
+      const token = localStorage.getItem('studentToken');
+      const response = await fetch(`/api/student/projects/${projectId}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(projectData),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to update project');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
+      setShowProjectModal(false);
+      setEditingProject(null);
+      setProjectFormData({ title: '', description: '', skillsUsed: '', link: '', fileUrl: '', fileName: '' });
+      toast({
+        title: "Project Updated",
+        description: "Your project has been updated successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update project. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteProjectMutation = useMutation({
+    mutationFn: async (projectId: string) => {
+      const token = localStorage.getItem('studentToken');
+      const response = await fetch(`/api/student/projects/${projectId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Failed to delete project');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
+      toast({
+        title: "Project Deleted",
+        description: "Your project has been deleted successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete project. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleEditProject = (project: any) => {
+    setEditingProject(project);
+    setProjectFormData({
+      title: project.title || '',
+      description: project.description || '',
+      skillsUsed: project.skillsUsed ? project.skillsUsed.join(', ') : '',
+      link: project.link || '',
+      fileUrl: project.fileUrl || '',
+      fileName: project.fileName || ''
+    });
+    setShowProjectModal(true);
+  };
+
+  const handleDeleteProject = (projectId: string) => {
+    if (window.confirm('Are you sure you want to delete this project?')) {
+      deleteProjectMutation.mutate(projectId);
+    }
+  };
+
+  const handleProjectSubmit = () => {
+    if (!projectFormData.title || !projectFormData.description) {
+      toast({
+        title: "Error",
+        description: "Please fill in both title and description.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const projectData = {
+      title: projectFormData.title,
+      description: projectFormData.description,
+      skillsUsed: projectFormData.skillsUsed ? projectFormData.skillsUsed.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
+      link: projectFormData.link || null,
+      fileUrl: projectFormData.fileUrl || null,
+      fileName: projectFormData.fileName || null
+    };
+
+    if (editingProject) {
+      updateProjectMutation.mutate({ projectId: editingProject.id, projectData });
+    } else {
+      addProjectMutation.mutate(projectData);
+    }
   };
 
   if (isLoading) {
@@ -969,41 +1124,94 @@ export default function StudentDashboard() {
                   {/* Projects */}
                   <Card>
                     <CardHeader>
-                      <CardTitle>Proof of Work: Projects</CardTitle>
+                      <div className="flex items-center justify-between">
+                        <CardTitle>Proof of Work: Projects</CardTitle>
+                        <Button 
+                          size="sm" 
+                          onClick={() => setShowProjectModal(true)}
+                          data-testid="button-add-project"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add Project
+                        </Button>
+                      </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {student?.projects && student.projects.length > 0 ? 
                         student.projects.map((project: any, index: number) => (
-                          <div key={index} className="flex space-x-4">
-                            <div className={`w-12 h-12 ${mockProjects[index]?.color || 'bg-primary'} text-white flex items-center justify-center font-bold`}>
+                          <div key={project.id || index} className="flex space-x-4 p-4 border rounded-lg">
+                            <div className="w-12 h-12 bg-primary text-white flex items-center justify-center font-bold rounded">
                               {index + 1}
                             </div>
                             <div className="flex-1">
-                              <h4 className="font-medium">{project.title}</h4>
-                              <p className="text-sm text-muted-foreground">{project.description}</p>
-                              {project.link && (
-                                <Button variant="link" className="p-0 h-auto text-primary">
-                                  View Case Study →
-                                </Button>
-                              )}
+                              <div className="flex items-start justify-between">
+                                <div className="flex-1">
+                                  <h4 className="font-medium">{project.title}</h4>
+                                  <p className="text-sm text-muted-foreground mt-1">{project.description}</p>
+                                  {project.skillsUsed && project.skillsUsed.length > 0 && (
+                                    <div className="flex flex-wrap gap-1 mt-2">
+                                      {project.skillsUsed.slice(0, 5).map((skill: string, skillIndex: number) => (
+                                        <Badge key={skillIndex} variant="secondary" className="text-xs">
+                                          {skill}
+                                        </Badge>
+                                      ))}
+                                      {project.skillsUsed.length > 5 && (
+                                        <Badge variant="outline" className="text-xs">
+                                          +{project.skillsUsed.length - 5} more
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  )}
+                                  <div className="flex items-center space-x-4 mt-2">
+                                    {project.link && (
+                                      <Button variant="link" className="p-0 h-auto text-primary" asChild>
+                                        <a href={project.link} target="_blank" rel="noopener noreferrer">
+                                          <ExternalLink className="h-3 w-3 mr-1" />
+                                          View Project
+                                        </a>
+                                      </Button>
+                                    )}
+                                    {project.fileUrl && (
+                                      <Button variant="link" className="p-0 h-auto text-primary" asChild>
+                                        <a href={project.fileUrl} target="_blank" rel="noopener noreferrer">
+                                          View File
+                                        </a>
+                                      </Button>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm"
+                                    onClick={() => handleEditProject(project)}
+                                    data-testid={`button-edit-project-${index}`}
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm"
+                                    onClick={() => handleDeleteProject(project.id)}
+                                    data-testid={`button-delete-project-${index}`}
+                                  >
+                                    <X className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </div>
                             </div>
                           </div>
-                        )) :
-                        mockProjects.map((project, index) => (
-                          <div key={index} className="flex space-x-4">
-                            <div className={`w-12 h-12 ${project.color} text-white flex items-center justify-center font-bold`}>
-                              {index + 1}
-                            </div>
-                            <div className="flex-1">
-                              <h4 className="font-medium">{project.title}</h4>
-                              <p className="text-sm text-muted-foreground">{project.description}</p>
-                              <Button variant="link" className="p-0 h-auto text-primary">
-                                View Case Study →
-                              </Button>
-                            </div>
-                          </div>
-                        ))
-                      }
+                        )) : (
+                        <div className="text-center py-8 text-muted-foreground">
+                          <Briefcase className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                          <p className="text-lg font-medium mb-2">No projects added yet</p>
+                          <p className="text-sm mb-4">Showcase your work by adding projects that demonstrate your skills</p>
+                          <Button onClick={() => setShowProjectModal(true)}>
+                            <Plus className="h-4 w-4 mr-2" />
+                            Add Your First Project
+                          </Button>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
 
@@ -1848,6 +2056,136 @@ export default function StudentDashboard() {
               data-testid="button-save-profile"
             >
               {updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Project Modal */}
+      <Dialog open={showProjectModal} onOpenChange={setShowProjectModal}>
+        <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {editingProject ? 'Edit Project' : 'Add New Project'}
+            </DialogTitle>
+            <DialogDescription>
+              {editingProject 
+                ? 'Update your project details below.' 
+                : 'Showcase your work by adding a new project to your portfolio.'
+              }
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-6 py-4">
+            <div className="grid grid-cols-1 gap-4">
+              <div>
+                <Label htmlFor="project-title">Project Title *</Label>
+                <Input
+                  id="project-title"
+                  placeholder="E-commerce Website with React"
+                  value={projectFormData.title}
+                  onChange={(e) => setProjectFormData(prev => ({ ...prev, title: e.target.value }))}
+                  data-testid="input-project-title"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="project-description">Description *</Label>
+                <textarea
+                  id="project-description"
+                  className="w-full p-3 border rounded-md resize-y min-h-[100px] max-h-[200px]"
+                  placeholder="Describe your project, the technologies used, challenges overcome, and key features..."
+                  value={projectFormData.description}
+                  onChange={(e) => setProjectFormData(prev => ({ ...prev, description: e.target.value }))}
+                  data-testid="textarea-project-description"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="project-skills">Skills Used</Label>
+                <Input
+                  id="project-skills"
+                  placeholder="React, Node.js, MongoDB, Express (comma-separated)"
+                  value={projectFormData.skillsUsed}
+                  onChange={(e) => setProjectFormData(prev => ({ ...prev, skillsUsed: e.target.value }))}
+                  data-testid="input-project-skills"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  List the technologies, frameworks, and skills you used (comma-separated)
+                </p>
+              </div>
+              
+              <div>
+                <Label htmlFor="project-link">Project Link (Optional)</Label>
+                <Input
+                  id="project-link"
+                  placeholder="https://github.com/username/project or https://myproject.com"
+                  value={projectFormData.link}
+                  onChange={(e) => setProjectFormData(prev => ({ ...prev, link: e.target.value }))}
+                  data-testid="input-project-link"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Link to your project repository, live demo, or portfolio
+                </p>
+              </div>
+              
+              <div>
+                <Label htmlFor="project-file-url">File URL (Optional)</Label>
+                <Input
+                  id="project-file-url"
+                  placeholder="https://drive.google.com/file/d/... or https://..."
+                  value={projectFormData.fileUrl}
+                  onChange={(e) => setProjectFormData(prev => ({ ...prev, fileUrl: e.target.value }))}
+                  data-testid="input-project-file-url"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Link to project documentation, presentation, or additional files
+                </p>
+              </div>
+              
+              {projectFormData.fileUrl && (
+                <div>
+                  <Label htmlFor="project-file-name">File Name (Optional)</Label>
+                  <Input
+                    id="project-file-name"
+                    placeholder="Project Documentation.pdf"
+                    value={projectFormData.fileName}
+                    onChange={(e) => setProjectFormData(prev => ({ ...prev, fileName: e.target.value }))}
+                    data-testid="input-project-file-name"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Display name for the file link
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+          
+          <DialogFooter className="flex justify-end space-x-2 pt-4">
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setShowProjectModal(false);
+                setEditingProject(null);
+                setProjectFormData({ title: '', description: '', skillsUsed: '', link: '', fileUrl: '', fileName: '' });
+              }}
+              data-testid="button-project-cancel"
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleProjectSubmit}
+              disabled={addProjectMutation.isPending || updateProjectMutation.isPending}
+              data-testid="button-project-save"
+            >
+              {addProjectMutation.isPending || updateProjectMutation.isPending ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  {editingProject ? 'Updating...' : 'Adding...'}
+                </>
+              ) : (
+                editingProject ? 'Update Project' : 'Add Project'
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

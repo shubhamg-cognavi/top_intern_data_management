@@ -139,6 +139,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update last login
       await storage.updateStudentLastLogin(student.id);
 
+      // Log activity
+      await storage.createActivityLog({
+        studentId: student.id,
+        activityType: 'student_login',
+        description: `Student ${student.name} logged in`,
+        metadata: { email: student.email, loginMethod: 'otp' },
+        ipAddress: req.ip || '',
+        userAgent: req.get('User-Agent') || ''
+      });
+
       // Generate JWT token
       const token = jwt.sign(
         { 
@@ -462,6 +472,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         validatedData.resumeUrl = `/uploads/${fileName}`;
         validatedData.resumeFileName = req.file.originalname;
+        
+        // Log resume upload activity for new students
+        setTimeout(async () => {
+          try {
+            await storage.createActivityLog({
+              studentId: student.id,
+              activityType: 'resume_uploaded',
+              description: `${student.name || student.email} uploaded resume during registration`,
+              metadata: { fileName: req.file?.originalname || '', fileSize: req.file?.size || 0 },
+              ipAddress: req.ip || '',
+              userAgent: req.get('User-Agent') || ''
+            });
+          } catch (error) {
+            console.error('Error logging resume upload:', error);
+          }
+        }, 100);
       }
 
       const student = await storage.createStudent(validatedData);
@@ -914,10 +940,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Activity logs routes
-  app.get("/api/admin/activity-logs", verifyToken, async (req, res) => {
+  app.get("/api/admin/activity-logs/:limit?", verifyToken, async (req, res) => {
     try {
-      const { limit } = req.query;
-      const limitNum = limit && typeof limit === 'string' ? parseInt(limit, 10) : 50;
+      const { limit: paramLimit } = req.params;
+      const { limit: queryLimit } = req.query;
+      const limitNum = paramLimit ? parseInt(paramLimit, 10) : 
+                       (queryLimit && typeof queryLimit === 'string' ? parseInt(queryLimit, 10) : 50);
       
       const logs = await storage.getActivityLogs(limitNum);
       res.json(logs);
@@ -1407,9 +1435,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         studentId: req.student.id,
         activityType: 'profile_updated',
         description: `Student ${updatedStudent?.name || updatedStudent?.email} updated their profile`,
-        metadata: { changes: Object.keys(updateData), studentEmail: updatedStudent?.email },
-        ipAddress: req.ip,
-        userAgent: req.get('User-Agent')
+        metadata: { changes: Object.keys(updateData), studentEmail: updatedStudent?.email || '' },
+        ipAddress: req.ip || '',
+        userAgent: req.get('User-Agent') || ''
       });
       
       // Notify all admins about the profile update
@@ -1428,6 +1456,201 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error('Error updating student profile:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Project management routes for students
+  
+  // Add project
+  app.post("/api/student/projects", verifyStudentToken, async (req: any, res) => {
+    try {
+      const { title, description, skillsUsed, link, fileUrl, fileName } = req.body;
+      
+      if (!title || !description) {
+        return res.status(400).json({ message: "Title and description are required" });
+      }
+
+      const student = await storage.getStudent(req.student.id);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      const newProject = {
+        id: Date.now().toString() + Math.random().toString(36).substring(2),
+        title,
+        description,
+        skillsUsed: skillsUsed || [],
+        link: link || null,
+        fileUrl: fileUrl || null,
+        fileName: fileName || null,
+        createdAt: new Date().toISOString()
+      };
+
+      const currentProjects = student.projects || [];
+      const updatedProjects = [...currentProjects, newProject];
+
+      await storage.updateStudent(req.student.id, {
+        projects: updatedProjects,
+        updatedAt: new Date()
+      });
+
+      // Log activity
+      await storage.createActivityLog({
+        studentId: req.student.id,
+        activityType: 'project_added',
+        description: `${student.name} added project: ${title}`,
+        metadata: { 
+          projectId: newProject.id, 
+          projectTitle: title, 
+          skillsUsed: skillsUsed || [],
+          hasLink: !!link,
+          hasFile: !!fileUrl
+        },
+        ipAddress: req.ip || '',
+        userAgent: req.get('User-Agent') || ''
+      });
+
+      res.json({ 
+        message: "Project added successfully", 
+        project: newProject,
+        totalProjects: updatedProjects.length 
+      });
+    } catch (error) {
+      console.error('Error adding project:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Update project
+  app.put("/api/student/projects/:projectId", verifyStudentToken, async (req: any, res) => {
+    try {
+      const { projectId } = req.params;
+      const { title, description, skillsUsed, link, fileUrl, fileName } = req.body;
+
+      if (!title || !description) {
+        return res.status(400).json({ message: "Title and description are required" });
+      }
+
+      const student = await storage.getStudent(req.student.id);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      const currentProjects = student.projects || [];
+      const projectIndex = currentProjects.findIndex((p: any) => p.id === projectId);
+      
+      if (projectIndex === -1) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      const oldProject = currentProjects[projectIndex];
+      const updatedProject = {
+        ...oldProject,
+        title,
+        description,
+        skillsUsed: skillsUsed || [],
+        link: link || null,
+        fileUrl: fileUrl || null,
+        fileName: fileName || null,
+        updatedAt: new Date().toISOString()
+      };
+
+      const updatedProjects = [...currentProjects];
+      updatedProjects[projectIndex] = updatedProject;
+
+      await storage.updateStudent(req.student.id, {
+        projects: updatedProjects,
+        updatedAt: new Date()
+      });
+
+      // Log activity
+      await storage.createActivityLog({
+        studentId: req.student.id,
+        activityType: 'project_updated',
+        description: `${student.name} updated project: ${title}`,
+        metadata: { 
+          projectId: projectId, 
+          projectTitle: title,
+          oldTitle: oldProject.title,
+          skillsUsed: skillsUsed || [],
+          hasLink: !!link,
+          hasFile: !!fileUrl
+        },
+        ipAddress: req.ip || '',
+        userAgent: req.get('User-Agent') || ''
+      });
+
+      res.json({ 
+        message: "Project updated successfully", 
+        project: updatedProject 
+      });
+    } catch (error) {
+      console.error('Error updating project:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Delete project
+  app.delete("/api/student/projects/:projectId", verifyStudentToken, async (req: any, res) => {
+    try {
+      const { projectId } = req.params;
+
+      const student = await storage.getStudent(req.student.id);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      const currentProjects = student.projects || [];
+      const projectToDelete = currentProjects.find((p: any) => p.id === projectId);
+      
+      if (!projectToDelete) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      const updatedProjects = currentProjects.filter((p: any) => p.id !== projectId);
+
+      await storage.updateStudent(req.student.id, {
+        projects: updatedProjects,
+        updatedAt: new Date()
+      });
+
+      // Log activity
+      await storage.createActivityLog({
+        studentId: req.student.id,
+        activityType: 'project_deleted',
+        description: `${student.name} deleted project: ${projectToDelete.title}`,
+        metadata: { 
+          projectId: projectId, 
+          projectTitle: projectToDelete.title,
+          skillsUsed: projectToDelete.skillsUsed || []
+        },
+        ipAddress: req.ip || '',
+        userAgent: req.get('User-Agent') || ''
+      });
+
+      res.json({ 
+        message: "Project deleted successfully",
+        totalProjects: updatedProjects.length 
+      });
+    } catch (error) {
+      console.error('Error deleting project:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Get student's projects
+  app.get("/api/student/projects", verifyStudentToken, async (req: any, res) => {
+    try {
+      const student = await storage.getStudent(req.student.id);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      const projects = student.projects || [];
+      res.json(projects);
+    } catch (error) {
+      console.error('Error fetching projects:', error);
       res.status(500).json({ message: "Internal server error" });
     }
   });
