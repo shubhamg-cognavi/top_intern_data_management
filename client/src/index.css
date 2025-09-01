@@ -210,6 +210,19 @@
   animation: skillRemoved 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Progress bar without rounded edges */
+[data-testid="progress-form"] * {
+  border-radius: 0 !important;
+}
+
+.progress-bar {
+  border-radius: 0 !important;
+}
+
+.progress-bar * {
+  border-radius: 0 !important;
+}
+
 /* Trending indicator animation */
 @keyframes trending {
   0%, 100% {

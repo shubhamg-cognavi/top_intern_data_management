@@ -8,7 +8,6 @@ import SkillsSelectionStep from "@/components/student-form/skills-selection-step
 import AvailabilityStep from "@/components/student-form/availability-step";
 import ProjectsStep from "@/components/student-form/projects-step";
 import ResumeStep from "@/components/student-form/resume-step";
-import WelcomePopup from "@/components/welcome-popup";
 import { ChevronLeft, ChevronRight, Check, Compass } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
@@ -105,20 +104,6 @@ const steps = [
 export default function StudentForm() {
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState<StudentFormData>(initialFormData);
-  const [showWelcomePopup, setShowWelcomePopup] = useState(true);
-
-  // Show welcome popup on first visit
-  useEffect(() => {
-    const hasSeenWelcome = localStorage.getItem('cognaviWelcomeSeen');
-    if (!hasSeenWelcome) {
-      setShowWelcomePopup(true);
-    }
-  }, []);
-
-  const handleCloseWelcome = () => {
-    setShowWelcomePopup(false);
-    localStorage.setItem('cognaviWelcomeSeen', 'true');
-  };
 
   const progress = ((currentStep + 1) / steps.length) * 100;
   const CurrentStepComponent = steps[currentStep].component;
@@ -228,11 +213,6 @@ export default function StudentForm() {
         </div>
       </div>
 
-      {/* Welcome Popup */}
-      <WelcomePopup 
-        isOpen={showWelcomePopup} 
-        onClose={handleCloseWelcome} 
-      />
     </div>
   );
 }

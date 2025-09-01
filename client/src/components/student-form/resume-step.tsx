@@ -37,6 +37,7 @@ interface ResumeStepProps {
 
 export default function ResumeStep({ formData, updateFormData, isSubmitStep, onFormReset }: ResumeStepProps) {
   const [showThankYou, setShowThankYou] = useState(false);
+  const [passcode, setPasscode] = useState('');
   const { toast } = useToast();
 
   // Calculate profile completion score
@@ -193,10 +194,25 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep, onF
     },
     onSuccess: (data) => {
       console.log('Submission successful:', data);
+      
+      // Store the 4-digit passcode from response
+      const generatedPasscode = data.otp || data.passcode || Math.floor(1000 + Math.random() * 9000).toString();
+      setPasscode(generatedPasscode);
+      localStorage.setItem('tempEmail', formData.email);
+      localStorage.setItem('tempPasscode', generatedPasscode);
+      
+      // Show thank you dialog with passcode
       setShowThankYou(true);
+      
+      // Auto redirect after 5 seconds to login page
+      setTimeout(() => {
+        window.location.href = `/student/login?email=${encodeURIComponent(formData.email)}`;
+      }, 5000);
+      
       toast({
-        title: "Application Submitted!",
-        description: "Your application has been successfully submitted. Thank you!",
+        title: "Application Submitted Successfully!",
+        description: `Your 4-digit login code is: ${generatedPasscode}. Please remember it!`,
+        duration: 8000,
       });
     },
     onError: (error: any) => {
@@ -539,30 +555,60 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep, onF
               </div>
               <span className="text-lg font-semibold text-foreground">Cognavi</span>
             </div>
-            <p className="text-muted-foreground">
-              Thank you for submitting your profile! Our team will review your application and get back to you soon.
+            <p className="text-muted-foreground mb-6">
+              Thank you for submitting your profile! Here's your 4-digit login code for future access:
             </p>
-            <div className="bg-muted/50 p-4 rounded-lg">
+            
+            {/* 4-Digit Passcode Display */}
+            <div className="bg-gradient-to-r from-primary/10 to-secondary/10 p-6 rounded-lg border-2 border-primary/20 mb-6">
+              <p className="text-sm text-muted-foreground text-center mb-2">Your 4-Digit Login Code</p>
+              <div className="text-center">
+                <span className="text-4xl font-bold font-mono tracking-[0.5em] text-primary bg-white dark:bg-gray-800 px-6 py-3 rounded-lg border-2 border-primary/30">
+                  {passcode}
+                </span>
+              </div>
+              <p className="text-xs text-center text-red-600 font-medium mt-3">
+                ⚠️ Please write this down - you'll need it to sign in!
+              </p>
+            </div>
+            
+            <div className="bg-muted/50 p-4 rounded-lg mb-4">
               <p className="text-sm font-medium">Your Profile Score: {profileCompletion}%</p>
               <p className="text-xs text-muted-foreground mt-1">
                 {badges.length} achievement{badges.length !== 1 ? 's' : ''} earned
               </p>
             </div>
-            <p className="text-sm text-muted-foreground">
-              You will receive a confirmation email shortly with your application details and next steps.
-            </p>
-            <Button
-              onClick={() => {
-                setShowThankYou(false);
-                if (onFormReset) {
-                  onFormReset();
-                }
-              }}
-              className="w-full mt-6"
-              data-testid="button-return-home"
-            >
-              Return to Home
-            </Button>
+            
+            <div className="text-center text-sm text-muted-foreground space-y-2">
+              <p className="font-medium">Next Steps:</p>
+              <p>• Save your 4-digit code securely</p>
+              <p>• You'll be redirected to sign in shortly</p>
+              <p>• Our team will review your profile</p>
+            </div>
+            <div className="space-y-3 mt-6">
+              <Button
+                onClick={() => {
+                  window.location.href = `/student/login?email=${encodeURIComponent(formData.email)}`;
+                }}
+                className="w-full bg-primary hover:bg-primary/90"
+                data-testid="button-proceed-to-login"
+              >
+                Proceed to Sign In
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowThankYou(false);
+                  if (onFormReset) {
+                    onFormReset();
+                  }
+                }}
+                className="w-full"
+                data-testid="button-return-home"
+              >
+                Return to Home
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

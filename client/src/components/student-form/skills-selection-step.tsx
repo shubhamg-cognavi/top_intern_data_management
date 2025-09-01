@@ -197,9 +197,9 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                   className="pl-10"
                   data-testid="input-hard-skill-search"
                 />
-                {showHardSkillSuggestions && hardSkillSearchTerm && filteredHardSkills.length > 0 && (
+                {showHardSkillSuggestions && filteredHardSkills.length > 0 && (
                   <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                    {filteredHardSkills.slice(0, 10).map((skill) => (
+                    {filteredHardSkills.slice(0, 15).map((skill) => (
                       <button
                         key={skill.id}
                         type="button"
@@ -320,9 +320,9 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                   className="pl-10"
                   data-testid="input-soft-skill-search"
                 />
-                {showSoftSkillSuggestions && softSkillSearchTerm && filteredSoftSkills.length > 0 && (
+                {showSoftSkillSuggestions && filteredSoftSkills.length > 0 && (
                   <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                    {filteredSoftSkills.slice(0, 10).map((skill) => (
+                    {filteredSoftSkills.slice(0, 15).map((skill) => (
                       <button
                         key={skill.id}
                         type="button"
