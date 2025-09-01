@@ -12,7 +12,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { CheckCircle, User, Key, Copy, Shield } from "lucide-react";
+import { CheckCircle, User, Key, Copy, Shield, RefreshCw, Share2 } from "lucide-react";
 
 interface PersonalDetailsStepProps {
   formData: StudentFormData;
@@ -122,6 +122,65 @@ export default function PersonalDetailsStep({ formData, updateFormData }: Person
       title: "Copied!",
       description: "Information copied to clipboard.",
     });
+  };
+
+  // Reset access code mutation
+  const resetCodeMutation = useMutation({
+    mutationFn: async (studentId: string) => {
+      const response = await apiRequest('POST', '/api/student/reset-access-code', { studentId });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setTempProfile(prev => prev ? { ...prev, tempPassword: data.newTempPassword } : null);
+      toast({
+        title: "Access Code Reset!",
+        description: `Your new 4-digit code is: ${data.newTempPassword}`,
+        duration: 5000,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Reset Failed",
+        description: error.message || "Unable to reset access code. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleResetCode = () => {
+    if (tempProfile?.studentId) {
+      resetCodeMutation.mutate(tempProfile.studentId);
+    }
+  };
+
+  const handleShareProfile = () => {
+    if (!tempProfile) return;
+    
+    const shareText = `🎓 Cognavi Student Profile Created!
+
+📋 Tracking ID: ${tempProfile.studentId.slice(0, 8).toUpperCase()}
+🔐 Access Code: ${tempProfile.tempPassword}
+
+Use these credentials to:
+• Track your application status
+• Receive updates on offers  
+• Access your profile anytime
+
+🌐 Login at: ${window.location.origin}/student/login
+
+#Cognavi #StudentProfile #CareerOpportunity`;
+
+    if (navigator.share) {
+      navigator.share({
+        title: 'My Cognavi Student Profile',
+        text: shareText,
+      }).catch(() => {
+        // Fallback to clipboard if native sharing fails
+        copyToClipboard(shareText);
+      });
+    } else {
+      copyToClipboard(shareText);
+    }
   };
 
   return (
@@ -335,9 +394,21 @@ export default function PersonalDetailsStep({ formData, updateFormData }: Person
                 {/* 4-Digit Password */}
                 <Card>
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm flex items-center space-x-2">
-                      <Key className="h-4 w-4 text-orange-600" />
-                      <span>Your 4-Digit Access Code</span>
+                    <CardTitle className="text-sm flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <Key className="h-4 w-4 text-orange-600" />
+                        <span>Your 4-Digit Access Code</span>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleResetCode}
+                        disabled={resetCodeMutation.isPending}
+                        className="text-orange-600 hover:text-orange-700"
+                        data-testid="button-reset-code"
+                      >
+                        <RefreshCw className={`h-3 w-3 ${resetCodeMutation.isPending ? 'animate-spin' : ''}`} />
+                      </Button>
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="pt-0">
@@ -349,6 +420,7 @@ export default function PersonalDetailsStep({ formData, updateFormData }: Person
                         variant="ghost" 
                         size="sm" 
                         onClick={() => copyToClipboard(tempProfile.tempPassword)}
+                        data-testid="button-copy-code"
                       >
                         <Copy className="h-4 w-4" />
                       </Button>
@@ -368,13 +440,25 @@ export default function PersonalDetailsStep({ formData, updateFormData }: Person
                   </ul>
                 </div>
 
-                <Button
-                  onClick={() => setShowTempProfile(false)}
-                  className="w-full"
-                  data-testid="button-continue-profile"
-                >
-                  Continue Building Profile
-                </Button>
+                {/* Action Buttons */}
+                <div className="flex space-x-3">
+                  <Button
+                    onClick={handleShareProfile}
+                    variant="outline"
+                    className="flex-1"
+                    data-testid="button-share-profile"
+                  >
+                    <Share2 className="mr-2 h-4 w-4" />
+                    Share Profile
+                  </Button>
+                  <Button
+                    onClick={() => setShowTempProfile(false)}
+                    className="flex-1"
+                    data-testid="button-continue-profile"
+                  >
+                    Continue Building
+                  </Button>
+                </div>
               </div>
             )}
           </div>

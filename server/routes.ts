@@ -527,6 +527,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Reset temporary access code
+  app.post("/api/student/reset-access-code", async (req, res) => {
+    try {
+      const { studentId } = req.body;
+      
+      if (!studentId) {
+        return res.status(400).json({ message: "Student ID is required" });
+      }
+      
+      // Check if student exists
+      const student = await storage.getStudent(studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
+      // Generate new 4-digit access code
+      const newTempPassword = Math.floor(1000 + Math.random() * 9000).toString();
+      
+      // Update student with new temporary password
+      await storage.updateStudent(studentId, {
+        password: newTempPassword
+      });
+      
+      // Log activity
+      await storage.createActivityLog({
+        studentId: studentId,
+        activityType: 'access_code_reset',
+        description: `Access code reset for student: ${student.name} (${student.email})`,
+        metadata: { email: student.email, name: student.name },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+      
+      res.json({
+        message: "Access code reset successfully",
+        newTempPassword: newTempPassword
+      });
+    } catch (error: any) {
+      console.error('Reset access code error:', error);
+      res.status(500).json({ message: 'Failed to reset access code. Please try again.' });
+    }
+  });
+  
   // Submit student application
   app.post("/api/students", upload.single('resume'), async (req, res) => {
     try {
