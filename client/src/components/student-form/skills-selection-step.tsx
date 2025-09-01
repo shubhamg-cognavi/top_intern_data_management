@@ -49,6 +49,8 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
   const [softSkillSearchTerm, setSoftSkillSearchTerm] = useState<string>("");
   const [showHardSkillSuggestions, setShowHardSkillSuggestions] = useState<boolean>(false);
   const [showSoftSkillSuggestions, setShowSoftSkillSuggestions] = useState<boolean>(false);
+  const [showRecommendedHardSkills, setShowRecommendedHardSkills] = useState<boolean>(false);
+  const [showRecommendedSoftSkills, setShowRecommendedSoftSkills] = useState<boolean>(false);
 
   // Fetch most common hard skills
   const { data: commonHardSkills = [] } = useQuery<SkillMaster[]>({
@@ -177,7 +179,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
   const addHardSkill = (skillName?: string, isCustom?: boolean) => {
     const skill = skillName || hardSkillSearchTerm || selectedHardSkill;
-    if (!skill || formData.technicalSkills.length >= 5) return;
+    if (!skill || formData.technicalSkills.length >= 15) return;
     
     // Check if skill already exists
     const exists = formData.technicalSkills.some((existingSkill: any) => existingSkill.skillName === skill);
@@ -213,7 +215,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
   const addSoftSkill = (skillName?: string, isCustom?: boolean) => {
     const skill = skillName || softSkillSearchTerm || selectedSoftSkill;
-    if (!skill || formData.softSkills.length >= 3) return;
+    if (!skill || formData.softSkills.length >= 15) return;
     
     // Check if skill already exists
     const exists = formData.softSkills.some((existingSkill: any) => existingSkill.skillName === skill);
@@ -445,7 +447,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-medium text-foreground">Hard/Technical Skills</h3>
           <Badge variant="secondary" className="counter-bounce" data-testid="badge-hard-count">
-            {formData.technicalSkills.length}/5 selected
+            {formData.technicalSkills.length}/15 selected
           </Badge>
         </div>
 
@@ -472,13 +474,13 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                   <button
                     key={skill.id}
                     onClick={() => {
-                      if (formData.technicalSkills.length < 5) {
+                      if (formData.technicalSkills.length < 15) {
                         setSelectedHardSkill(skill.name);
                         setSelectedHardProficiency('know_about');
                         addHardSkill(skill.name);
                       }
                     }}
-                    disabled={formData.technicalSkills.length >= 5}
+                    disabled={formData.technicalSkills.length >= 15}
                     data-testid={`quick-add-recommended-hard-${skill.name}`}
                     className={cn(
                       "skill-button p-3 bg-white dark:bg-gray-800 border-2 border-green-300 dark:border-green-700",
@@ -581,13 +583,13 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                         <span className="truncate flex-1 mr-1">{skill.name}</span>
                         <button
                           onClick={() => {
-                            if (formData.technicalSkills.length < 5) {
+                            if (formData.technicalSkills.length < 15) {
                               setSelectedHardSkill(skill.name);
                               setSelectedHardProficiency('know_about');
                               addHardSkill(skill.name);
                             }
                           }}
-                          disabled={formData.technicalSkills.length >= 5 || formData.technicalSkills.some((s: any) => s.skillName === skill.name)}
+                          disabled={formData.technicalSkills.length >= 15 || formData.technicalSkills.some((s: any) => s.skillName === skill.name)}
                           className="text-blue-500 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
                           data-testid={`quick-add-ecosystem-hard-${skill.name}`}
                         >
@@ -608,12 +610,13 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
         )}
 
         {/* Add Technical Skill from Recommended List */}
-        <Card className="mb-4">
+        <Card className="mb-4 cursor-pointer" onClick={() => setShowRecommendedHardSkills(!showRecommendedHardSkills)}>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Choose from Recommended Skills</CardTitle>
+            <CardTitle className="text-sm font-medium">Choose from Recommended Skills (Click to expand)</CardTitle>
           </CardHeader>
-          <CardContent className="pt-0">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {showRecommendedHardSkills && (
+            <CardContent className="pt-0">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="relative">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -721,14 +724,15 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
               <Button 
                 onClick={() => addHardSkill()}
-                disabled={!hardSkillSearchTerm.trim() || formData.technicalSkills.length >= 5}
+                disabled={!hardSkillSearchTerm.trim() || formData.technicalSkills.length >= 15}
                 data-testid="button-add-hard-skill"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Add Skill
               </Button>
-            </div>
-          </CardContent>
+              </div>
+            </CardContent>
+          )}
         </Card>
 
         {/* Add Custom Technical Skill */}
@@ -767,7 +771,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
               <Button 
                 onClick={addCustomHardSkill}
-                disabled={!hardSkillSearchTerm.trim() || formData.technicalSkills.length >= 5}
+                disabled={!hardSkillSearchTerm.trim() || formData.technicalSkills.length >= 15}
                 variant="outline"
                 className="skill-button group"
                 data-testid="button-add-custom-hard-skill"
@@ -845,7 +849,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
             className="counter-bounce"
             data-testid="badge-soft-count"
           >
-            {formData.softSkills.length}/3 selected {formData.softSkills.length < 2 && "(minimum 2 required)"}
+            {formData.softSkills.length}/15 selected {formData.softSkills.length < 2 && "(minimum 2 required)"}
           </Badge>
         </div>
 
@@ -872,13 +876,13 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                   <button
                     key={skill.id}
                     onClick={() => {
-                      if (formData.softSkills.length < 3) {
+                      if (formData.softSkills.length < 15) {
                         setSelectedSoftSkill(skill.name);
                         setSelectedSoftProficiency('know_about');
                         addSoftSkill(skill.name);
                       }
                     }}
-                    disabled={formData.softSkills.length >= 3}
+                    disabled={formData.softSkills.length >= 15}
                     data-testid={`quick-add-recommended-soft-${skill.name}`}
                     className={cn(
                       "skill-button p-3 bg-white dark:bg-gray-800 border-2 border-purple-300 dark:border-purple-700",
@@ -979,13 +983,13 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                         <span>{skill.name}</span>
                         <button
                           onClick={() => {
-                            if (formData.softSkills.length < 3) {
+                            if (formData.softSkills.length < 15) {
                               setSelectedSoftSkill(skill.name);
                               setSelectedSoftProficiency('know_about');
                               addSoftSkill(skill.name);
                             }
                           }}
-                          disabled={formData.softSkills.length >= 3 || formData.softSkills.some(s => s.skillName === skill.name)}
+                          disabled={formData.softSkills.length >= 15 || formData.softSkills.some(s => s.skillName === skill.name)}
                           className="text-blue-500 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
                           data-testid={`quick-add-ecosystem-soft-${skill.name}`}
                         >
@@ -1006,12 +1010,13 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
         )}
 
         {/* Add Soft Skill from Recommended List */}
-        <Card className="mb-4">
+        <Card className="mb-4 cursor-pointer" onClick={() => setShowRecommendedSoftSkills(!showRecommendedSoftSkills)}>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Choose from Recommended Skills</CardTitle>
+            <CardTitle className="text-sm font-medium">Choose from Recommended Skills (Click to expand)</CardTitle>
           </CardHeader>
-          <CardContent className="pt-0">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {showRecommendedSoftSkills && (
+            <CardContent className="pt-0">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="relative">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -1119,14 +1124,15 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
               <Button 
                 onClick={() => addSoftSkill()}
-                disabled={!softSkillSearchTerm.trim() || formData.softSkills.length >= 3}
+                disabled={!softSkillSearchTerm.trim() || formData.softSkills.length >= 15}
                 data-testid="button-add-soft-skill"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Add Skill
               </Button>
-            </div>
-          </CardContent>
+              </div>
+            </CardContent>
+          )}
         </Card>
 
         {/* Add Custom Soft Skill */}
@@ -1165,7 +1171,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
               <Button 
                 onClick={addCustomSoftSkill}
-                disabled={!softSkillSearchTerm.trim() || formData.softSkills.length >= 3}
+                disabled={!softSkillSearchTerm.trim() || formData.softSkills.length >= 15}
                 variant="outline"
                 className="skill-button group"
                 data-testid="button-add-custom-soft-skill"
@@ -1239,8 +1245,8 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           <div className="text-sm text-muted-foreground space-y-2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <p>• Hard/Technical Skills: {formData.technicalSkills.length}/5 selected</p>
-                <p>• Soft Skills: {formData.softSkills.length}/3 selected (minimum 2 required)</p>
+                <p>• Hard/Technical Skills: {formData.technicalSkills.length}/15 selected</p>
+                <p>• Soft Skills: {formData.softSkills.length}/15 selected (minimum 2 required)</p>
               </div>
               <div>
                 {(formData.course || formData.degree) && (
