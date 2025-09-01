@@ -403,38 +403,6 @@ export default function ProjectsStep({ formData, updateFormData }: ProjectsStepP
         </div>
       </div>
 
-      {/* Optional Portfolio Items */}
-      <div className="space-y-6">
-        {/* Video Introduction */}
-        <Card className="p-6">
-          <h3 className="text-lg font-medium text-foreground mb-4">Video Introduction (Optional)</h3>
-          <Input
-            type="url"
-            placeholder="https://youtu.be/your-video or https://vimeo.com/your-video"
-            value={formData.videoIntro}
-            onChange={(e) => updateFormData({ videoIntro: e.target.value })}
-            data-testid="input-video-intro"
-          />
-          <p className="text-sm text-muted-foreground mt-2">
-            Share a 60-90 second video introducing yourself, your passion for technology, and career goals
-          </p>
-        </Card>
-
-        {/* Psychometric Assessment */}
-        <Card className="p-6">
-          <h3 className="text-lg font-medium text-foreground mb-4">Assessment Results (Optional)</h3>
-          <Input
-            type="url"
-            placeholder="Link to your personality/aptitude assessment results"
-            value={formData.psychometricResults}
-            onChange={(e) => updateFormData({ psychometricResults: e.target.value })}
-            data-testid="input-psychometric"
-          />
-          <p className="text-sm text-muted-foreground mt-2">
-            Link to results from personality tests, coding assessments, or aptitude evaluations
-          </p>
-        </Card>
-      </div>
 
       {/* Project Guidelines */}
       <Card className="mt-6 p-6 bg-muted/30">

@@ -120,7 +120,13 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
             {internshipRoles.map((role) => (
               <div 
                 key={role.value} 
-                className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors"
+                className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer"
+                onClick={() => {
+                  if (!(!formData.internshipRoles.includes(role.value) && formData.internshipRoles.length >= 3)) {
+                    handleRoleChange(role.value, !formData.internshipRoles.includes(role.value));
+                  }
+                }}
+                data-testid={`container-role-${role.value}`}
               >
                 <Checkbox
                   id={role.value}
@@ -129,7 +135,7 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
                   disabled={!formData.internshipRoles.includes(role.value) && formData.internshipRoles.length >= 3}
                   data-testid={`checkbox-role-${role.value}`}
                 />
-                <div className="flex-1">
+                <div className="flex-1 pointer-events-none">
                   <Label 
                     htmlFor={role.value} 
                     className={`cursor-pointer flex items-center space-x-2 ${
@@ -183,9 +189,14 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
             className="grid grid-cols-1 md:grid-cols-3 gap-4"
           >
             {workModes.map((mode) => (
-              <div key={mode.value} className="flex items-center space-x-3 p-4 border border-input rounded-lg hover:border-primary transition-colors">
+              <div 
+                key={mode.value} 
+                className="flex items-center space-x-3 p-4 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer"
+                onClick={() => updateFormData({ internshipMode: mode.value })}
+                data-testid={`container-mode-${mode.value}`}
+              >
                 <RadioGroupItem value={mode.value} id={mode.value} data-testid={`radio-mode-${mode.value}`} />
-                <div className="flex-1">
+                <div className="flex-1 pointer-events-none">
                   <div className="flex items-center space-x-2">
                     <span>{mode.icon}</span>
                     <Label htmlFor={mode.value} className="font-medium">{mode.label}</Label>
@@ -213,9 +224,14 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
               className="space-y-3"
             >
               {durations.map((duration) => (
-                <div key={duration.value} className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors">
+                <div 
+                  key={duration.value} 
+                  className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors cursor-pointer"
+                  onClick={() => updateFormData({ internshipDuration: duration.value })}
+                  data-testid={`container-duration-${duration.value}`}
+                >
                   <RadioGroupItem value={duration.value} id={duration.value} data-testid={`radio-duration-${duration.value}`} />
-                  <div>
+                  <div className="pointer-events-none">
                     <Label htmlFor={duration.value} className="font-medium">{duration.label}</Label>
                     <p className="text-xs text-muted-foreground">{duration.description}</p>
                   </div>
@@ -237,17 +253,29 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
               onValueChange={(value) => updateFormData({ startDate: value })}
               className="space-y-3"
             >
-              <div className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors">
+              <div 
+                className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors cursor-pointer"
+                onClick={() => updateFormData({ startDate: 'immediate' })}
+                data-testid="container-start-immediate"
+              >
                 <RadioGroupItem value="immediate" id="immediate" data-testid="radio-start-immediate" />
-                <Label htmlFor="immediate" className="font-medium">Immediately</Label>
+                <Label htmlFor="immediate" className="font-medium pointer-events-none">Immediately</Label>
               </div>
-              <div className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors">
+              <div 
+                className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors cursor-pointer"
+                onClick={() => updateFormData({ startDate: 'within_month' })}
+                data-testid="container-start-month"
+              >
                 <RadioGroupItem value="within_month" id="within_month" data-testid="radio-start-month" />
-                <Label htmlFor="within_month" className="font-medium">Within a month</Label>
+                <Label htmlFor="within_month" className="font-medium pointer-events-none">Within a month</Label>
               </div>
-              <div className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors">
+              <div 
+                className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors cursor-pointer"
+                onClick={() => updateFormData({ startDate: 'specific' })}
+                data-testid="container-start-specific"
+              >
                 <RadioGroupItem value="specific" id="specific" data-testid="radio-start-specific" />
-                <Label htmlFor="specific" className="font-medium">Specific date</Label>
+                <Label htmlFor="specific" className="font-medium pointer-events-none">Specific date</Label>
               </div>
             </RadioGroup>
             
@@ -289,12 +317,14 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
               return (
                 <div 
                   key={range.value} 
-                  className={`flex items-center space-x-3 p-4 border rounded-lg hover:border-primary transition-colors ${
+                  className={`flex items-center space-x-3 p-4 border rounded-lg hover:border-primary transition-colors cursor-pointer ${
                     isRecommended ? 'border-green-300 bg-green-50' : 'border-input'
                   }`}
+                  onClick={() => updateFormData({ stipendRange: range.value })}
+                  data-testid={`container-stipend-${range.value}`}
                 >
                   <RadioGroupItem value={range.value} id={`stipend-${range.value}`} data-testid={`radio-stipend-${range.value}`} />
-                  <div className="flex-1">
+                  <div className="flex-1 pointer-events-none">
                     <div className="flex items-center space-x-2">
                       <Label htmlFor={`stipend-${range.value}`} className="font-medium">{range.label}</Label>
                       {isRecommended && (
@@ -334,7 +364,13 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
               {workLocations.filter(loc => loc.popular).map((location) => (
                 <div 
                   key={location.value} 
-                  className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors"
+                  className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer"
+                  onClick={() => {
+                    if (!(!formData.workLocation.includes(location.value) && formData.workLocation.length >= 5)) {
+                      handleLocationChange(location.value, !formData.workLocation.includes(location.value));
+                    }
+                  }}
+                  data-testid={`container-location-${location.value}`}
                 >
                   <Checkbox
                     id={`location-${location.value}`}
@@ -345,7 +381,7 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
                   />
                   <Label 
                     htmlFor={`location-${location.value}`} 
-                    className={`cursor-pointer text-sm ${
+                    className={`cursor-pointer text-sm pointer-events-none ${
                       !formData.workLocation.includes(location.value) && formData.workLocation.length >= 5
                         ? 'text-muted-foreground' 
                         : 'text-foreground'
@@ -365,7 +401,13 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
               {workLocations.filter(loc => !loc.popular).map((location) => (
                 <div 
                   key={location.value} 
-                  className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors"
+                  className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer"
+                  onClick={() => {
+                    if (!(!formData.workLocation.includes(location.value) && formData.workLocation.length >= 5)) {
+                      handleLocationChange(location.value, !formData.workLocation.includes(location.value));
+                    }
+                  }}
+                  data-testid={`container-location-other-${location.value}`}
                 >
                   <Checkbox
                     id={`location-${location.value}`}
@@ -376,7 +418,7 @@ export default function AvailabilityStep({ formData, updateFormData }: Availabil
                   />
                   <Label 
                     htmlFor={`location-${location.value}`} 
-                    className={`cursor-pointer text-sm ${
+                    className={`cursor-pointer text-sm pointer-events-none ${
                       !formData.workLocation.includes(location.value) && formData.workLocation.length >= 5
                         ? 'text-muted-foreground' 
                         : 'text-foreground'
