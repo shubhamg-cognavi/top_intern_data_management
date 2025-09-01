@@ -142,9 +142,6 @@ export default function StudentForm() {
               <img src={cognaviLogo} alt="Cognavi" className="h-6" />
             </div>
             <div className="flex items-center space-x-6">
-              <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
-              <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">About us</a>
-              <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">Contact us</a>
               <Link href="/student/login">
                 <Button variant="outline" size="sm" data-testid="button-student-login">Student Login</Button>
               </Link>
