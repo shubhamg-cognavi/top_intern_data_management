@@ -188,7 +188,48 @@ export function ProfilePhotoUploader({ currentPhotoUrl, onPhotoUpdated }: Profil
             </DialogDescription>
           </DialogHeader>
           
-          <div className="space-y-4 py-4">
+          {/* Photo Guidelines */}
+          <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg p-4 space-y-3">
+            <div className="flex items-center space-x-2">
+              <Camera className="h-4 w-4 text-blue-600" />
+              <span className="text-sm font-medium text-blue-900 dark:text-blue-100">Professional Photo Guidelines</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="space-y-1">
+                <div className="flex items-center space-x-1">
+                  <div className="h-1.5 w-1.5 bg-green-500 rounded-full" />
+                  <span className="text-blue-800 dark:text-blue-200">Clear face visibility</span>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <div className="h-1.5 w-1.5 bg-green-500 rounded-full" />
+                  <span className="text-blue-800 dark:text-blue-200">Simple background</span>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <div className="h-1.5 w-1.5 bg-green-500 rounded-full" />
+                  <span className="text-blue-800 dark:text-blue-200">Professional attire</span>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center space-x-1">
+                  <div className="h-1.5 w-1.5 bg-green-500 rounded-full" />
+                  <span className="text-blue-800 dark:text-blue-200">Good lighting</span>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <div className="h-1.5 w-1.5 bg-green-500 rounded-full" />
+                  <span className="text-blue-800 dark:text-blue-200">Straight-on angle</span>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <div className="h-1.5 w-1.5 bg-green-500 rounded-full" />
+                  <span className="text-blue-800 dark:text-blue-200">No heavy filters</span>
+                </div>
+              </div>
+            </div>
+            <p className="text-xs text-blue-700 dark:text-blue-300 italic">
+              💡 A professional headshot increases your chances of being noticed by recruiters by 3x!
+            </p>
+          </div>
+          
+          <div className="space-y-4">
             {!selectedFile ? (
               <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
                 <Camera className="w-12 h-12 text-gray-400 mx-auto mb-4" />

@@ -46,6 +46,7 @@ import {
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 import MessagingPanel from "@/components/student/messaging-panel";
 import { ProfilePhotoUploader } from "@/components/ProfilePhotoUploader";
+import SkillsSelectionStep from "@/components/student-form/skills-selection-step";
 
 type ViewType = 'dashboard' | 'profile' | 'jobs' | 'store' | 'messages';
 
@@ -70,6 +71,11 @@ export default function StudentDashboard() {
     link: '',
     fileUrl: '',
     fileName: ''
+  });
+  const [isEditingSkills, setIsEditingSkills] = useState(false);
+  const [skillsFormData, setSkillsFormData] = useState<any>({
+    technicalSkills: [],
+    softSkills: []
   });
 
   // Fetch notifications and listen for new ones
@@ -241,6 +247,40 @@ export default function StudentDashboard() {
       }
     }
   }, [notifications, permission, sendNotification]);
+
+  // Check internship readiness criteria
+  const checkInternshipReadiness = (studentData: Student | undefined) => {
+    if (!studentData) return { isReady: false, missingItems: [] };
+    
+    const missingItems: string[] = [];
+    
+    // 1. Signup completion - check if basic profile info is complete
+    if (!studentData.name || !studentData.email || !studentData.phone || !studentData.university) {
+      missingItems.push("Complete your basic profile information");
+    }
+    
+    // 2. Video resume uploaded
+    if (!studentData.videoIntro) {
+      missingItems.push("Upload your video resume");
+    }
+    
+    // 3. Psychometric assessment completed
+    if (!studentData.psychometricResults) {
+      missingItems.push("Complete the psychometric assessment");
+    }
+    
+    // 4. Professional photo uploaded
+    if (!studentData.profilePhoto) {
+      missingItems.push("Upload a professional profile photo");
+    }
+    
+    return {
+      isReady: missingItems.length === 0,
+      missingItems
+    };
+  };
+
+  const readinessStatus = checkInternshipReadiness(student);
 
   const handleLogout = () => {
     localStorage.removeItem('studentToken');
@@ -643,31 +683,187 @@ export default function StudentDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-primary text-primary-foreground">
+                {/* Application Status Card */}
+                <Card>
                   <CardHeader>
-                    <CardTitle>Your Placement Season Begins In</CardTitle>
+                    <CardTitle className="flex items-center justify-between">
+                      Application Status
+                      <Badge 
+                        className={
+                          student?.status === 'invited' ? 'bg-blue-500/10 text-blue-600' :
+                          student?.status === 'applied' ? 'bg-green-500/10 text-green-600' :
+                          student?.status === 'under_review' ? 'bg-yellow-500/10 text-yellow-600' :
+                          student?.status === 'accepted' ? 'bg-emerald-500/10 text-emerald-600' :
+                          student?.status === 'live' ? 'bg-purple-500/10 text-purple-600' :
+                          student?.status === 'review_required' ? 'bg-red-500/10 text-red-600' :
+                          'bg-gray-500/10 text-gray-600'
+                        }
+                      >
+                        {student?.status === 'invited' ? 'Invited' :
+                         student?.status === 'applied' ? 'Applied' :
+                         student?.status === 'under_review' ? 'Under Review' :
+                         student?.status === 'accepted' ? 'Accepted' :
+                         student?.status === 'live' ? 'Live' :
+                         student?.status === 'review_required' ? 'Review Required' :
+                         student?.status || 'Draft'}
+                      </Badge>
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-center">
-                      <div className="text-4xl font-bold mb-2">95 Days</div>
-                      <p className="text-primary-foreground/80">
-                        Use the checklist and App Store below to get fully prepared.
+                    <div className="space-y-2">
+                      <p className="text-sm text-muted-foreground">
+                        {student?.status === 'invited' ? 'Welcome! You\'ve been invited to join our program. Complete your profile to apply.' :
+                         student?.status === 'applied' ? 'Your application has been submitted and is being processed.' :
+                         student?.status === 'under_review' ? 'Our team is currently reviewing your application. We\'ll update you soon!' :
+                         student?.status === 'accepted' ? 'Congratulations! Your application has been accepted.' :
+                         student?.status === 'live' ? 'You\'re now part of our active program. Great work!' :
+                         student?.status === 'review_required' ? 'Additional information is needed for your application.' :
+                         'Complete your profile to submit your application.'}
                       </p>
+                      {student?.appliedAt && (
+                        <p className="text-xs text-muted-foreground">
+                          Applied: {new Date(student.appliedAt).toLocaleDateString()}
+                        </p>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
+
               </div>
+
+              {/* Qualification Status Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Award className="h-5 w-5 text-yellow-500" />
+                    <span>Qualification Status</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {/* Profile Completion */}
+                    <div className="p-4 bg-muted/30 rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium">Profile Completion</span>
+                        <Badge variant="secondary">{student?.profileCompletionScore || 0}%</Badge>
+                      </div>
+                      <Progress value={student?.profileCompletionScore || 0} className="h-2" />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {(student?.profileCompletionScore || 0) >= 90 ? 'Elite level achieved!' :
+                         (student?.profileCompletionScore || 0) >= 80 ? 'Almost there!' :
+                         (student?.profileCompletionScore || 0) >= 60 ? 'Good progress' :
+                         'Keep building your profile'}
+                      </p>
+                    </div>
+
+                    {/* Qualification Status */}
+                    <div className={`p-4 rounded-lg ${
+                      student?.isQualified 
+                        ? 'bg-green-50 border border-green-200 dark:bg-green-950 dark:border-green-800' 
+                        : 'bg-orange-50 border border-orange-200 dark:bg-orange-950 dark:border-orange-800'
+                    }`}>
+                      <div className="flex items-center space-x-2 mb-2">
+                        {student?.isQualified ? (
+                          <CheckCircle className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <AlertTriangle className="h-4 w-4 text-orange-500" />
+                        )}
+                        <span className="text-sm font-medium">Internship Program</span>
+                      </div>
+                      <div className={`text-lg font-bold ${
+                        student?.isQualified ? 'text-green-600' : 'text-orange-600'
+                      }`}>
+                        {student?.isQualified ? 'Qualified' : 'Not Qualified'}
+                      </div>
+                      {student?.qualificationScore !== undefined && (
+                        <p className="text-xs text-muted-foreground">Score: {student.qualificationScore}/100</p>
+                      )}
+                    </div>
+
+                    {/* Badges & Unlocks */}
+                    <div className="p-4 bg-muted/30 rounded-lg">
+                      <div className="mb-3">
+                        <span className="text-sm font-medium">Badges Earned</span>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {student?.badges?.length ? (
+                            student.badges.map((badge, index) => (
+                              <Badge key={index} variant="secondary" className="text-xs">
+                                {badge === 'elite_pool' ? '🏆 Elite Pool' :
+                                 badge === 'verified_profile' ? '✅ Verified' :
+                                 badge}
+                              </Badge>
+                            ))
+                          ) : (
+                            <span className="text-xs text-muted-foreground">No badges yet</span>
+                          )}
+                        </div>
+                      </div>
+                      <div>
+                        <span className="text-sm font-medium">Features Unlocked</span>
+                        <div className="mt-1 space-y-1">
+                          {student?.profileUnlocks?.length ? (
+                            student.profileUnlocks.map((unlock, index) => (
+                              <div key={index} className="flex items-center space-x-1">
+                                <CheckCircle className="h-3 w-3 text-green-500" />
+                                <span className="text-xs">
+                                  {unlock === 'recruiter_visible' ? 'Recruiter Visibility' :
+                                   unlock === 'assessment_eligible' ? 'Assessment Eligible' :
+                                   unlock === 'priority_matching' ? 'Priority Matching' :
+                                   unlock}
+                                </span>
+                              </div>
+                            ))
+                          ) : (
+                            <span className="text-xs text-muted-foreground">Complete profile to unlock features</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
 
               {/* Student Ranking and Stats Section */}
               {rankingData && (
-                <Card className="lg:col-span-2">
+                <Card className="lg:col-span-2 relative">
                   <CardHeader>
                     <CardTitle className="flex items-center space-x-2">
                       <Trophy className="h-5 w-5 text-yellow-500" />
                       <span>Your Application Status & Ranking</span>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className={readinessStatus.isReady ? '' : 'blur-sm pointer-events-none'}>
+                    {/* Internship Readiness Overlay */}
+                    {!readinessStatus.isReady && (
+                      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
+                        <Card className="max-w-md mx-4">
+                          <CardHeader>
+                            <CardTitle className="flex items-center space-x-2 text-orange-600">
+                              <Clock className="h-5 w-5" />
+                              <span>Complete Internship Readiness Requirements</span>
+                            </CardTitle>
+                          </CardHeader>
+                          <CardContent>
+                            <p className="text-sm text-muted-foreground mb-4">
+                              Your ranking and detailed status will be available once you complete all requirements:
+                            </p>
+                            <ul className="space-y-2">
+                              {readinessStatus.missingItems.map((item, index) => (
+                                <li key={index} className="flex items-center space-x-2 text-sm">
+                                  <div className="h-2 w-2 bg-orange-500 rounded-full flex-shrink-0" />
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                            <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
+                              <p className="text-xs text-blue-700 dark:text-blue-300">
+                                💡 Complete these requirements to unlock your full application status and ranking details!
+                              </p>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </div>
+                    )}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                       {/* Global Stats */}
                       <div className="bg-muted/30 p-4 rounded-lg">
@@ -1076,29 +1272,47 @@ export default function StudentDashboard() {
                       <CardTitle>Profile Sections</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
-                      <button className="w-full text-left px-3 py-2 text-primary hover:bg-primary/5 transition-colors">
-                        Professional Summary
+                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors flex items-center justify-between">
+                        <span>Proof of Work: Projects</span>
+                        {student?.projects && student.projects.length > 0 && (
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                        )}
                       </button>
-                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors">
-                        Proof of Work: Projects
+                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors flex items-center justify-between">
+                        <span>Skills & Expertise</span>
+                        {((student?.hardSkills && student.hardSkills.length > 0) || (student?.softSkills && student.softSkills.length > 0)) && (
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                        )}
                       </button>
-                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors">
-                        Skills & Expertise
+                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors flex items-center justify-between">
+                        <span>Experience & Education</span>
+                        {(student?.university && student?.course && student?.year) && (
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                        )}
                       </button>
-                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors">
-                        Experience & Education
+                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors flex items-center justify-between">
+                        <span>Achievements</span>
+                        {student?.achievements && student.achievements.length > 0 && (
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                        )}
                       </button>
-                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors">
-                        Achievements
+                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors flex items-center justify-between">
+                        <span>Extracurriculars</span>
+                        {student?.extracurriculars && student.extracurriculars.length > 0 && (
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                        )}
                       </button>
-                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors">
-                        Extracurriculars
+                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors flex items-center justify-between">
+                        <span>Languages Known</span>
+                        {student?.languages && student.languages.length > 0 && (
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                        )}
                       </button>
-                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors">
-                        Languages Known
-                      </button>
-                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors">
-                        Credentials
+                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors flex items-center justify-between">
+                        <span>Credentials</span>
+                        {(student?.resumeUrl || student?.profilePhotoUrl) && (
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                        )}
                       </button>
                     </CardContent>
                   </Card>
@@ -1106,20 +1320,6 @@ export default function StudentDashboard() {
 
                 {/* Right Column */}
                 <div className="lg:col-span-2 space-y-6">
-                  {/* Professional Summary */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Professional Summary</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-muted-foreground">
-                        {student?.name ? 
-                          `A highly motivated and creative student with a passion for solving complex problems. Experienced in the end-to-end process, from user research and wireframing to creating high-fidelity, interactive prototypes. Eager to apply my skills in a fast-paced, innovative environment to help build products that users love.` :
-                          'Add your professional summary to showcase your skills and experience to potential employers.'
-                        }
-                      </p>
-                    </CardContent>
-                  </Card>
 
                   {/* Projects */}
                   <Card>
@@ -1218,14 +1418,143 @@ export default function StudentDashboard() {
                   {/* Skills */}
                   <Card>
                     <CardHeader>
-                      <CardTitle>Skills & Expertise</CardTitle>
+                      <div className="flex items-center justify-between">
+                        <CardTitle>Skills & Expertise</CardTitle>
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          onClick={() => {
+                            setIsEditingSkills(!isEditingSkills);
+                            if (!isEditingSkills) {
+                              // Initialize skills data for editing
+                              const hardSkills = student?.hardSkills || [];
+                              const softSkills = student?.softSkills || [];
+                              
+                              // Convert to format expected by SkillsSelectionStep
+                              const convertedTechnical = hardSkills.map((skill: any) => ({
+                                skillName: skill.skillName,
+                                proficiencyLevel: skill.proficiency === 'know_about' ? 'beginner' : 
+                                                skill.proficiency === 'can_use' ? 'intermediate' : 'advanced'
+                              }));
+                              
+                              const convertedSoft = softSkills.map((skill: any) => ({
+                                skillName: skill.skillName,
+                                proficiencyLevel: skill.proficiency === 'know_about' ? 'beginner' : 
+                                                skill.proficiency === 'can_use' ? 'intermediate' : 'advanced'
+                              }));
+                              
+                              setSkillsFormData({
+                                technicalSkills: convertedTechnical,
+                                softSkills: convertedSoft
+                              });
+                            }
+                          }}
+                          data-testid="button-edit-skills"
+                        >
+                          <Edit className="h-4 w-4 mr-2" />
+                          {isEditingSkills ? 'Cancel' : 'Edit'}
+                        </Button>
+                      </div>
                     </CardHeader>
                     <CardContent>
-                      <div className="flex flex-wrap gap-2">
-                        {(student?.technicalSkills?.length ? student.technicalSkills : skills).map((skill: string, index: number) => (
-                          <Badge key={index} variant="secondary">{skill}</Badge>
-                        ))}
-                      </div>
+                      {isEditingSkills ? (
+                        <div className="space-y-6">
+                          <SkillsSelectionStep 
+                            formData={skillsFormData}
+                            updateFormData={(updates) => setSkillsFormData({...skillsFormData, ...updates})}
+                          />
+                          <div className="flex space-x-3">
+                            <Button 
+                              onClick={() => {
+                                // Save skills
+                                const hardSkillsData = skillsFormData.technicalSkills.map((skill: any) => ({
+                                  skillId: '', // Will be handled by backend
+                                  skillName: skill.skillName,
+                                  proficiency: skill.proficiencyLevel === 'beginner' ? 'know_about' : 
+                                             skill.proficiencyLevel === 'intermediate' ? 'can_use' : 'can_teach'
+                                }));
+                                
+                                const softSkillsData = skillsFormData.softSkills.map((skill: any) => ({
+                                  skillId: '', // Will be handled by backend
+                                  skillName: skill.skillName,
+                                  proficiency: skill.proficiencyLevel === 'beginner' ? 'know_about' : 
+                                             skill.proficiencyLevel === 'intermediate' ? 'can_use' : 'can_teach'
+                                }));
+                                
+                                updateProfileMutation.mutate({
+                                  hardSkills: hardSkillsData,
+                                  softSkills: softSkillsData
+                                });
+                                setIsEditingSkills(false);
+                              }}
+                              data-testid="button-save-skills"
+                            >
+                              Save Skills
+                            </Button>
+                            <Button 
+                              variant="outline"
+                              onClick={() => setIsEditingSkills(false)}
+                              data-testid="button-cancel-skills"
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-4">
+                          {/* Technical Skills */}
+                          {student?.hardSkills && student.hardSkills.length > 0 && (
+                            <div>
+                              <h4 className="text-sm font-medium text-muted-foreground mb-2">Technical Skills</h4>
+                              <div className="flex flex-wrap gap-2">
+                                {student.hardSkills.map((skill: any, index: number) => (
+                                  <div key={index} className="flex items-center gap-1">
+                                    <Badge variant="secondary">{skill.skillName}</Badge>
+                                    <Badge variant="outline" className="text-xs">
+                                      {skill.proficiency === 'know_about' ? 'Beginner' : 
+                                       skill.proficiency === 'can_use' ? 'Intermediate' : 'Advanced'}
+                                    </Badge>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* Soft Skills */}
+                          {student?.softSkills && student.softSkills.length > 0 && (
+                            <div>
+                              <h4 className="text-sm font-medium text-muted-foreground mb-2">Soft Skills</h4>
+                              <div className="flex flex-wrap gap-2">
+                                {student.softSkills.map((skill: any, index: number) => (
+                                  <div key={index} className="flex items-center gap-1">
+                                    <Badge variant="secondary" className="bg-purple-50 text-purple-700">{skill.skillName}</Badge>
+                                    <Badge variant="outline" className="text-xs">
+                                      {skill.proficiency === 'know_about' ? 'Beginner' : 
+                                       skill.proficiency === 'can_use' ? 'Intermediate' : 'Advanced'}
+                                    </Badge>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* No skills message */}
+                          {(!student?.hardSkills?.length && !student?.softSkills?.length) && (
+                            <div className="text-center py-6 text-muted-foreground">
+                              <Target className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                              <p>Showcase your technical and soft skills</p>
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="mt-2"
+                                onClick={() => setIsEditingSkills(true)}
+                              >
+                                Add Skills
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
 

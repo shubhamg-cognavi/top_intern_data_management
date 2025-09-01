@@ -1541,6 +1541,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update student ranking (admin only)
+  app.patch("/api/admin/students/:studentId/ranking", verifyToken, async (req: any, res) => {
+    try {
+      const { studentId } = req.params;
+      const { overallRank, qualificationScore, isQualified, positionRankings, improvementAreas } = req.body;
+      
+      if (!studentId) {
+        return res.status(400).json({ message: "Student ID is required" });
+      }
+
+      const student = await storage.updateStudent(studentId, {
+        overallRank,
+        qualificationScore,
+        isQualified,
+        positionRankings,
+        improvementAreas
+      });
+
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      res.json({
+        message: "Student ranking updated successfully",
+        student
+      });
+    } catch (error) {
+      console.error('Error updating student ranking:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Send message (admin only)
   app.post("/api/admin/messages/send", verifyToken, async (req: any, res) => {
     try {

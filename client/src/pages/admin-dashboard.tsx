@@ -11,6 +11,7 @@ import StudentTableView from "@/components/admin/student-table-view";
 import ModelManagementPanel from "@/components/admin/model-management-panel";
 import NotificationPanel from "@/components/admin/notification-panel";
 import ActivityLogs from "@/components/admin/activity-logs";
+import RankingManagement from "@/components/admin/ranking-management";
 import { type Student } from "@shared/schema";
 import { 
   Compass, 
@@ -22,7 +23,8 @@ import {
   Table,
   Settings,
   Bell,
-  Activity
+  Activity,
+  Trophy
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
@@ -182,7 +184,7 @@ export default function AdminDashboard() {
 
           {/* Dashboard Tabs */}
           <Tabs defaultValue="activity-logs" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:grid-cols-4">
               <TabsTrigger value="activity-logs" className="flex items-center space-x-2" data-testid="tab-activity-logs">
                 <Activity className="h-4 w-4" />
                 <span>Activity Logs</span>
@@ -190,6 +192,10 @@ export default function AdminDashboard() {
               <TabsTrigger value="table" className="flex items-center space-x-2" data-testid="tab-table">
                 <Table className="h-4 w-4" />
                 <span>Table View</span>
+              </TabsTrigger>
+              <TabsTrigger value="rankings" className="flex items-center space-x-2" data-testid="tab-rankings">
+                <Trophy className="h-4 w-4" />
+                <span>Rankings</span>
               </TabsTrigger>
               <TabsTrigger value="notifications" className="flex items-center space-x-2" data-testid="tab-notifications">
                 <Bell className="h-4 w-4" />
@@ -205,6 +211,10 @@ export default function AdminDashboard() {
               <StudentTableView 
                 onViewStudent={setSelectedStudent}
               />
+            </TabsContent>
+
+            <TabsContent value="rankings">
+              <RankingManagement />
             </TabsContent>
 
             <TabsContent value="notifications">
