@@ -41,6 +41,7 @@ export const students = pgTable("students", {
   preferredRoles: jsonb("preferred_roles").$type<string[]>().default([]),
   
   // Enhanced portfolio with file support
+  profilePhoto: text("profile_photo"), // Professional headshot URL
   videoIntro: text("video_intro"),
   videoResumeApproved: boolean("video_resume_approved").default(false), // Admin approval for video resume
   psychometricResults: text("psychometric_results"),

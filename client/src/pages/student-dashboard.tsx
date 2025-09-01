@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 import MessagingPanel from "@/components/student/messaging-panel";
+import { ProfilePhotoUploader } from "@/components/ProfilePhotoUploader";
 
 type ViewType = 'dashboard' | 'profile' | 'jobs' | 'store' | 'messages';
 
@@ -670,6 +671,16 @@ export default function StudentDashboard() {
                       <div className="flex items-center space-x-3">
                         <CheckCircle className="h-4 w-4 text-green-500" />
                         <span className="text-sm">Add 3+ Vetted Projects</span>
+                      </div>
+
+                      {/* Professional Photo Upload */}
+                      <div className="py-3">
+                        <ProfilePhotoUploader 
+                          currentPhotoUrl={student?.profilePhoto}
+                          onPhotoUpdated={() => {
+                            queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
+                          }}
+                        />
                       </div>
                       
                       {/* Video Resume Assessment */}

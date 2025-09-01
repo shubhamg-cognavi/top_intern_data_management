@@ -18,6 +18,7 @@ import {
   ExternalLink,
   FileText
 } from "lucide-react";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 interface StudentDetailModalProps {
   student: Student;
@@ -114,9 +115,17 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
         <CardHeader className="border-b">
           <div className="flex justify-between items-start">
             <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center">
-                <User className="h-8 w-8 text-muted-foreground" />
-              </div>
+              <Avatar className="h-16 w-16">
+                {student.profilePhoto ? (
+                  <AvatarImage 
+                    src={student.profilePhoto} 
+                    alt={student.name || 'Student'} 
+                  />
+                ) : null}
+                <AvatarFallback>
+                  <User className="h-8 w-8 text-muted-foreground" />
+                </AvatarFallback>
+              </Avatar>
               <div>
                 <CardTitle className="text-2xl" data-testid={`text-student-detail-name-${student.id}`}>
                   {student.name}

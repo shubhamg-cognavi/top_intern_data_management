@@ -545,17 +545,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Log activity
       await storage.createActivityLog({
-        adminId: req.admin.id,
-        action: 'approve_video_resume',
-        targetType: 'student',
-        targetId: student.id,
+        adminId: (req as any).admin.id,
+        activityType: 'approve_video_resume',
         description: `Approved video resume for ${student.name}`,
+        studentId: student.id,
         userAgent: req.get('User-Agent')
       });
       
       res.json(student);
     } catch (error) {
       console.error('Error approving video resume:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Profile photo upload routes
+  app.post("/api/student/profile-photo/upload-url", verifyStudentToken, async (req, res) => {
+    try {
+      const { ObjectStorageService } = await import('./objectStorage');
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getProfilePhotoUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error('Error getting upload URL:', error);
+      res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
+  app.patch("/api/student/profile-photo", verifyStudentToken, async (req, res) => {
+    try {
+      const { photoURL } = req.body;
+      if (!photoURL) {
+        return res.status(400).json({ message: "Photo URL is required" });
+      }
+
+      const { ObjectStorageService } = await import('./objectStorage');
+      const objectStorageService = new ObjectStorageService();
+      const normalizedPath = objectStorageService.normalizeProfilePhotoPath(photoURL);
+
+      const student = await storage.updateStudent((req as any).user.id, {
+        profilePhoto: normalizedPath
+      });
+
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Create notification for admin
+      await storage.createNotification({
+        studentId: student.id,
+        adminId: 'system',
+        title: "Profile Photo Uploaded",
+        message: `${student.name} has uploaded a new profile photo.`,
+        read: false
+      });
+
+      // Log activity
+      await storage.createActivityLog({
+        adminId: null,
+        activityType: 'profile_photo_uploaded',
+        description: `${student.name} uploaded a profile photo`,
+        studentId: student.id,
+        userAgent: req.get('User-Agent')
+      });
+
+      res.json(student);
+    } catch (error) {
+      console.error('Error updating profile photo:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/profile-photos/:photoId", async (req, res) => {
+    try {
+      const { ObjectStorageService } = await import('./objectStorage');
+      const objectStorageService = new ObjectStorageService();
+      const photoFile = await objectStorageService.getProfilePhotoFile(`/profile-photos/${req.params.photoId}`);
+      objectStorageService.downloadPhoto(photoFile, res);
+    } catch (error) {
+      console.error('Error serving photo:', error);
+      if ((error as any).name === 'ObjectNotFoundError') {
+        return res.status(404).json({ message: "Photo not found" });
+      }
       res.status(500).json({ message: "Internal server error" });
     }
   });

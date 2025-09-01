@@ -6,7 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Download, Filter, Eye, MessageSquare, Calendar, Clock } from "lucide-react";
+import { Search, Download, Filter, Eye, MessageSquare, Calendar, Clock, User } from "lucide-react";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { type Student } from "@shared/schema";
 import SendNotificationModal from "./send-notification-modal";
 import CSVExportModal from "@/components/admin/csv-export-modal";
@@ -185,11 +186,24 @@ export default function StudentTableView({ onViewStudent }: StudentTableViewProp
                   filteredStudents.map((student) => (
                     <TableRow key={student.id} data-testid={`student-row-${student.id}`}>
                       <TableCell>
-                        <div>
-                          <div className="font-medium">{student.name || 'No name'}</div>
-                          <div className="text-sm text-muted-foreground">{student.email}</div>
-                          <div className="text-sm text-muted-foreground">
-                            {student.phone || 'No phone'}
+                        <div className="flex items-center space-x-3">
+                          <Avatar className="h-10 w-10">
+                            {student.profilePhoto ? (
+                              <AvatarImage 
+                                src={student.profilePhoto} 
+                                alt={student.name || 'Student'} 
+                              />
+                            ) : null}
+                            <AvatarFallback>
+                              <User className="h-4 w-4" />
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <div className="font-medium">{student.name || 'No name'}</div>
+                            <div className="text-sm text-muted-foreground">{student.email}</div>
+                            <div className="text-sm text-muted-foreground">
+                              {student.phone || 'No phone'}
+                            </div>
                           </div>
                         </div>
                       </TableCell>
