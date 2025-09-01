@@ -214,25 +214,27 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
                   <AssessmentLinksModal student={student} />
                 </div>
                 
-                {student.videoIntro && (
-                  <Card className="bg-muted/30 mb-4">
-                    <CardContent className="p-4">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                          <Play className="h-5 w-5 text-primary" />
-                        </div>
-                        <div>
-                          <h4 className="font-medium text-foreground">Video Resume</h4>
-                          <Button variant="link" size="sm" className="p-0 h-auto text-primary" asChild>
-                            <a href={student.videoIntro} target="_blank" rel="noopener noreferrer">
-                              View Video <ExternalLink className="ml-1 h-3 w-3" />
-                            </a>
-                          </Button>
-                        </div>
+                <Card className="bg-muted/30 mb-4">
+                  <CardContent className="p-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                        <Play className="h-5 w-5 text-primary" />
                       </div>
-                    </CardContent>
-                  </Card>
-                )}
+                      <div>
+                        <h4 className="font-medium text-foreground">Video Resume</h4>
+                        <Button variant="link" size="sm" className="p-0 h-auto text-primary" asChild>
+                          <a 
+                            href={`https://students.cognavi.com/top-intern-student/video-resume?email=${student.email}`} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                          >
+                            View Video <ExternalLink className="ml-1 h-3 w-3" />
+                          </a>
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
 
                 {student.psychometricResults && (
                   <Card className="bg-muted/30">
