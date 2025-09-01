@@ -209,8 +209,8 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
             <div className="space-y-6">
               {/* Assessments */}
               <div>
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-semibold text-foreground">Assessments</h3>
+                <h3 className="font-semibold text-foreground mb-3">Assessments</h3>
+                <div className="mb-3">
                   <AssessmentLinksModal student={student} />
                 </div>
                 
