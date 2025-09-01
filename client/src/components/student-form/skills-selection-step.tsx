@@ -9,7 +9,7 @@ import { StudentFormData, SkillWithProficiency } from "@/pages/student-form";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useState, useEffect, useMemo } from "react";
-import { Plus, X, Filter, Lightbulb, Star, Target, Brain, Search, TrendingUp } from "lucide-react";
+import { Plus, X, Filter, Lightbulb, Star, Target, Brain, Search, TrendingUp, Zap, Sparkles } from "lucide-react";
 import Fuse from 'fuse.js';
 
 interface SkillsSelectionStepProps {
@@ -444,7 +444,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
       <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-medium text-foreground">Hard/Technical Skills</h3>
-          <Badge variant="secondary" data-testid="badge-hard-count">
+          <Badge variant="secondary" className="counter-bounce" data-testid="badge-hard-count">
             {formData.technicalSkills.length}/5 selected
           </Badge>
         </div>
@@ -457,7 +457,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               Most Popular Technical Skills
             </h4>
             <div className="flex flex-wrap gap-2">
-              {commonHardSkills.slice(0, 10).map((skill) => (
+              {commonHardSkills.slice(0, 10).map((skill, index) => (
                 <button
                   key={skill.id}
                   onClick={() => {
@@ -467,9 +467,19 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                   }}
                   disabled={formData.technicalSkills.some((s: any) => s.skillName === skill.name)}
                   data-testid={`quick-select-hard-skill-${skill.name}`}
-                  className="px-3 py-1.5 text-xs bg-blue-100 dark:bg-blue-800 text-blue-800 dark:text-blue-200 rounded-full hover:bg-blue-200 dark:hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={cn(
+                    "skill-button px-3 py-1.5 text-xs bg-blue-100 dark:bg-blue-800 text-blue-800 dark:text-blue-200",
+                    "hover:bg-blue-200 dark:hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed",
+                    "flex items-center gap-1.5 group relative overflow-hidden"
+                  )}
+                  style={{ 
+                    animationDelay: `${index * 0.1}s`,
+                    borderRadius: '0px'
+                  }}
                 >
+                  <TrendingUp className="h-3 w-3 trending-icon opacity-60 group-hover:opacity-100 transition-opacity" />
                   {skill.name}
+                  <Sparkles className="h-3 w-3 opacity-0 group-hover:opacity-70 transition-opacity" />
                 </button>
               ))}
             </div>
@@ -494,7 +504,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                   }}
                   onFocus={() => setShowHardSkillSuggestions(true)}
                   onBlur={() => setTimeout(() => setShowHardSkillSuggestions(false), 200)}
-                  className="pl-10"
+                  className="pl-10 search-input"
                   data-testid="input-hard-skill-search"
                 />
                 {showHardSkillSuggestions && hardSkillSearchTerm && (
@@ -508,7 +518,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                           <button
                             key={skill.id}
                             type="button"
-                            className="w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
+                            className="suggestion-item w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
                             onClick={() => {
                               setHardSkillSearchTerm(skill.name);
                               setShowHardSkillSuggestions(false);
@@ -531,7 +541,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                           <button
                             key={skill.id}
                             type="button"
-                            className="w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
+                            className="suggestion-item w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
                             onClick={() => {
                               setHardSkillSearchTerm(skill.name);
                               setShowHardSkillSuggestions(false);
@@ -554,7 +564,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                           <button
                             key={skill.id}
                             type="button"
-                            className="w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
+                            className="suggestion-item w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
                             onClick={() => {
                               setHardSkillSearchTerm(skill.name);
                               setShowHardSkillSuggestions(false);
@@ -638,10 +648,12 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                 onClick={addCustomHardSkill}
                 disabled={!hardSkillSearchTerm.trim() || formData.technicalSkills.length >= 5}
                 variant="outline"
+                className="skill-button group"
                 data-testid="button-add-custom-hard-skill"
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 mr-2 group-hover:rotate-90 transition-transform duration-300" />
                 Add Custom
+                <Zap className="ml-2 h-3 w-3 opacity-0 group-hover:opacity-70 transition-opacity" />
               </Button>
             </div>
           </CardContent>
@@ -672,7 +684,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                     value={getDisplayProficiency(skill.proficiencyLevel)} 
                     onValueChange={(value: 'know_about' | 'can_use' | 'can_teach') => updateHardSkillProficiency(skill.skillName, value)}
                   >
-                    <SelectTrigger className="w-32">
+                    <SelectTrigger className="w-32 proficiency-badge">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -687,9 +699,10 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                     variant="outline" 
                     size="sm" 
                     onClick={() => removeHardSkill(skill.skillName)}
+                    className="skill-button group"
                     data-testid={`button-remove-hard-${skill.skillName.toLowerCase().replace(/\s+/g, '-')}`}
                   >
-                    <X className="h-4 w-4" />
+                    <X className="h-4 w-4 group-hover:rotate-180 transition-transform duration-300" />
                   </Button>
                 </div>
               </div>
@@ -708,6 +721,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           <h3 className="text-lg font-medium text-foreground">Soft Skills</h3>
           <Badge 
             variant={formData.softSkills.length >= 2 ? "default" : "destructive"}
+            className="counter-bounce"
             data-testid="badge-soft-count"
           >
             {formData.softSkills.length}/3 selected {formData.softSkills.length < 2 && "(minimum 2 required)"}
@@ -722,7 +736,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               Most Popular Soft Skills
             </h4>
             <div className="flex flex-wrap gap-2">
-              {commonSoftSkills.slice(0, 10).map((skill) => (
+              {commonSoftSkills.slice(0, 10).map((skill, index) => (
                 <button
                   key={skill.id}
                   onClick={() => {
@@ -732,9 +746,19 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                   }}
                   disabled={formData.softSkills.some((s: any) => s.skillName === skill.name)}
                   data-testid={`quick-select-soft-skill-${skill.name}`}
-                  className="px-3 py-1.5 text-xs bg-green-100 dark:bg-green-800 text-green-800 dark:text-green-200 rounded-full hover:bg-green-200 dark:hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={cn(
+                    "skill-button px-3 py-1.5 text-xs bg-green-100 dark:bg-green-800 text-green-800 dark:text-green-200",
+                    "hover:bg-green-200 dark:hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed",
+                    "flex items-center gap-1.5 group relative overflow-hidden"
+                  )}
+                  style={{ 
+                    animationDelay: `${index * 0.1}s`,
+                    borderRadius: '0px'
+                  }}
                 >
+                  <TrendingUp className="h-3 w-3 trending-icon opacity-60 group-hover:opacity-100 transition-opacity" />
                   {skill.name}
+                  <Sparkles className="h-3 w-3 opacity-0 group-hover:opacity-70 transition-opacity" />
                 </button>
               ))}
             </div>
@@ -773,7 +797,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                           <button
                             key={skill.id}
                             type="button"
-                            className="w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
+                            className="suggestion-item w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
                             onClick={() => {
                               setSoftSkillSearchTerm(skill.name);
                               setShowSoftSkillSuggestions(false);
@@ -796,7 +820,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                           <button
                             key={skill.id}
                             type="button"
-                            className="w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
+                            className="suggestion-item w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
                             onClick={() => {
                               setSoftSkillSearchTerm(skill.name);
                               setShowSoftSkillSuggestions(false);
@@ -819,7 +843,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                           <button
                             key={skill.id}
                             type="button"
-                            className="w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
+                            className="suggestion-item w-full px-3 py-2 text-left hover:bg-gray-50 focus:bg-gray-50 border-b border-gray-100"
                             onClick={() => {
                               setSoftSkillSearchTerm(skill.name);
                               setShowSoftSkillSuggestions(false);
@@ -903,10 +927,12 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                 onClick={addCustomSoftSkill}
                 disabled={!softSkillSearchTerm.trim() || formData.softSkills.length >= 3}
                 variant="outline"
+                className="skill-button group"
                 data-testid="button-add-custom-soft-skill"
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 mr-2 group-hover:rotate-90 transition-transform duration-300" />
                 Add Custom
+                <Zap className="ml-2 h-3 w-3 opacity-0 group-hover:opacity-70 transition-opacity" />
               </Button>
             </div>
           </CardContent>
@@ -936,7 +962,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                     value={getDisplayProficiency(skill.proficiencyLevel)} 
                     onValueChange={(value: 'know_about' | 'can_use' | 'can_teach') => updateSoftSkillProficiency(skill.skillName, value)}
                   >
-                    <SelectTrigger className="w-32">
+                    <SelectTrigger className="w-32 proficiency-badge">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

@@ -81,13 +81,220 @@
   }
 }
 
-/* Custom animations for skill tags */
+/* Enhanced micro-animations for skill selection engagement */
 .skill-tag {
-  transition: all 0.2s ease;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-origin: center;
 }
 
 .skill-tag:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 8px 25px -8px rgba(0, 0, 0, 0.2);
+}
+
+.skill-tag:active {
+  transform: translateY(0) scale(0.98);
+  transition: all 0.1s ease;
+}
+
+/* Skill button animations */
+.skill-button {
+  position: relative;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+.skill-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transition: left 0.5s ease;
+}
+
+.skill-button:hover::before {
+  left: 100%;
+}
+
+.skill-button:hover {
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.25);
+}
+
+.skill-button:active {
+  transform: translateY(-1px) scale(1.02);
+  transition: all 0.1s ease;
+}
+
+.skill-button:disabled {
+  transform: none !important;
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.skill-button:disabled::before {
+  display: none;
+}
+
+/* Proficiency level animations */
+.proficiency-badge {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  position: relative;
+}
+
+.proficiency-badge:hover {
+  transform: scale(1.1);
+  filter: brightness(1.1);
+}
+
+.proficiency-badge:active {
+  transform: scale(1.05);
+  transition: all 0.1s ease;
+}
+
+/* Pulse animation for engagement indicators */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.05);
+  }
+}
+
+.pulse-animation {
+  animation: pulse 2s infinite;
+}
+
+/* Skill addition animation */
+@keyframes skillAdded {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.8);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.skill-added {
+  animation: skillAdded 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Skill removal animation */
+@keyframes skillRemoved {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1) rotate(5deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8) rotate(-5deg);
+  }
+}
+
+.skill-removed {
+  animation: skillRemoved 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Trending indicator animation */
+@keyframes trending {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.trending-icon {
+  animation: trending 1.5s ease-in-out infinite;
+}
+
+/* Search input focus animation */
+.search-input {
+  transition: all 0.3s ease;
+}
+
+.search-input:focus {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1), 0 0 20px rgba(59, 130, 246, 0.1);
+  border-color: rgb(59, 130, 246);
+}
+
+/* Suggestion dropdown animations */
+.suggestion-item {
+  transition: all 0.2s ease;
+  transform-origin: left center;
+}
+
+.suggestion-item:hover {
+  background-color: rgba(59, 130, 246, 0.05);
+  transform: translateX(4px);
+  border-left: 3px solid rgb(59, 130, 246);
+}
+
+/* Category badge glow effect */
+.category-glow {
+  position: relative;
+  overflow: visible;
+}
+
+.category-glow::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  background: inherit;
+  border-radius: inherit;
+  opacity: 0;
+  z-index: -1;
+  filter: blur(8px);
+  transition: opacity 0.3s ease;
+}
+
+.category-glow:hover::after {
+  opacity: 0.3;
+}
+
+/* Progress counter animation */
+.counter-bounce {
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.counter-updated {
+  transform: scale(1.3);
+  transition: all 0.2s ease;
+}
+
+/* Loading shimmer effect */
+@keyframes shimmer {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: calc(200px + 100%) 0;
+  }
+}
+
+.skill-shimmer {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200px 100%;
+  animation: shimmer 1.5s infinite;
 }
 
 /* Kanban board styles */
