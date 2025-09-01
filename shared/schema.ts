@@ -17,14 +17,16 @@ export const students = pgTable("students", {
   course: text("course"),
   year: text("year"), // Graduation year - keeping existing field
   
-  // Skills with proficiency levels
-  technicalSkills: jsonb("technical_skills").$type<Array<{
-    skill: string;
-    proficiency: 'beginner' | 'intermediate' | 'advanced';
+  // Skills with new proficiency system
+  hardSkills: jsonb("hard_skills").$type<Array<{
+    skillId: string; // Reference to skillsMaster.id
+    skillName: string; // For display purposes
+    proficiency: 'know_about' | 'can_use' | 'can_teach'; // New 3-level system
   }>>().default([]),
   softSkills: jsonb("soft_skills").$type<Array<{
-    skill: string;
-    proficiency: 'beginner' | 'intermediate' | 'advanced';
+    skillId: string; // Reference to skillsMaster.id
+    skillName: string; // For display purposes
+    proficiency: 'know_about' | 'can_use' | 'can_teach'; // New 3-level system
   }>>().default([]),
   
   // Comprehensive internship preferences
@@ -74,7 +76,7 @@ export const students = pgTable("students", {
   }>>().default([]),
   improvementAreas: jsonb("improvement_areas").$type<Array<{
     area: string; // Skill/area name
-    category: 'technical_skills' | 'soft_skills' | 'experience' | 'portfolio' | 'assessment';
+    category: 'hard_skills' | 'soft_skills' | 'experience' | 'portfolio' | 'assessment';
     description: string; // What's missing or needs improvement
     priority: 'high' | 'medium' | 'low';
   }>>().default([]),
@@ -175,12 +177,21 @@ export const courses = pgTable("courses", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Skills master table for dynamic skill suggestions
+// Enhanced skills master table with parent-child relationships
 export const skillsMaster = pgTable("skills_master", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  masterId: text("master_id").unique(), // External ID from CSV (sk_12345abcde)
   name: text("name").notNull(),
-  category: text("category").notNull(), // 'technical', 'soft'
-  subcategory: text("subcategory"), // 'programming', 'design', 'communication', etc.
+  verified: boolean("verified").default(false),
+  description: text("description"),
+  category: text("category").notNull(), // 'Technology', 'Soft Skill', 'Hard Skill'
+  skillType: text("skill_type"), // 'Programming Language', 'Framework', 'Software', 'Methodology', etc.
+  marketDemand: text("market_demand"), // 'High', 'Medium', 'Low'
+  aliases: jsonb("aliases").$type<string[]>().default([]), // Alternative names for the skill
+  parentSkill: text("parent_skill"), // Reference to parent skill name
+  childSkills: jsonb("child_skills").$type<string[]>().default([]), // Array of child skill names
+  ecosystem: jsonb("ecosystem").$type<string[]>().default([]), // Related technologies/tools
+  careerPaths: jsonb("career_paths").$type<string[]>().default([]), // Relevant career paths
   relevantCourses: jsonb("relevant_courses").$type<string[]>().default([]), // Course IDs where this skill is relevant
   relevantRoles: jsonb("relevant_roles").$type<string[]>().default([]), // Role types where this skill is relevant
   isActive: boolean("is_active").default(true),

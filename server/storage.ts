@@ -100,10 +100,12 @@ export interface IStorage {
   // Skills master operations
   createSkill(skill: InsertSkillsMaster): Promise<SkillsMaster>;
   getAllSkills(): Promise<SkillsMaster[]>;
-  getSkillsByCategory(category: 'technical' | 'soft'): Promise<SkillsMaster[]>;
+  getSkillsByCategory(category: 'hard' | 'soft'): Promise<SkillsMaster[]>;
   getSkillsByCourse(courseId: string): Promise<SkillsMaster[]>;
   getSkillsByRole(role: string): Promise<SkillsMaster[]>;
   updateSkill(id: string, skill: UpdateSkillsMaster): Promise<SkillsMaster | undefined>;
+  getSkillById(id: string): Promise<SkillsMaster | undefined>;
+  deleteSkill(id: string): Promise<void>;
   
   // Enhanced skill mapping methods
   getSkillsByAcademicStream(courseName: string, degree?: string): Promise<SkillsMaster[]>;
@@ -635,11 +637,17 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(skillsMaster).where(eq(skillsMaster.isActive, true));
   }
 
-  async getSkillsByCategory(category: 'technical' | 'soft'): Promise<SkillsMaster[]> {
+  async getSkillsByCategory(category: 'hard' | 'soft'): Promise<SkillsMaster[]> {
+    // Map category to the actual database values
+    const categoryCondition = category === 'hard' 
+      ? or(eq(skillsMaster.category, 'Technology'), eq(skillsMaster.category, 'Hard Skill'))
+      : eq(skillsMaster.category, 'Soft Skill');
+      
     return await db
       .select()
       .from(skillsMaster)
-      .where(and(eq(skillsMaster.category, category), eq(skillsMaster.isActive, true)));
+      .where(and(categoryCondition, eq(skillsMaster.isActive, true)))
+      .orderBy(skillsMaster.name);
   }
 
   async getSkillsByCourse(courseId: string): Promise<SkillsMaster[]> {
@@ -680,11 +688,11 @@ export class DatabaseStorage implements IStorage {
     const other: SkillsMaster[] = [];
 
     allSkills.forEach(skill => {
-      const courseMatch = skill.relevantCourses.some(course => 
+      const courseMatch = skill.relevantCourses?.some(course => 
         course.toLowerCase() === courseName.toLowerCase()
-      );
+      ) || false;
       
-      const relatedMatch = skill.relevantCourses.some(course => 
+      const relatedMatch = skill.relevantCourses?.some(course => 
         course.toLowerCase().includes(courseName.toLowerCase()) ||
         courseName.toLowerCase().includes(course.toLowerCase())
       );
@@ -766,7 +774,7 @@ export class DatabaseStorage implements IStorage {
     if (student.course) score += 5;
     
     // Skills (20 points)
-    if (student.technicalSkills && Array.isArray(student.technicalSkills) && student.technicalSkills.length >= 3) score += 10;
+    if (student.hardSkills && Array.isArray(student.hardSkills) && student.hardSkills.length >= 3) score += 10;
     if (student.softSkills && Array.isArray(student.softSkills) && student.softSkills.length >= 2) score += 10;
     
     // Preferences (15 points)
@@ -858,7 +866,7 @@ export class DatabaseStorage implements IStorage {
     }
 
     // Check attempt limit (max 5 attempts)
-    if (otpRecord.attempts >= 5) {
+    if ((otpRecord.attempts || 0) >= 5) {
       return false;
     }
 
@@ -931,14 +939,6 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(activityLogs.createdAt));
   }
 
-  // Skills management operations
-  async getAllSkills(): Promise<SkillsMaster[]> {
-    return await db
-      .select()
-      .from(skillsMaster)
-      .orderBy(skillsMaster.category, skillsMaster.name);
-  }
-
   async getSkillById(id: string): Promise<SkillsMaster | undefined> {
     const [skill] = await db
       .select()
@@ -947,15 +947,7 @@ export class DatabaseStorage implements IStorage {
     return skill || undefined;
   }
 
-  async createSkill(skill: InsertSkillsMaster): Promise<SkillsMaster> {
-    const [newSkill] = await db
-      .insert(skillsMaster)
-      .values(skill as any)
-      .returning();
-    return newSkill;
-  }
-
-  async updateSkillMaster(id: string, skill: UpdateSkillsMaster): Promise<SkillsMaster | undefined> {
+  async updateSkill(id: string, skill: UpdateSkillsMaster): Promise<SkillsMaster | undefined> {
     const [updatedSkill] = await db
       .update(skillsMaster)
       .set(skill as any)

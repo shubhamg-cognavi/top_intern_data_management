@@ -810,7 +810,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           degree && typeof degree === 'string' ? degree : undefined
         );
       } else if (category && typeof category === 'string') {
-        skills = await storage.getSkillsByCategory(category as 'technical' | 'soft');
+        skills = await storage.getSkillsByCategory(category as 'hard' | 'soft');
       } else if (course && typeof course === 'string') {
         skills = await storage.getSkillsByCourse(course);
       } else if (role && typeof role === 'string') {
@@ -884,7 +884,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       const validatedData = updateSkillsMasterSchema.parse(req.body);
       
-      const updatedSkill = await storage.updateSkillMaster(id, validatedData);
+      const updatedSkill = await storage.updateSkill(id, validatedData);
       if (!updatedSkill) {
         return res.status(404).json({ message: "Skill not found" });
       }

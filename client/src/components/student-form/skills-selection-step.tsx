@@ -19,7 +19,7 @@ interface SkillsSelectionStepProps {
 interface SkillMaster {
   id: string;
   name: string;
-  category: 'technical' | 'soft';
+  category: 'hard' | 'soft';
   subcategory: string;
   relevantCourses: string[];
   relevantRoles: string[];
@@ -32,24 +32,24 @@ interface SkillsWithPriority {
 }
 
 const proficiencyLevels = [
-  { value: 'beginner', label: 'Beginner', color: 'bg-yellow-100 text-yellow-800', description: 'Basic understanding' },
-  { value: 'intermediate', label: 'Intermediate', color: 'bg-blue-100 text-blue-800', description: 'Working knowledge' },
-  { value: 'advanced', label: 'Advanced', color: 'bg-green-100 text-green-800', description: 'Expert level' }
+  { value: 'know_about', label: 'I only know what it is', color: 'bg-yellow-100 text-yellow-800', description: 'Basic understanding' },
+  { value: 'can_use', label: 'I can use it', color: 'bg-blue-100 text-blue-800', description: 'Working knowledge' },
+  { value: 'can_teach', label: 'I can teach it', color: 'bg-green-100 text-green-800', description: 'Expert level' }
 ] as const;
 
 export default function SkillsSelectionStep({ formData, updateFormData }: SkillsSelectionStepProps) {
-  const [selectedTechnicalSkill, setSelectedTechnicalSkill] = useState<string>("");
-  const [selectedTechnicalProficiency, setSelectedTechnicalProficiency] = useState<'beginner' | 'intermediate' | 'advanced'>('beginner');
+  const [selectedHardSkill, setSelectedHardSkill] = useState<string>("");
+  const [selectedHardProficiency, setSelectedHardProficiency] = useState<'know_about' | 'can_use' | 'can_teach'>('know_about');
   const [selectedSoftSkill, setSelectedSoftSkill] = useState<string>("");
-  const [selectedSoftProficiency, setSelectedSoftProficiency] = useState<'beginner' | 'intermediate' | 'advanced'>('beginner');
+  const [selectedSoftProficiency, setSelectedSoftProficiency] = useState<'know_about' | 'can_use' | 'can_teach'>('know_about');
   
   // Free text skill inputs
-  const [customTechnicalSkill, setCustomTechnicalSkill] = useState<string>("");
+  const [customHardSkill, setCustomHardSkill] = useState<string>("");
   const [customSoftSkill, setCustomSoftSkill] = useState<string>("");
 
-  // Fetch technical skills with enhanced stream mapping
-  const { data: technicalSkillsData } = useQuery<SkillsWithPriority>({
-    queryKey: ['/api/skills', `?category=technical&priority=true&courseName=${formData.course}&degree=${formData.degree}`],
+  // Fetch hard skills with enhanced stream mapping
+  const { data: hardSkillsData } = useQuery<SkillsWithPriority>({
+    queryKey: ['/api/skills', `?category=hard&priority=true&courseName=${formData.course}&degree=${formData.degree}`],
     enabled: !!(formData.course || formData.degree),
   });
 
@@ -59,9 +59,9 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
     enabled: !!(formData.course || formData.degree),
   });
 
-  // Fallback: Fetch all technical skills if no course/degree selected
-  const { data: allTechnicalSkills = [] } = useQuery<SkillMaster[]>({
-    queryKey: ['/api/skills', '?category=technical'],
+  // Fallback: Fetch all hard skills if no course/degree selected
+  const { data: allHardSkills = [] } = useQuery<SkillMaster[]>({
+    queryKey: ['/api/skills', '?category=hard'],
     enabled: !(formData.course || formData.degree),
   });
 
@@ -72,16 +72,16 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
   });
 
   // Organize skills by priority
-  const organizedTechnicalSkills = useMemo(() => {
-    if (technicalSkillsData) {
-      return technicalSkillsData;
+  const organizedHardSkills = useMemo(() => {
+    if (hardSkillsData) {
+      return hardSkillsData;
     }
     return {
       highlyRelevant: [],
       relevant: [],
-      other: allTechnicalSkills
+      other: allHardSkills
     };
-  }, [technicalSkillsData, allTechnicalSkills]);
+  }, [hardSkillsData, allHardSkills]);
 
   const organizedSoftSkills = useMemo(() => {
     if (softSkillsData) {
@@ -94,32 +94,32 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
     };
   }, [softSkillsData, allSoftSkills]);
 
-  const addTechnicalSkill = (skillName?: string, isCustom?: boolean) => {
-    const skill = skillName || selectedTechnicalSkill;
-    if (!skill || formData.technicalSkills.length >= 5) return;
+  const addHardSkill = (skillName?: string, isCustom?: boolean) => {
+    const skill = skillName || selectedHardSkill;
+    if (!skill || formData.hardSkills.length >= 5) return;
     
     // Check if skill already exists
-    const exists = formData.technicalSkills.some(existingSkill => existingSkill.skillName === skill);
+    const exists = formData.hardSkills.some(existingSkill => existingSkill.skillName === skill);
     if (exists) return;
 
     const newSkill: SkillWithProficiency = {
       skillName: skill,
-      proficiencyLevel: selectedTechnicalProficiency
+      proficiencyLevel: selectedHardProficiency
     };
 
     updateFormData({
-      technicalSkills: [...formData.technicalSkills, newSkill]
+      hardSkills: [...formData.hardSkills, newSkill]
     });
 
     // Reset selection
-    setSelectedTechnicalSkill("");
-    setCustomTechnicalSkill("");
-    setSelectedTechnicalProficiency('beginner');
+    setSelectedHardSkill("");
+    setCustomHardSkill("");
+    setSelectedHardProficiency('know_about');
   };
 
-  const addCustomTechnicalSkill = () => {
-    if (!customTechnicalSkill.trim()) return;
-    addTechnicalSkill(customTechnicalSkill.trim(), true);
+  const addCustomHardSkill = () => {
+    if (!customHardSkill.trim()) return;
+    addHardSkill(customHardSkill.trim(), true);
   };
 
   const addSoftSkill = (skillName?: string, isCustom?: boolean) => {
@@ -142,7 +142,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
     // Reset selection
     setSelectedSoftSkill("");
     setCustomSoftSkill("");
-    setSelectedSoftProficiency('beginner');
+    setSelectedSoftProficiency('know_about');
   };
 
   const addCustomSoftSkill = () => {
@@ -150,9 +150,9 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
     addSoftSkill(customSoftSkill.trim(), true);
   };
 
-  const removeTechnicalSkill = (skillName: string) => {
+  const removeHardSkill = (skillName: string) => {
     updateFormData({
-      technicalSkills: formData.technicalSkills.filter(skill => skill.skillName !== skillName)
+      hardSkills: formData.hardSkills.filter(skill => skill.skillName !== skillName)
     });
   };
 
@@ -162,9 +162,9 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
     });
   };
 
-  const updateTechnicalSkillProficiency = (skillName: string, proficiency: 'beginner' | 'intermediate' | 'advanced') => {
+  const updateHardSkillProficiency = (skillName: string, proficiency: 'know_about' | 'can_use' | 'can_teach') => {
     updateFormData({
-      technicalSkills: formData.technicalSkills.map(skill => 
+      hardSkills: formData.hardSkills.map(skill => 
         skill.skillName === skillName 
           ? { ...skill, proficiencyLevel: proficiency }
           : skill
@@ -172,7 +172,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
     });
   };
 
-  const updateSoftSkillProficiency = (skillName: string, proficiency: 'beginner' | 'intermediate' | 'advanced') => {
+  const updateSoftSkillProficiency = (skillName: string, proficiency: 'know_about' | 'can_use' | 'can_teach') => {
     updateFormData({
       softSkills: formData.softSkills.map(skill => 
         skill.skillName === skillName 
@@ -182,7 +182,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
     });
   };
 
-  const getProficiencyColor = (level: 'beginner' | 'intermediate' | 'advanced') => {
+  const getProficiencyColor = (level: 'know_about' | 'can_use' | 'can_teach') => {
     const proficiency = proficiencyLevels.find(p => p.value === level);
     return proficiency?.color || 'bg-gray-100 text-gray-800';
   };
@@ -217,8 +217,8 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               </div>
               {organizedSkills.highlyRelevant
                 .filter(skill => 
-                  !(skill.category === 'technical' 
-                    ? formData.technicalSkills.some(selected => selected.skillName === skill.name)
+                  !(skill.category === 'hard' 
+                    ? formData.hardSkills.some(selected => selected.skillName === skill.name)
                     : formData.softSkills.some(selected => selected.skillName === skill.name)
                   )
                 )
@@ -243,8 +243,8 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               </div>
               {organizedSkills.relevant
                 .filter(skill => 
-                  !(skill.category === 'technical' 
-                    ? formData.technicalSkills.some(selected => selected.skillName === skill.name)
+                  !(skill.category === 'hard' 
+                    ? formData.hardSkills.some(selected => selected.skillName === skill.name)
                     : formData.softSkills.some(selected => selected.skillName === skill.name)
                   )
                 )
@@ -269,8 +269,8 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               </div>
               {organizedSkills.other
                 .filter(skill => 
-                  !(skill.category === 'technical' 
-                    ? formData.technicalSkills.some(selected => selected.skillName === skill.name)
+                  !(skill.category === 'hard' 
+                    ? formData.hardSkills.some(selected => selected.skillName === skill.name)
                     : formData.softSkills.some(selected => selected.skillName === skill.name)
                   )
                 )
@@ -322,9 +322,9 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
       {/* Technical Skills Section */}
       <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-medium text-foreground">Technical Skills</h3>
-          <Badge variant="secondary" data-testid="badge-technical-count">
-            {formData.technicalSkills.length}/5 selected
+          <h3 className="text-lg font-medium text-foreground">Hard/Technical Skills</h3>
+          <Badge variant="secondary" data-testid="badge-hard-count">
+            {formData.hardSkills.length}/5 selected
           </Badge>
         </div>
 
@@ -336,15 +336,15 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           <CardContent className="pt-0">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <SkillSelect
-                skills={organizedTechnicalSkills}
-                value={selectedTechnicalSkill}
-                onValueChange={setSelectedTechnicalSkill}
-                placeholder="Select a technical skill"
-                testId="select-technical-skill"
+                skills={organizedHardSkills}
+                value={selectedHardSkill}
+                onValueChange={setSelectedHardSkill}
+                placeholder="Select a hard skill"
+                testId="select-hard-skill"
               />
 
-              <Select value={selectedTechnicalProficiency} onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => setSelectedTechnicalProficiency(value)}>
-                <SelectTrigger data-testid="select-technical-proficiency">
+              <Select value={selectedHardProficiency} onValueChange={(value: 'know_about' | 'can_use' | 'can_teach') => setSelectedHardProficiency(value)}>
+                <SelectTrigger data-testid="select-hard-proficiency">
                   <SelectValue placeholder="Proficiency Level" />
                 </SelectTrigger>
                 <SelectContent>
@@ -360,9 +360,9 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               </Select>
 
               <Button 
-                onClick={() => addTechnicalSkill()}
-                disabled={!selectedTechnicalSkill || formData.technicalSkills.length >= 5}
-                data-testid="button-add-technical-skill"
+                onClick={() => addHardSkill()}
+                disabled={!selectedHardSkill || formData.hardSkills.length >= 5}
+                data-testid="button-add-hard-skill"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Add Skill
@@ -382,14 +382,14 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           <CardContent className="pt-0">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <Input
-                placeholder="Enter custom technical skill"
-                value={customTechnicalSkill}
-                onChange={(e) => setCustomTechnicalSkill(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && addCustomTechnicalSkill()}
-                data-testid="input-custom-technical-skill"
+                placeholder="Enter custom hard skill"
+                value={customHardSkill}
+                onChange={(e) => setCustomHardSkill(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addCustomHardSkill()}
+                data-testid="input-custom-hard-skill"
               />
 
-              <Select value={selectedTechnicalProficiency} onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => setSelectedTechnicalProficiency(value)}>
+              <Select value={selectedHardProficiency} onValueChange={(value: 'know_about' | 'can_use' | 'can_teach') => setSelectedHardProficiency(value)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Proficiency Level" />
                 </SelectTrigger>
@@ -406,10 +406,10 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               </Select>
 
               <Button 
-                onClick={addCustomTechnicalSkill}
-                disabled={!customTechnicalSkill.trim() || formData.technicalSkills.length >= 5}
+                onClick={addCustomHardSkill}
+                disabled={!customHardSkill.trim() || formData.hardSkills.length >= 5}
                 variant="outline"
-                data-testid="button-add-custom-technical-skill"
+                data-testid="button-add-custom-hard-skill"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Add Custom
@@ -418,13 +418,13 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           </CardContent>
         </Card>
 
-        {/* Selected Technical Skills */}
+        {/* Selected Hard Skills */}
         <div className="space-y-3">
-          {formData.technicalSkills.map((skill, index) => {
+          {formData.hardSkills.map((skill, index) => {
             // Determine if this is a highly recommended skill
-            const isHighlyRecommended = organizedTechnicalSkills.highlyRelevant.some(s => s.name === skill.skillName);
-            const isRelevant = organizedTechnicalSkills.relevant.some(s => s.name === skill.skillName);
-            const allSkills = [...organizedTechnicalSkills.highlyRelevant, ...organizedTechnicalSkills.relevant, ...organizedTechnicalSkills.other];
+            const isHighlyRecommended = organizedHardSkills.highlyRelevant.some(s => s.name === skill.skillName);
+            const isRelevant = organizedHardSkills.relevant.some(s => s.name === skill.skillName);
+            const allSkills = [...organizedHardSkills.highlyRelevant, ...organizedHardSkills.relevant, ...organizedHardSkills.other];
             const isCustom = !allSkills.some(s => s.name === skill.skillName);
 
             return (
@@ -441,7 +441,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                 <div className="flex items-center space-x-2">
                   <Select 
                     value={skill.proficiencyLevel} 
-                    onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => updateTechnicalSkillProficiency(skill.skillName, value)}
+                    onValueChange={(value: 'know_about' | 'can_use' | 'can_teach') => updateHardSkillProficiency(skill.skillName, value)}
                   >
                     <SelectTrigger className="w-32">
                       <SelectValue />
@@ -457,8 +457,8 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    onClick={() => removeTechnicalSkill(skill.skillName)}
-                    data-testid={`button-remove-technical-${skill.skillName.toLowerCase().replace(/\s+/g, '-')}`}
+                    onClick={() => removeHardSkill(skill.skillName)}
+                    data-testid={`button-remove-hard-${skill.skillName.toLowerCase().replace(/\s+/g, '-')}`}
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -468,8 +468,8 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           })}
         </div>
 
-        {formData.technicalSkills.length === 0 && (
-          <p className="text-muted-foreground text-sm italic">Select up to 5 technical skills to showcase your expertise</p>
+        {formData.hardSkills.length === 0 && (
+          <p className="text-muted-foreground text-sm italic">Select up to 5 hard/technical skills to showcase your expertise</p>
         )}
       </div>
 
@@ -500,7 +500,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                 testId="select-soft-skill"
               />
 
-              <Select value={selectedSoftProficiency} onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => setSelectedSoftProficiency(value)}>
+              <Select value={selectedSoftProficiency} onValueChange={(value: 'know_about' | 'can_use' | 'can_teach') => setSelectedSoftProficiency(value)}>
                 <SelectTrigger data-testid="select-soft-proficiency">
                   <SelectValue placeholder="Proficiency Level" />
                 </SelectTrigger>
@@ -546,7 +546,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                 data-testid="input-custom-soft-skill"
               />
 
-              <Select value={selectedSoftProficiency} onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => setSelectedSoftProficiency(value)}>
+              <Select value={selectedSoftProficiency} onValueChange={(value: 'know_about' | 'can_use' | 'can_teach') => setSelectedSoftProficiency(value)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Proficiency Level" />
                 </SelectTrigger>
@@ -597,7 +597,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
                 <div className="flex items-center space-x-2">
                   <Select 
                     value={skill.proficiencyLevel} 
-                    onValueChange={(value: 'beginner' | 'intermediate' | 'advanced') => updateSoftSkillProficiency(skill.skillName, value)}
+                    onValueChange={(value: 'know_about' | 'can_use' | 'can_teach') => updateSoftSkillProficiency(skill.skillName, value)}
                   >
                     <SelectTrigger className="w-32">
                       <SelectValue />
@@ -636,7 +636,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           <div className="text-sm text-muted-foreground space-y-2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <p>• Technical Skills: {formData.technicalSkills.length}/5 selected</p>
+                <p>• Hard/Technical Skills: {formData.hardSkills.length}/5 selected</p>
                 <p>• Soft Skills: {formData.softSkills.length}/3 selected (minimum 2 required)</p>
               </div>
               <div>
