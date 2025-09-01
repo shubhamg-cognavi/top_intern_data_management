@@ -705,17 +705,6 @@ export default function StudentDashboard() {
                             <span className="sm:hidden">{student?.videoIntro ? 'Retake' : 'Take'}</span>
                             <ExternalLink className="h-3 w-3" />
                           </Button>
-                          <Button 
-                            size="sm" 
-                            variant="outline"
-                            onClick={() => setShowUploadModal({ type: 'video', show: true })}
-                            data-testid="button-upload-video-direct"
-                            className="flex items-center space-x-2 text-xs lg:text-sm"
-                          >
-                            <Upload className="h-4 w-4" />
-                            <span className="hidden sm:inline">Submit Completed</span>
-                            <span className="sm:hidden">Submit</span>
-                          </Button>
                           {student?.videoIntro && (
                             <Button 
                               size="sm" 
@@ -731,14 +720,14 @@ export default function StudentDashboard() {
                         </div>
                       </div>
 
-                      {/* Psychometric Assessment - Only available after video resume approval */}
-                      <div className={`p-3 border border-border ${student?.videoResumeApproved ? 'bg-muted/20' : 'bg-muted/10 opacity-60'}`}>
+                      {/* Psychometric Assessment */}
+                      <div className="p-3 border border-border bg-muted/20">
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center space-x-3">
                             {student?.psychometricResults ? (
                               <CheckCircle className="h-4 w-4 text-green-500" />
                             ) : (
-                              <div className="w-4 h-4 border border-muted-foreground text-muted-foreground flex items-center justify-center text-xs font-bold">3</div>
+                              <div className="w-4 h-4 border border-primary text-primary flex items-center justify-center text-xs font-bold">3</div>
                             )}
                             <span className="text-sm font-medium flex items-center space-x-2">
                               <Brain className="h-4 w-4" />
@@ -749,52 +738,33 @@ export default function StudentDashboard() {
                             <Badge variant="secondary" className="text-xs">Completed</Badge>
                           )}
                         </div>
-                        {!student?.videoResumeApproved ? (
-                          <p className="text-xs text-muted-foreground mb-3">
-                            🔒 Complete and get your video resume approved first to unlock this assessment
-                          </p>
-                        ) : (
-                          <>
-                            <p className="text-xs text-muted-foreground mb-3">Complete skills and personality assessment</p>
-                            <div className="flex flex-wrap gap-2">
-                              <Button 
-                                size="sm" 
-                                onClick={() => window.open(`https://students.cognavi.com/top-intern-student/culture-fit?email=${student?.email}`, '_blank')}
-                                data-testid="button-psychometric-test"
-                                className="flex items-center space-x-2 text-xs lg:text-sm"
-                              >
-                                <Brain className="h-4 w-4" />
-                                <span className="hidden sm:inline">Take Assessment</span>
-                                <span className="sm:hidden">Take</span>
-                                <ExternalLink className="h-3 w-3" />
-                              </Button>
-                              <Button 
-                                size="sm" 
-                                variant="outline"
-                                onClick={() => setShowUploadModal({ type: 'psychometric', show: true })}
-                                data-testid="button-upload-psychometric-direct"
-                                className="flex items-center space-x-2 text-xs lg:text-sm"
-                              >
-                                <Upload className="h-4 w-4" />
-                                <span className="hidden sm:inline">Submit Completed</span>
-                                <span className="sm:hidden">Submit</span>
-                              </Button>
-                              {student?.psychometricResults && (
-                                <Button 
-                                  size="sm" 
-                                  variant="outline"
-                                  onClick={() => window.open(student.psychometricResults!, '_blank')}
-                                  data-testid="button-view-psychometric"
-                                  className="flex items-center space-x-1 text-xs lg:text-sm"
-                                >
-                                  <Eye className="h-3 w-3" />
-                                  <span className="hidden sm:inline">View Results</span>
-                                  <span className="sm:hidden">View</span>
-                                </Button>
-                              )}
-                            </div>
-                          </>
-                        )}
+                        <p className="text-xs text-muted-foreground mb-3">Complete skills and personality assessment</p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button 
+                            size="sm" 
+                            onClick={() => window.open(`https://students.cognavi.com/top-intern-student/culture-fit?email=${student?.email}`, '_blank')}
+                            data-testid="button-psychometric-test"
+                            className="flex items-center space-x-2 text-xs lg:text-sm"
+                          >
+                            <Brain className="h-4 w-4" />
+                            <span className="hidden sm:inline">Take Assessment</span>
+                            <span className="sm:hidden">Take</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </Button>
+                          {student?.psychometricResults && (
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => window.open(student.psychometricResults!, '_blank')}
+                              data-testid="button-view-psychometric"
+                              className="flex items-center space-x-1 text-xs lg:text-sm"
+                            >
+                              <Eye className="h-3 w-3" />
+                              <span className="hidden sm:inline">View Results</span>
+                              <span className="sm:hidden">View</span>
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </CardContent>
