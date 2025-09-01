@@ -1242,15 +1242,15 @@ export default function StudentDashboard() {
 
       {/* Edit Profile Modal */}
       <Dialog open={showEditModal} onOpenChange={(open) => !open && setShowEditModal(false)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
-          <DialogHeader className="flex-shrink-0">
+        <DialogContent className="max-w-2xl h-[85vh] flex flex-col p-0">
+          <DialogHeader className="flex-shrink-0 p-6 pb-0">
             <DialogTitle>Edit Your Profile</DialogTitle>
             <DialogDescription>
               Update your profile information to help employers find the best opportunities for you.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex-1 overflow-y-auto px-1">
-            <div className="space-y-6 py-4">
+          <div className="flex-1 overflow-y-auto p-6 pt-4">
+            <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="edit-name">Full Name</Label>
@@ -1371,7 +1371,7 @@ export default function StudentDashboard() {
             </div>
             </div>
           </div>
-          <DialogFooter className="flex-shrink-0 border-t pt-4 mt-4">
+          <DialogFooter className="flex-shrink-0 border-t p-6 pt-4">
             <Button 
               variant="outline" 
               onClick={() => setShowEditModal(false)}
