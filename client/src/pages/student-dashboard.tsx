@@ -40,7 +40,8 @@ import {
   Target,
   AlertTriangle,
   Users,
-  Star
+  Star,
+  Plus
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 import MessagingPanel from "@/components/student/messaging-panel";
@@ -264,6 +265,9 @@ export default function StudentDashboard() {
       startDate: student?.startDate || '',
       duration: student?.duration || '',
       preferredRoles: student?.preferredRoles?.join(', ') || '',
+      achievements: student?.achievements || [],
+      extracurriculars: student?.extracurriculars || [],
+      languages: student?.languages || [],
     });
     setShowEditModal(true);
   };
@@ -307,6 +311,9 @@ export default function StudentDashboard() {
       technicalSkills: editFormData.technicalSkills ? editFormData.technicalSkills.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
       softSkills: editFormData.softSkills ? editFormData.softSkills.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
       preferredRoles: editFormData.preferredRoles ? editFormData.preferredRoles.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
+      achievements: editFormData.achievements || [],
+      extracurriculars: editFormData.extracurriculars || [],
+      languages: editFormData.languages || [],
     };
     updateProfileMutation.mutate(profileData);
   };
@@ -927,6 +934,15 @@ export default function StudentDashboard() {
                         Experience & Education
                       </button>
                       <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors">
+                        Achievements
+                      </button>
+                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors">
+                        Extracurriculars
+                      </button>
+                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors">
+                        Languages Known
+                      </button>
+                      <button className="w-full text-left px-3 py-2 text-muted-foreground hover:bg-muted/50 transition-colors">
                         Credentials
                       </button>
                     </CardContent>
@@ -1019,6 +1035,172 @@ export default function StudentDashboard() {
                           {student?.university || 'University name'} • {student?.year || 'Graduation year'}
                         </p>
                       </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Achievements */}
+                  <Card>
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <CardTitle>Achievements</CardTitle>
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          onClick={handleEditProfile}
+                          data-testid="button-edit-achievements"
+                        >
+                          <Edit className="h-4 w-4 mr-2" />
+                          Edit
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {student?.achievements && student.achievements.length > 0 ? (
+                        student.achievements.map((achievement: any, index: number) => (
+                          <div key={index} className="border-l-4 border-primary pl-4">
+                            <div className="flex items-start justify-between">
+                              <div>
+                                <h4 className="font-medium">{achievement.title}</h4>
+                                <p className="text-sm text-muted-foreground capitalize">{achievement.type}</p>
+                                <p className="text-sm mt-1">{achievement.description}</p>
+                                {achievement.organization && (
+                                  <p className="text-xs text-muted-foreground mt-1">{achievement.organization}</p>
+                                )}
+                              </div>
+                              {achievement.date && (
+                                <Badge variant="outline" className="text-xs">
+                                  {achievement.date}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-center py-6 text-muted-foreground">
+                          <Award className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                          <p>Showcase your awards, competitions, and achievements</p>
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            className="mt-2"
+                            onClick={handleEditProfile}
+                          >
+                            Add Achievements
+                          </Button>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Extracurriculars */}
+                  <Card>
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <CardTitle>Extracurricular Activities</CardTitle>
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          onClick={handleEditProfile}
+                          data-testid="button-edit-extracurriculars"
+                        >
+                          <Edit className="h-4 w-4 mr-2" />
+                          Edit
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {student?.extracurriculars && student.extracurriculars.length > 0 ? (
+                        student.extracurriculars.map((activity: any, index: number) => (
+                          <div key={index} className="border-l-4 border-green-500 pl-4">
+                            <div className="flex items-start justify-between">
+                              <div>
+                                <h4 className="font-medium">{activity.name}</h4>
+                                {activity.role && (
+                                  <p className="text-sm text-primary font-medium">{activity.role}</p>
+                                )}
+                                <p className="text-sm text-muted-foreground capitalize">{activity.type}</p>
+                                <p className="text-sm mt-1">{activity.description}</p>
+                                {activity.organization && (
+                                  <p className="text-xs text-muted-foreground mt-1">{activity.organization}</p>
+                                )}
+                              </div>
+                              <div className="text-right">
+                                {activity.startDate && (
+                                  <Badge variant="outline" className="text-xs mb-1">
+                                    {activity.startDate} - {activity.endDate || 'Present'}
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-center py-6 text-muted-foreground">
+                          <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                          <p>Add your clubs, volunteering, leadership roles, and sports activities</p>
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            className="mt-2"
+                            onClick={handleEditProfile}
+                          >
+                            Add Activities
+                          </Button>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Languages */}
+                  <Card>
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <CardTitle>Languages Known</CardTitle>
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          onClick={handleEditProfile}
+                          data-testid="button-edit-languages"
+                        >
+                          <Edit className="h-4 w-4 mr-2" />
+                          Edit
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {student?.languages && student.languages.length > 0 ? (
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                          {student.languages.map((lang: any, index: number) => (
+                            <div key={index} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                              <span className="font-medium">{lang.language}</span>
+                              <Badge 
+                                variant="secondary" 
+                                className={`text-xs ${
+                                  lang.proficiency === 'native' ? 'bg-green-100 text-green-700' :
+                                  lang.proficiency === 'advanced' ? 'bg-blue-100 text-blue-700' :
+                                  lang.proficiency === 'intermediate' ? 'bg-yellow-100 text-yellow-700' :
+                                  'bg-gray-100 text-gray-700'
+                                }`}
+                              >
+                                {lang.proficiency}
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-6 text-muted-foreground">
+                          <MessageCircle className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                          <p>Add the languages you can speak and your proficiency level</p>
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            className="mt-2"
+                            onClick={handleEditProfile}
+                          >
+                            Add Languages
+                          </Button>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 </div>
@@ -1336,6 +1518,320 @@ export default function StudentDashboard() {
                 placeholder="e.g., Frontend Developer, UI/UX Designer, Data Analyst, etc. (comma-separated)"
                 data-testid="input-edit-preferred-roles"
               />
+            </div>
+
+            {/* Achievements Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold border-b pb-2">Achievements</h3>
+              {editFormData.achievements && editFormData.achievements.map((achievement: any, index: number) => (
+                <div key={index} className="p-4 border rounded-lg space-y-3">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Achievement Title</Label>
+                      <Input
+                        value={achievement.title || ''}
+                        onChange={(e) => {
+                          const newAchievements = [...(editFormData.achievements || [])];
+                          newAchievements[index] = { ...achievement, title: e.target.value };
+                          setEditFormData({...editFormData, achievements: newAchievements});
+                        }}
+                        placeholder="e.g., First Place in Coding Competition"
+                        data-testid={`input-achievement-title-${index}`}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Type</Label>
+                      <select
+                        className="w-full px-3 py-2 border border-border bg-background text-foreground"
+                        value={achievement.type || ''}
+                        onChange={(e) => {
+                          const newAchievements = [...(editFormData.achievements || [])];
+                          newAchievements[index] = { ...achievement, type: e.target.value };
+                          setEditFormData({...editFormData, achievements: newAchievements});
+                        }}
+                        data-testid={`select-achievement-type-${index}`}
+                      >
+                        <option value="">Select type</option>
+                        <option value="award">Award</option>
+                        <option value="competition">Competition</option>
+                        <option value="certification">Certification</option>
+                        <option value="presentation">Presentation</option>
+                        <option value="recognition">Recognition</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Organization/Institution</Label>
+                      <Input
+                        value={achievement.organization || ''}
+                        onChange={(e) => {
+                          const newAchievements = [...(editFormData.achievements || [])];
+                          newAchievements[index] = { ...achievement, organization: e.target.value };
+                          setEditFormData({...editFormData, achievements: newAchievements});
+                        }}
+                        placeholder="e.g., Google, IEEE, College"
+                        data-testid={`input-achievement-org-${index}`}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Date</Label>
+                      <Input
+                        value={achievement.date || ''}
+                        onChange={(e) => {
+                          const newAchievements = [...(editFormData.achievements || [])];
+                          newAchievements[index] = { ...achievement, date: e.target.value };
+                          setEditFormData({...editFormData, achievements: newAchievements});
+                        }}
+                        placeholder="e.g., March 2024"
+                        data-testid={`input-achievement-date-${index}`}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Description</Label>
+                    <textarea
+                      className="w-full px-3 py-2 border border-border bg-background text-foreground min-h-[80px] resize-none"
+                      value={achievement.description || ''}
+                      onChange={(e) => {
+                        const newAchievements = [...(editFormData.achievements || [])];
+                        newAchievements[index] = { ...achievement, description: e.target.value };
+                        setEditFormData({...editFormData, achievements: newAchievements});
+                      }}
+                      placeholder="Describe your achievement and its significance"
+                      data-testid={`textarea-achievement-desc-${index}`}
+                    />
+                  </div>
+                  <Button 
+                    type="button"
+                    variant="destructive" 
+                    size="sm"
+                    onClick={() => {
+                      const newAchievements = editFormData.achievements?.filter((_: any, i: number) => i !== index) || [];
+                      setEditFormData({...editFormData, achievements: newAchievements});
+                    }}
+                    data-testid={`button-remove-achievement-${index}`}
+                  >
+                    Remove Achievement
+                  </Button>
+                </div>
+              ))}
+              <Button 
+                type="button"
+                variant="outline" 
+                onClick={() => {
+                  const newAchievements = [...(editFormData.achievements || []), { title: '', type: '', organization: '', date: '', description: '' }];
+                  setEditFormData({...editFormData, achievements: newAchievements});
+                }}
+                data-testid="button-add-achievement"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Achievement
+              </Button>
+            </div>
+
+            {/* Extracurriculars Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold border-b pb-2">Extracurricular Activities</h3>
+              {editFormData.extracurriculars && editFormData.extracurriculars.map((activity: any, index: number) => (
+                <div key={index} className="p-4 border rounded-lg space-y-3">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Activity Name</Label>
+                      <Input
+                        value={activity.name || ''}
+                        onChange={(e) => {
+                          const newActivities = [...(editFormData.extracurriculars || [])];
+                          newActivities[index] = { ...activity, name: e.target.value };
+                          setEditFormData({...editFormData, extracurriculars: newActivities});
+                        }}
+                        placeholder="e.g., Drama Club, Volunteer Work"
+                        data-testid={`input-activity-name-${index}`}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Your Role</Label>
+                      <Input
+                        value={activity.role || ''}
+                        onChange={(e) => {
+                          const newActivities = [...(editFormData.extracurriculars || [])];
+                          newActivities[index] = { ...activity, role: e.target.value };
+                          setEditFormData({...editFormData, extracurriculars: newActivities});
+                        }}
+                        placeholder="e.g., President, Member, Coordinator"
+                        data-testid={`input-activity-role-${index}`}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                      <Label>Type</Label>
+                      <select
+                        className="w-full px-3 py-2 border border-border bg-background text-foreground"
+                        value={activity.type || ''}
+                        onChange={(e) => {
+                          const newActivities = [...(editFormData.extracurriculars || [])];
+                          newActivities[index] = { ...activity, type: e.target.value };
+                          setEditFormData({...editFormData, extracurriculars: newActivities});
+                        }}
+                        data-testid={`select-activity-type-${index}`}
+                      >
+                        <option value="">Select type</option>
+                        <option value="club">Club</option>
+                        <option value="volunteering">Volunteering</option>
+                        <option value="leadership">Leadership</option>
+                        <option value="sports">Sports</option>
+                        <option value="arts">Arts & Culture</option>
+                        <option value="community">Community Service</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Start Date</Label>
+                      <Input
+                        value={activity.startDate || ''}
+                        onChange={(e) => {
+                          const newActivities = [...(editFormData.extracurriculars || [])];
+                          newActivities[index] = { ...activity, startDate: e.target.value };
+                          setEditFormData({...editFormData, extracurriculars: newActivities});
+                        }}
+                        placeholder="e.g., Jan 2023"
+                        data-testid={`input-activity-start-${index}`}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>End Date</Label>
+                      <Input
+                        value={activity.endDate || ''}
+                        onChange={(e) => {
+                          const newActivities = [...(editFormData.extracurriculars || [])];
+                          newActivities[index] = { ...activity, endDate: e.target.value };
+                          setEditFormData({...editFormData, extracurriculars: newActivities});
+                        }}
+                        placeholder="e.g., Dec 2023 or Present"
+                        data-testid={`input-activity-end-${index}`}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Organization</Label>
+                    <Input
+                      value={activity.organization || ''}
+                      onChange={(e) => {
+                        const newActivities = [...(editFormData.extracurriculars || [])];
+                        newActivities[index] = { ...activity, organization: e.target.value };
+                        setEditFormData({...editFormData, extracurriculars: newActivities});
+                      }}
+                      placeholder="e.g., College, NGO, Community Center"
+                      data-testid={`input-activity-org-${index}`}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Description</Label>
+                    <textarea
+                      className="w-full px-3 py-2 border border-border bg-background text-foreground min-h-[80px] resize-none"
+                      value={activity.description || ''}
+                      onChange={(e) => {
+                        const newActivities = [...(editFormData.extracurriculars || [])];
+                        newActivities[index] = { ...activity, description: e.target.value };
+                        setEditFormData({...editFormData, extracurriculars: newActivities});
+                      }}
+                      placeholder="Describe your role and responsibilities"
+                      data-testid={`textarea-activity-desc-${index}`}
+                    />
+                  </div>
+                  <Button 
+                    type="button"
+                    variant="destructive" 
+                    size="sm"
+                    onClick={() => {
+                      const newActivities = editFormData.extracurriculars?.filter((_: any, i: number) => i !== index) || [];
+                      setEditFormData({...editFormData, extracurriculars: newActivities});
+                    }}
+                    data-testid={`button-remove-activity-${index}`}
+                  >
+                    Remove Activity
+                  </Button>
+                </div>
+              ))}
+              <Button 
+                type="button"
+                variant="outline" 
+                onClick={() => {
+                  const newActivities = [...(editFormData.extracurriculars || []), { name: '', role: '', type: '', startDate: '', endDate: '', organization: '', description: '' }];
+                  setEditFormData({...editFormData, extracurriculars: newActivities});
+                }}
+                data-testid="button-add-activity"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Activity
+              </Button>
+            </div>
+
+            {/* Languages Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold border-b pb-2">Languages Known</h3>
+              {editFormData.languages && editFormData.languages.map((language: any, index: number) => (
+                <div key={index} className="p-4 border rounded-lg space-y-3">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Language</Label>
+                      <Input
+                        value={language.language || ''}
+                        onChange={(e) => {
+                          const newLanguages = [...(editFormData.languages || [])];
+                          newLanguages[index] = { ...language, language: e.target.value };
+                          setEditFormData({...editFormData, languages: newLanguages});
+                        }}
+                        placeholder="e.g., English, Hindi, Spanish"
+                        data-testid={`input-language-name-${index}`}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Proficiency Level</Label>
+                      <select
+                        className="w-full px-3 py-2 border border-border bg-background text-foreground"
+                        value={language.proficiency || ''}
+                        onChange={(e) => {
+                          const newLanguages = [...(editFormData.languages || [])];
+                          newLanguages[index] = { ...language, proficiency: e.target.value };
+                          setEditFormData({...editFormData, languages: newLanguages});
+                        }}
+                        data-testid={`select-language-proficiency-${index}`}
+                      >
+                        <option value="">Select proficiency</option>
+                        <option value="basic">Basic</option>
+                        <option value="intermediate">Intermediate</option>
+                        <option value="advanced">Advanced</option>
+                        <option value="native">Native/Fluent</option>
+                      </select>
+                    </div>
+                  </div>
+                  <Button 
+                    type="button"
+                    variant="destructive" 
+                    size="sm"
+                    onClick={() => {
+                      const newLanguages = editFormData.languages?.filter((_: any, i: number) => i !== index) || [];
+                      setEditFormData({...editFormData, languages: newLanguages});
+                    }}
+                    data-testid={`button-remove-language-${index}`}
+                  >
+                    Remove Language
+                  </Button>
+                </div>
+              ))}
+              <Button 
+                type="button"
+                variant="outline" 
+                onClick={() => {
+                  const newLanguages = [...(editFormData.languages || []), { language: '', proficiency: '' }];
+                  setEditFormData({...editFormData, languages: newLanguages});
+                }}
+                data-testid="button-add-language"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Language
+              </Button>
             </div>
             </div>
           </div>

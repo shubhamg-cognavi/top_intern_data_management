@@ -79,6 +79,29 @@ export const students = pgTable("students", {
     priority: 'high' | 'medium' | 'low';
   }>>().default([]),
   
+  // Additional profile sections
+  achievements: jsonb("achievements").$type<Array<{
+    type: 'award' | 'competition' | 'presentation' | 'certification' | 'publication' | 'other';
+    title: string;
+    description: string;
+    organization?: string;
+    date?: string;
+    url?: string;
+  }>>().default([]),
+  extracurriculars: jsonb("extracurriculars").$type<Array<{
+    type: 'club' | 'volunteering' | 'leadership' | 'sports' | 'cultural' | 'other';
+    name: string;
+    role?: string;
+    description: string;
+    organization?: string;
+    startDate?: string;
+    endDate?: string;
+  }>>().default([]),
+  languages: jsonb("languages").$type<Array<{
+    language: string;
+    proficiency: 'basic' | 'intermediate' | 'advanced' | 'native';
+  }>>().default([]),
+  
   // Status tracking
   status: text("status").notNull().default("invited"), // 'invited', 'applied', 'under_review', 'accepted', 'live', 'review_required', 'draft'
   appliedAt: timestamp("applied_at"),
