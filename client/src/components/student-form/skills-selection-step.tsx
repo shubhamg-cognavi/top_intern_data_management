@@ -96,19 +96,26 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
   const addHardSkill = (skillName?: string, isCustom?: boolean) => {
     const skill = skillName || selectedHardSkill;
-    if (!skill || formData.hardSkills.length >= 5) return;
+    if (!skill || formData.technicalSkills.length >= 5) return;
     
     // Check if skill already exists
-    const exists = formData.hardSkills.some(existingSkill => existingSkill.skillName === skill);
+    const exists = formData.technicalSkills.some((existingSkill: any) => existingSkill.skillName === skill);
     if (exists) return;
+
+    // Convert proficiency levels
+    const proficiencyMap = {
+      'know_about': 'beginner' as const,
+      'can_use': 'intermediate' as const,
+      'can_teach': 'advanced' as const
+    };
 
     const newSkill: SkillWithProficiency = {
       skillName: skill,
-      proficiencyLevel: selectedHardProficiency
+      proficiencyLevel: proficiencyMap[selectedHardProficiency]
     };
 
     updateFormData({
-      hardSkills: [...formData.hardSkills, newSkill]
+      technicalSkills: [...formData.technicalSkills, newSkill]
     });
 
     // Reset selection
@@ -127,12 +134,19 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
     if (!skill || formData.softSkills.length >= 3) return;
     
     // Check if skill already exists
-    const exists = formData.softSkills.some(existingSkill => existingSkill.skillName === skill);
+    const exists = formData.softSkills.some((existingSkill: any) => existingSkill.skillName === skill);
     if (exists) return;
+
+    // Convert proficiency levels
+    const proficiencyMap = {
+      'know_about': 'beginner' as const,
+      'can_use': 'intermediate' as const,
+      'can_teach': 'advanced' as const
+    };
 
     const newSkill: SkillWithProficiency = {
       skillName: skill,
-      proficiencyLevel: selectedSoftProficiency
+      proficiencyLevel: proficiencyMap[selectedSoftProficiency]
     };
 
     updateFormData({
@@ -152,7 +166,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
   const removeHardSkill = (skillName: string) => {
     updateFormData({
-      hardSkills: formData.hardSkills.filter(skill => skill.skillName !== skillName)
+      technicalSkills: formData.technicalSkills.filter((skill: any) => skill.skillName !== skillName)
     });
   };
 
@@ -164,7 +178,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
   const updateHardSkillProficiency = (skillName: string, proficiency: 'know_about' | 'can_use' | 'can_teach') => {
     updateFormData({
-      hardSkills: formData.hardSkills.map(skill => 
+      technicalSkills: formData.technicalSkills.map((skill: any) => 
         skill.skillName === skillName 
           ? { ...skill, proficiencyLevel: proficiency }
           : skill
@@ -218,7 +232,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               {organizedSkills.highlyRelevant
                 .filter(skill => 
                   !(skill.category === 'hard' 
-                    ? formData.hardSkills.some(selected => selected.skillName === skill.name)
+                    ? formData.technicalSkills.some((selected: any) => selected.skillName === skill.name)
                     : formData.softSkills.some(selected => selected.skillName === skill.name)
                   )
                 )
@@ -244,7 +258,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               {organizedSkills.relevant
                 .filter(skill => 
                   !(skill.category === 'hard' 
-                    ? formData.hardSkills.some(selected => selected.skillName === skill.name)
+                    ? formData.technicalSkills.some((selected: any) => selected.skillName === skill.name)
                     : formData.softSkills.some(selected => selected.skillName === skill.name)
                   )
                 )
@@ -270,7 +284,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
               {organizedSkills.other
                 .filter(skill => 
                   !(skill.category === 'hard' 
-                    ? formData.hardSkills.some(selected => selected.skillName === skill.name)
+                    ? formData.technicalSkills.some((selected: any) => selected.skillName === skill.name)
                     : formData.softSkills.some(selected => selected.skillName === skill.name)
                   )
                 )
@@ -324,7 +338,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-medium text-foreground">Hard/Technical Skills</h3>
           <Badge variant="secondary" data-testid="badge-hard-count">
-            {formData.hardSkills.length}/5 selected
+            {formData.technicalSkills.length}/5 selected
           </Badge>
         </div>
 
@@ -361,7 +375,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
               <Button 
                 onClick={() => addHardSkill()}
-                disabled={!selectedHardSkill || formData.hardSkills.length >= 5}
+                disabled={!selectedHardSkill || formData.technicalSkills.length >= 5}
                 data-testid="button-add-hard-skill"
               >
                 <Plus className="h-4 w-4 mr-2" />
@@ -407,7 +421,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
               <Button 
                 onClick={addCustomHardSkill}
-                disabled={!customHardSkill.trim() || formData.hardSkills.length >= 5}
+                disabled={!customHardSkill.trim() || formData.technicalSkills.length >= 5}
                 variant="outline"
                 data-testid="button-add-custom-hard-skill"
               >
@@ -420,7 +434,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
 
         {/* Selected Hard Skills */}
         <div className="space-y-3">
-          {formData.hardSkills.map((skill, index) => {
+          {formData.technicalSkills.map((skill: any, index: any) => {
             // Determine if this is a highly recommended skill
             const isHighlyRecommended = organizedHardSkills.highlyRelevant.some(s => s.name === skill.skillName);
             const isRelevant = organizedHardSkills.relevant.some(s => s.name === skill.skillName);
@@ -468,7 +482,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           })}
         </div>
 
-        {formData.hardSkills.length === 0 && (
+        {formData.technicalSkills.length === 0 && (
           <p className="text-muted-foreground text-sm italic">Select up to 5 hard/technical skills to showcase your expertise</p>
         )}
       </div>
@@ -636,7 +650,7 @@ export default function SkillsSelectionStep({ formData, updateFormData }: Skills
           <div className="text-sm text-muted-foreground space-y-2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <p>• Hard/Technical Skills: {formData.hardSkills.length}/5 selected</p>
+                <p>• Hard/Technical Skills: {formData.technicalSkills.length}/5 selected</p>
                 <p>• Soft Skills: {formData.softSkills.length}/3 selected (minimum 2 required)</p>
               </div>
               <div>

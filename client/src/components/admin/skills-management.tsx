@@ -12,18 +12,28 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { type SkillsMaster, type InsertSkillsMaster, type UpdateSkillsMaster } from "@shared/schema";
-import { Edit, Trash2, Search, Filter, Brain, Code, Users } from "lucide-react";
+import { Plus, Edit, Trash2, Search, Filter, Brain, Code, Users, Upload } from "lucide-react";
 
 export default function SkillsManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isCsvUploadModalOpen, setIsCsvUploadModalOpen] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<SkillsMaster | null>(null);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // No form state needed for view-only mode
+  // Form state for manual skill creation
+  const [formData, setFormData] = useState({
+    name: "",
+    category: "Technology" as "Technology" | "Soft Skill" | "Hard Skill",
+    skillType: "",
+    description: "",
+    marketDemand: "Medium" as "High" | "Medium" | "Low",
+    verified: false,
+  });
 
   // Fetch skills
   const { data: skills = [], isLoading } = useQuery<SkillsMaster[]>({
@@ -53,16 +63,40 @@ export default function SkillsManagement() {
 
   // Create skill mutation
   const createSkillMutation = useMutation({
-    mutationFn: async (skillData: InsertSkillsMaster) => {
-      return apiRequest('POST', '/api/admin/skills', skillData, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('adminToken')}` },
+    mutationFn: async (skillData: any) => {
+      const token = localStorage.getItem('adminToken');
+      return apiRequest('/api/admin/skills', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: skillData.name,
+          category: skillData.category,
+          skillType: skillData.skillType || null,
+          description: skillData.description || null,
+          marketDemand: skillData.marketDemand || null,
+          verified: skillData.verified || false,
+          isActive: true,
+          aliases: [],
+          parentSkill: null,
+          childSkills: [],
+          ecosystem: [],
+          careerPaths: [],
+          relevantCourses: [],
+          relevantRoles: [],
+        }),
       });
     },
     onSuccess: () => {
-      toast({ title: "Success", description: "Skill created successfully" });
       queryClient.invalidateQueries({ queryKey: ['/api/admin/skills'] });
       setIsAddModalOpen(false);
       resetForm();
+      toast({
+        title: "Success",
+        description: "Skill created successfully",
+      });
     },
     onError: (error: any) => {
       toast({
@@ -119,6 +153,78 @@ export default function SkillsManagement() {
     setSelectedSkill(skill);
     setIsEditModalOpen(true);
   };
+
+  const resetForm = () => {
+    setFormData({
+      name: "",
+      category: "Technology",
+      skillType: "",
+      description: "",
+      marketDemand: "Medium",
+      verified: false,
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!formData.name.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Skill name is required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    createSkillMutation.mutate(formData);
+  };
+
+  const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      csvUploadMutation.mutate(file);
+    }
+  };
+
+  // CSV Upload mutation
+  const csvUploadMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const token = localStorage.getItem('adminToken');
+      const formData = new FormData();
+      formData.append('csvFile', file);
+      
+      const response = await fetch('/api/admin/skills/upload-csv', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Upload failed: ${response.statusText}`);
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/skills'] });
+      setIsCsvUploadModalOpen(false);
+      toast({
+        title: "Success",
+        description: `Successfully uploaded ${data.count || 0} skills from CSV`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to upload CSV",
+        variant: "destructive",
+      });
+    },
+  });
+
 
   // Filter skills
   const filteredSkills = skills.filter(skill => {
@@ -311,6 +417,16 @@ export default function SkillsManagement() {
         <div>
           <h2 className="text-2xl font-bold text-foreground">Skills Master</h2>
           <p className="text-muted-foreground">Comprehensive skills database from external taxonomy with detailed metadata</p>
+        </div>
+        <div className="flex gap-2">
+          <Button onClick={() => setIsAddModalOpen(true)} data-testid="button-add-skill">
+            <Plus className="mr-2 h-4 w-4" />
+            Add Skill
+          </Button>
+          <Button onClick={() => setIsCsvUploadModalOpen(true)} variant="outline" data-testid="button-csv-upload">
+            <Upload className="mr-2 h-4 w-4" />
+            Upload CSV
+          </Button>
         </div>
       </div>
 
@@ -517,6 +633,141 @@ export default function SkillsManagement() {
         onClose={() => { setIsEditModalOpen(false); setSelectedSkill(null); }}
         skill={selectedSkill}
       />
+      
+      {/* Add Skill Modal */}
+      <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add New Skill</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="skill-name">Skill Name *</Label>
+              <Input
+                id="skill-name"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="e.g., React, Communication, Data Analysis"
+                required
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="skill-category">Category *</Label>
+              <Select value={formData.category} onValueChange={(value: "Technology" | "Soft Skill" | "Hard Skill") => setFormData({ ...formData, category: value })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Technology">Technology</SelectItem>
+                  <SelectItem value="Soft Skill">Soft Skills</SelectItem>
+                  <SelectItem value="Hard Skill">Hard Skills</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="skill-type">Skill Type</Label>
+              <Input
+                id="skill-type"
+                value={formData.skillType}
+                onChange={(e) => setFormData({ ...formData, skillType: e.target.value })}
+                placeholder="e.g., Programming Language, Framework, Tool"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="skill-description">Description</Label>
+              <Input
+                id="skill-description"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="Brief description of the skill"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="market-demand">Market Demand</Label>
+              <Select value={formData.marketDemand} onValueChange={(value: "High" | "Medium" | "Low") => setFormData({ ...formData, marketDemand: value })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="High">High</SelectItem>
+                  <SelectItem value="Medium">Medium</SelectItem>
+                  <SelectItem value="Low">Low</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="verified"
+                checked={formData.verified}
+                onChange={(e) => setFormData({ ...formData, verified: e.target.checked })}
+                className="rounded border-gray-300"
+              />
+              <Label htmlFor="verified">Mark as verified</Label>
+            </div>
+
+            <div className="flex justify-end space-x-2 pt-4">
+              <Button type="button" variant="outline" onClick={() => { setIsAddModalOpen(false); resetForm(); }}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createSkillMutation.isPending}>
+                Create Skill
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* CSV Upload Modal */}
+      <Dialog open={isCsvUploadModalOpen} onOpenChange={setIsCsvUploadModalOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Upload Skills CSV</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>CSV Schema Requirements:</Label>
+              <div className="bg-muted p-3 rounded text-sm space-y-1 mt-2">
+                <p><strong>Required columns:</strong> name, category</p>
+                <p><strong>Optional columns:</strong> skillType, description, marketDemand, verified, aliases, parentSkill, childSkills, ecosystem, careerPaths</p>
+                <p><strong>Categories:</strong> Technology, Soft Skill, Hard Skill</p>
+                <p><strong>Market Demand:</strong> High, Medium, Low</p>
+                <p><strong>Verified:</strong> true/false</p>
+                <p><strong>Arrays:</strong> Use JSON format for aliases, childSkills, ecosystem, careerPaths</p>
+              </div>
+            </div>
+            
+            <div>
+              <Label htmlFor="csv-upload">Select CSV File</Label>
+              <Input
+                id="csv-upload"
+                type="file"
+                accept=".csv"
+                onChange={handleCsvUpload}
+                disabled={csvUploadMutation.isPending}
+              />
+            </div>
+            
+            {csvUploadMutation.isPending && (
+              <div className="flex items-center gap-2">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                <span className="text-sm">Uploading...</span>
+              </div>
+            )}
+
+            <div className="flex justify-end space-x-2 pt-4">
+              <Button variant="outline" onClick={() => setIsCsvUploadModalOpen(false)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -939,6 +939,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // CSV upload endpoint for skills
+  app.post('/api/admin/skills/upload-csv', upload.single('csvFile'), verifyToken, async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'No CSV file uploaded' });
+      }
+
+      const fs = require('fs');
+      const csv = require('csv-parse');
+      
+      const skills: any[] = [];
+      
+      // Parse CSV file
+      fs.createReadStream(req.file.path)
+        .pipe(csv.parse({ 
+          headers: true, 
+          skip_empty_lines: true 
+        }))
+        .on('data', (row: any) => {
+          try {
+            const skill = {
+              name: row.name?.trim(),
+              category: row.category?.trim() || 'Technology',
+              skillType: row.skillType?.trim() || null,
+              description: row.description?.trim() || null,
+              marketDemand: row.marketDemand?.trim() || null,
+              verified: row.verified === 'true' || row.verified === true,
+              isActive: true,
+              aliases: row.aliases ? JSON.parse(row.aliases) : [],
+              parentSkill: row.parentSkill?.trim() || null,
+              childSkills: row.childSkills ? JSON.parse(row.childSkills) : [],
+              ecosystem: row.ecosystem ? JSON.parse(row.ecosystem) : [],
+              careerPaths: row.careerPaths ? JSON.parse(row.careerPaths) : [],
+              relevantCourses: [],
+              relevantRoles: [],
+            };
+            
+            if (skill.name) {
+              skills.push(skill);
+            }
+          } catch (parseError) {
+            console.warn('Failed to parse row:', row, parseError);
+          }
+        })
+        .on('end', async () => {
+          try {
+            // Create skills in database
+            let createdCount = 0;
+            for (const skillData of skills) {
+              try {
+                await storage.createSkill(skillData);
+                createdCount++;
+              } catch (error) {
+                console.warn('Failed to create skill:', skillData.name, error);
+              }
+            }
+            
+            // Clean up uploaded file
+            fs.unlinkSync(req.file.path);
+            
+            res.json({ 
+              message: 'CSV uploaded successfully',
+              count: createdCount,
+              total: skills.length
+            });
+          } catch (error) {
+            console.error('Failed to process CSV:', error);
+            res.status(500).json({ error: 'Failed to process CSV data' });
+          }
+        })
+        .on('error', (error: any) => {
+          console.error('CSV parsing error:', error);
+          res.status(400).json({ error: 'Failed to parse CSV file' });
+        });
+        
+    } catch (error) {
+      console.error('CSV upload error:', error);
+      res.status(500).json({ error: 'Failed to upload CSV' });
+    }
+  });
+
   // Activity logs routes
   app.get("/api/admin/activity-logs/:limit?", verifyToken, async (req, res) => {
     try {
