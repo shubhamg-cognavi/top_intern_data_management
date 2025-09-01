@@ -153,14 +153,14 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep, onF
         required: true
       },
       {
-        label: "Projects (min 1)",
+        label: "Projects (optional)",
         completed: formData.projects.filter(p => p.title.trim() && p.description.trim() && p.category && p.skillsUsed.length >= 1).length >= 1,
-        required: true
+        required: false
       },
       {
-        label: "Resume Upload",
+        label: "Resume Upload (optional)",
         completed: !!formData.resume,
-        required: true
+        required: false
       },
       {
         label: "Terms Agreement",
