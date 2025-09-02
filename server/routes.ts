@@ -1521,48 +1521,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin manual student creation endpoint
-  app.post('/api/admin/students', imageUpload.single('photo'), verifyToken, async (req: any, res) => {
+  app.post('/api/admin/students', verifyToken, async (req: any, res) => {
     try {
-      // Parse form data - if image is uploaded, other data comes as form fields
-      const studentData: any = {};
-      
-      // Copy all form fields to studentData
-      for (const [key, value] of Object.entries(req.body)) {
-        if (value !== '' && value !== null && value !== undefined) {
-          studentData[key] = value;
-        }
+      const { name, email, phone, graduationYear } = req.body;
+
+      // Basic validation
+      if (!name || !email || !phone || !graduationYear) {
+        return res.status(400).json({ 
+          message: "All fields are required: name, email, phone, graduationYear" 
+        });
       }
 
-      // Convert stipendExpectation to number if provided
-      if (studentData.stipendExpectation && typeof studentData.stipendExpectation === 'string') {
-        const stipendNum = parseInt(studentData.stipendExpectation);
-        studentData.stipendExpectation = isNaN(stipendNum) ? null : stipendNum;
-      }
+      // Generate 4-digit OTP/password
+      const otp = Math.floor(1000 + Math.random() * 9000).toString();
 
-      // Ensure required arrays exist
-      studentData.hardSkills = studentData.hardSkills || [];
-      studentData.softSkills = studentData.softSkills || [];
-      studentData.projects = studentData.projects || [];
-      studentData.achievements = studentData.achievements || [];
-      studentData.languages = studentData.languages || [];
-
-      // Handle photo upload if provided
-      if (req.file) {
-        const fileExtension = path.extname(req.file.originalname);
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}${fileExtension}`;
-        const filePath = path.join('uploads', fileName);
-        
-        fs.renameSync(req.file.path, filePath);
-        
-        studentData.photoUrl = `/uploads/${fileName}`;
-        studentData.photoFileName = req.file.originalname;
-      }
-
-      // Validate data against schema
-      const validatedData = insertStudentSchema.parse(studentData);
+      // Prepare student data for storage
+      const studentData = {
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.replace(/\D/g, ''), // Remove non-digits
+        year: graduationYear, // Map to existing year field
+        university: 'Not Specified', // Default value since it's required but not in form
+        otp,
+        status: 'invited',
+        // Set defaults for other required fields
+        hardSkills: [],
+        softSkills: [],
+        projects: [],
+        achievements: [],
+        languages: []
+      };
 
       // Create student
-      const student = await storage.createStudent(validatedData);
+      const student = await storage.createStudent(studentData);
 
       // Log activity
       await storage.createActivityLog({
@@ -1572,21 +1563,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         metadata: { 
           studentId: student.id, 
           studentEmail: student.email, 
-          source: 'manual_form',
-          hasPhoto: !!req.file
+          source: 'manual_form'
         },
         ipAddress: req.ip,
         userAgent: req.get('User-Agent')
       });
 
-      res.json(student);
+      // Return student data with OTP visible to admin
+      res.json({
+        ...student,
+        otp // Include OTP in response for admin to see
+      });
     } catch (error) {
       console.error('Error creating student manually:', error);
-      
-      // Clean up uploaded file if error occurs
-      if (req.file && fs.existsSync(req.file.path)) {
-        fs.unlinkSync(req.file.path);
-      }
       
       if (error instanceof z.ZodError) {
         res.status(400).json({ 
