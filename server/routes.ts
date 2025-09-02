@@ -629,6 +629,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Update existing student record
         validatedData.status = 'applied'; // Update status when completing onboarding
         validatedData.appliedAt = new Date();
+        // Don't overwrite the existing OTP if it exists
+        if (existingStudent.otp && !validatedData.otp) {
+          validatedData.otp = existingStudent.otp;
+        }
         await storage.updateStudent(existingStudent.id, validatedData);
         student = await storage.getStudent(existingStudent.id);
         
@@ -694,9 +698,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       if (error instanceof z.ZodError) {
+        console.error('Validation errors:', error.errors);
         res.status(400).json({ message: "Validation error", errors: error.errors });
       } else {
-        res.status(500).json({ message: "Internal server error" });
+        console.error('Full error details:', error);
+        res.status(500).json({ 
+          message: "Internal server error",
+          error: error instanceof Error ? error.message : 'Unknown error'
+        });
       }
     }
   });
