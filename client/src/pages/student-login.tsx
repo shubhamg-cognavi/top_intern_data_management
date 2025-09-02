@@ -58,14 +58,30 @@ export default function StudentLogin() {
       return response.json();
     },
     onSuccess: (data) => {
-      setRegistrationOtp(data.otp || "");
-      setOtpEmail(registerEmail);
-      setShowOtpLogin(true);
-      toast({
-        title: "Registration Successful!",
-        description: `Your 4-digit login code is: ${data.otp}`,
-        duration: 8000,
-      });
+      if (data.requiresVerification) {
+        // Email verification required
+        toast({
+          title: "Check Your Email!",
+          description: data.emailSent 
+            ? "We've sent a verification link to your email. Please check your inbox and click the link to verify your account."
+            : "Profile created! Please check your email for verification instructions.",
+          duration: 10000,
+        });
+        // Show temporary code but don't auto-login
+        setRegistrationOtp(data.tempPassword || "");
+        setOtpEmail(registerEmail);
+        // Don't automatically show OTP login - user must verify email first
+      } else {
+        // Legacy flow - no verification required
+        setRegistrationOtp(data.otp || "");
+        setOtpEmail(registerEmail);
+        setShowOtpLogin(true);
+        toast({
+          title: "Registration Successful!",
+          description: `Your 4-digit login code is: ${data.otp}`,
+          duration: 8000,
+        });
+      }
     },
     onError: (error: any) => {
       toast({
@@ -83,6 +99,17 @@ export default function StudentLogin() {
       return response.json();
     },
     onSuccess: (data) => {
+      if (data.requiresVerification) {
+        // Email verification required before login
+        toast({
+          title: "Email Verification Required",
+          description: "Please check your email and click the verification link before logging in.",
+          variant: "destructive",
+          duration: 8000,
+        });
+        return;
+      }
+      
       localStorage.setItem('studentToken', data.token);
       localStorage.setItem('studentData', JSON.stringify(data.student));
       toast({

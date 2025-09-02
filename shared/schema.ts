@@ -8,6 +8,9 @@ export const students = pgTable("students", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").default(false), // Email verification status
+  emailVerificationToken: text("email_verification_token"), // Token for email verification
+  emailVerificationExpiry: timestamp("email_verification_expiry"), // Token expiry time
   password: text("password"), // For student authentication - optional for existing students
   phone: text("phone").notNull(),
   university: text("university").notNull(),

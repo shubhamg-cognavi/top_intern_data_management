@@ -23,6 +23,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { parse } from "csv-parse/sync";
+import { EmailService } from "./emailService";
 
 const JWT_SECRET = process.env.JWT_SECRET || "cognavi-secret-key";
 
@@ -167,6 +168,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const student = await storage.getStudentByEmail(validatedData.email);
       if (!student) {
         return res.status(404).json({ message: 'Student not found. Please register first.' });
+      }
+
+      // Check if email verification is required for this student
+      if (!student.emailVerified) {
+        return res.status(403).json({ 
+          message: 'Email verification required. Please check your email and click the verification link.',
+          requiresVerification: true,
+          student: {
+            id: student.id,
+            email: student.email,
+            emailVerified: false
+          }
+        });
       }
 
       // Update last login
@@ -500,7 +514,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // Create new temporary student profile with basic info
+      // Generate email verification token
+      const verificationToken = EmailService.generateVerificationToken();
+      const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+      
+      // Create new temporary student profile with basic info (unverified)
       const studentData = {
           name,
           email,
@@ -509,13 +527,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           degree: degree || "",
           course: course || "",
           password: tempPassword, // Store 4-digit code in password field
+          emailVerified: false,
+          emailVerificationToken: verificationToken,
+          emailVerificationExpiry: verificationExpiry,
           hardSkills: [],
           softSkills: [],
           projects: [],
           preferredRoles: [],
           badges: [],
           profileUnlocks: [],
-          profileCompletionScore: 20, // Basic info completed
+          profileCompletionScore: 10, // Reduced until email verified
           isQualified: false,
           qualificationScore: 0,
           year: new Date().getFullYear().toString(),
@@ -523,8 +544,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
           duration: "",
           internshipMode: "",
           stipendExpectation: 0,
+          status: 'draft', // Profile starts as draft until verified
         };
       const student = await storage.createStudent(studentData);
+      
+      // Send verification email
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const emailSent = await EmailService.sendVerificationEmail({
+        email: student.email,
+        name: student.name,
+        verificationToken,
+        baseUrl
+      });
+      
+      if (!emailSent) {
+        console.error('Failed to send verification email to:', email);
+        // Still return success but log the error
+      }
 
       // Log the temporary profile creation activity
       setTimeout(async () => {
@@ -543,19 +579,160 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }, 100);
 
       res.json({
-        message: "Temporary profile created successfully",
+        message: "Temporary profile created successfully. Please check your email to verify your account.",
         studentId: student.id,
         tempPassword,
+        emailSent,
+        requiresVerification: true,
         student: {
           id: student.id,
           name: student.name,
           email: student.email,
+          emailVerified: student.emailVerified,
           profileCompletionScore: student.profileCompletionScore
         }
       });
 
     } catch (error) {
       console.error('Error creating temporary profile:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Email verification endpoint
+  app.get("/api/verify-email", async (req, res) => {
+    try {
+      const { token, email } = req.query;
+      
+      if (!token || !email) {
+        return res.status(400).json({ 
+          message: "Verification token and email are required" 
+        });
+      }
+      
+      // Find student by email and token
+      const student = await storage.getStudentByEmail(email as string);
+      
+      if (!student) {
+        return res.status(404).json({ 
+          message: "Student not found" 
+        });
+      }
+      
+      if (student.emailVerified) {
+        return res.status(400).json({ 
+          message: "Email is already verified" 
+        });
+      }
+      
+      if (student.emailVerificationToken !== token) {
+        return res.status(400).json({ 
+          message: "Invalid verification token" 
+        });
+      }
+      
+      // Check if token is expired
+      if (student.emailVerificationExpiry && new Date() > new Date(student.emailVerificationExpiry)) {
+        return res.status(400).json({ 
+          message: "Verification token has expired. Please request a new one." 
+        });
+      }
+      
+      // Mark email as verified and update profile completion
+      await storage.updateStudent(student.id, {
+        emailVerified: true,
+        emailVerificationToken: null,
+        emailVerificationExpiry: null,
+        profileCompletionScore: 20, // Increase completion score
+        status: 'invited' // Move from draft to invited status
+      });
+      
+      // Send welcome email
+      await EmailService.sendWelcomeEmail(student.email, student.name);
+      
+      // Log verification activity
+      setTimeout(async () => {
+        try {
+          await storage.createActivityLog({
+            studentId: student.id,
+            activityType: 'email_verified',
+            description: `${student.name} verified their email address`,
+            metadata: { email: student.email },
+            ipAddress: req.ip || '',
+            userAgent: req.get('User-Agent') || ''
+          });
+        } catch (error) {
+          console.error('Error creating activity log:', error);
+        }
+      }, 100);
+      
+      res.json({
+        message: "Email verified successfully! You can now complete your profile.",
+        verified: true,
+        student: {
+          id: student.id,
+          name: student.name,
+          email: student.email,
+          emailVerified: true,
+          profileCompletionScore: 20
+        }
+      });
+      
+    } catch (error) {
+      console.error('Error verifying email:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Resend verification email endpoint
+  app.post("/api/resend-verification", async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+      
+      const student = await storage.getStudentByEmail(email);
+      
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
+      if (student.emailVerified) {
+        return res.status(400).json({ message: "Email is already verified" });
+      }
+      
+      // Generate new verification token
+      const verificationToken = EmailService.generateVerificationToken();
+      const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+      
+      // Update student with new token
+      await storage.updateStudent(student.id, {
+        emailVerificationToken: verificationToken,
+        emailVerificationExpiry: verificationExpiry
+      });
+      
+      // Send verification email
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const emailSent = await EmailService.sendVerificationEmail({
+        email: student.email,
+        name: student.name,
+        verificationToken,
+        baseUrl
+      });
+      
+      if (!emailSent) {
+        return res.status(500).json({ message: "Failed to send verification email" });
+      }
+      
+      res.json({
+        message: "Verification email sent successfully. Please check your inbox.",
+        emailSent: true
+      });
+      
+    } catch (error) {
+      console.error('Error resending verification email:', error);
       res.status(500).json({ message: "Internal server error" });
     }
   });
