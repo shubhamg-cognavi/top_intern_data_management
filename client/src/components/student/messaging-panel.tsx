@@ -35,12 +35,36 @@ export default function MessagingPanel({ student }: MessagingPanelProps) {
   const { data: conversations = [], isLoading: conversationsLoading } = useQuery({
     queryKey: ['/api/student/conversations'],
     enabled: !!student.canSendMessages,
+    queryFn: async () => {
+      const token = localStorage.getItem('studentToken');
+      const response = await fetch('/api/student/conversations', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch conversations');
+      }
+      return response.json();
+    },
   });
 
   // Get messages for selected conversation
   const { data: messages = [], isLoading: messagesLoading } = useQuery({
     queryKey: ['/api/student/messages', selectedAdminId],
     enabled: !!selectedAdminId && !!student.canSendMessages,
+    queryFn: async () => {
+      const token = localStorage.getItem('studentToken');
+      const response = await fetch(`/api/student/messages/${selectedAdminId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch messages');
+      }
+      return response.json();
+    },
   });
 
   // Send message mutation

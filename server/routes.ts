@@ -56,6 +56,21 @@ const csvUpload = multer({
   },
 });
 
+// Configure multer for image uploads
+const imageUpload = multer({
+  dest: 'uploads/',
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit for images
+  },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  },
+});
+
 // Middleware to verify admin JWT token
 const verifyToken = (req: any, res: any, next: any) => {
   const token = req.headers.authorization?.replace('Bearer ', '');
@@ -1502,6 +1517,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
         message: 'Failed to process CSV file',
         error: error instanceof Error ? error.message : 'Unknown error'
       });
+    }
+  });
+
+  // Admin manual student creation endpoint
+  app.post('/api/admin/students', imageUpload.single('photo'), verifyToken, async (req: any, res) => {
+    try {
+      // Parse form data - if image is uploaded, other data comes as form fields
+      const studentData: any = {};
+      
+      // Copy all form fields to studentData
+      for (const [key, value] of Object.entries(req.body)) {
+        if (value !== '' && value !== null && value !== undefined) {
+          studentData[key] = value;
+        }
+      }
+
+      // Convert stipendExpectation to number if provided
+      if (studentData.stipendExpectation && typeof studentData.stipendExpectation === 'string') {
+        const stipendNum = parseInt(studentData.stipendExpectation);
+        studentData.stipendExpectation = isNaN(stipendNum) ? null : stipendNum;
+      }
+
+      // Ensure required arrays exist
+      studentData.hardSkills = studentData.hardSkills || [];
+      studentData.softSkills = studentData.softSkills || [];
+      studentData.projects = studentData.projects || [];
+      studentData.achievements = studentData.achievements || [];
+      studentData.languages = studentData.languages || [];
+
+      // Handle photo upload if provided
+      if (req.file) {
+        const fileExtension = path.extname(req.file.originalname);
+        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}${fileExtension}`;
+        const filePath = path.join('uploads', fileName);
+        
+        fs.renameSync(req.file.path, filePath);
+        
+        studentData.photoUrl = `/uploads/${fileName}`;
+        studentData.photoFileName = req.file.originalname;
+      }
+
+      // Validate data against schema
+      const validatedData = insertStudentSchema.parse(studentData);
+
+      // Create student
+      const student = await storage.createStudent(validatedData);
+
+      // Log activity
+      await storage.createActivityLog({
+        adminId: req.admin.id,
+        activityType: 'student_created',
+        description: `Admin manually created student: ${student.name}`,
+        metadata: { 
+          studentId: student.id, 
+          studentEmail: student.email, 
+          source: 'manual_form',
+          hasPhoto: !!req.file
+        },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+
+      res.json(student);
+    } catch (error) {
+      console.error('Error creating student manually:', error);
+      
+      // Clean up uploaded file if error occurs
+      if (req.file && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ 
+          message: "Validation error", 
+          errors: error.errors 
+        });
+      } else {
+        res.status(500).json({ 
+          message: "Failed to create student",
+          error: error instanceof Error ? error.message : 'Unknown error'
+        });
+      }
     }
   });
 

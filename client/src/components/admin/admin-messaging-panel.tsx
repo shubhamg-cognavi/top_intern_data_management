@@ -53,12 +53,36 @@ export default function AdminMessagingPanel({ student, trigger }: AdminMessaging
   const { data: conversations = [], isLoading: conversationsLoading } = useQuery({
     queryKey: ['/api/admin/conversations'],
     enabled: isOpen && !student, // Only load all conversations if no specific student
+    queryFn: async () => {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch('/api/admin/conversations', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch conversations');
+      }
+      return response.json();
+    },
   });
 
   // Get messages for selected conversation
   const { data: messages = [], isLoading: messagesLoading } = useQuery({
     queryKey: ['/api/admin/messages', selectedStudentId],
     enabled: !!selectedStudentId && isOpen,
+    queryFn: async () => {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch(`/api/admin/messages/${selectedStudentId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch messages');
+      }
+      return response.json();
+    },
   });
 
   // Send message mutation

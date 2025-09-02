@@ -199,9 +199,9 @@ export default function AdminDashboard() {
                 <Activity className="h-4 w-4" />
                 <span>Activity Logs</span>
               </TabsTrigger>
-              <TabsTrigger value="table" className="flex items-center space-x-2" data-testid="tab-table">
-                <Table className="h-4 w-4" />
-                <span>Table View</span>
+              <TabsTrigger value="table" className="flex items-center space-x-2" data-testid="tab-students">
+                <Users className="h-4 w-4" />
+                <span>Students</span>
               </TabsTrigger>
               <TabsTrigger value="rankings" className="flex items-center space-x-2" data-testid="tab-rankings">
                 <Trophy className="h-4 w-4" />

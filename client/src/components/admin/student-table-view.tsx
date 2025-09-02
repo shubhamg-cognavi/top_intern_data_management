@@ -6,11 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Download, Filter, Eye, MessageSquare, Calendar, Clock, User, Star } from "lucide-react";
+import { Search, Download, Filter, Eye, MessageSquare, Calendar, Clock, User, Star, Upload, Plus, X } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { type Student } from "@shared/schema";
 import AdminMessagingPanel from "./admin-messaging-panel";
 import CSVExportModal from "@/components/admin/csv-export-modal";
+import CSVUploadPanel from "@/components/admin/csv-upload-panel";
+import ManualStudentForm from "@/components/admin/manual-student-form";
 import { apiRequest } from "@/lib/queryClient";
 
 interface StudentTableViewProps {
@@ -22,6 +24,8 @@ export default function StudentTableView({ onViewStudent, onScoreStudent }: Stud
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [showCSVModal, setShowCSVModal] = useState(false);
+  const [showCSVUpload, setShowCSVUpload] = useState(false);
+  const [showManualAdd, setShowManualAdd] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: students = [], isLoading } = useQuery<Student[]>({
@@ -42,28 +46,20 @@ export default function StudentTableView({ onViewStudent, onScoreStudent }: Stud
   });
 
   const getStatusBadgeVariant = (status: string) => {
-    switch (status) {
-      case 'invited': return 'outline';
-      case 'applied': return 'secondary';
-      case 'under_review': return 'default';
-      case 'review_required': return 'destructive';
-      case 'accepted': return 'default';
-      case 'live': return 'default';
-      case 'draft': return 'outline';
-      default: return 'outline';
-    }
+    // Using 'default' for all to ensure consistent base styling
+    return 'default';
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'invited': return 'text-blue-600';
-      case 'applied': return 'text-yellow-600';
-      case 'under_review': return 'text-purple-600';
-      case 'review_required': return 'text-red-600';
-      case 'accepted': return 'text-green-600';
-      case 'live': return 'text-emerald-600';
-      case 'draft': return 'text-gray-600';
-      default: return 'text-gray-600';
+      case 'invited': return 'bg-blue-600 text-white hover:bg-blue-700';
+      case 'applied': return 'bg-yellow-600 text-white hover:bg-yellow-700';
+      case 'under_review': return 'bg-purple-600 text-white hover:bg-purple-700';
+      case 'review_required': return 'bg-red-600 text-white hover:bg-red-700';
+      case 'accepted': return 'bg-green-600 text-white hover:bg-green-700';
+      case 'live': return 'bg-emerald-600 text-white hover:bg-emerald-700';
+      case 'draft': return 'bg-gray-600 text-white hover:bg-gray-700';
+      default: return 'bg-gray-600 text-white hover:bg-gray-700';
     }
   };
 
@@ -112,16 +108,36 @@ export default function StudentTableView({ onViewStudent, onScoreStudent }: Stud
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
-            <span>Student Management Table</span>
-            <Button 
-              onClick={() => setShowCSVModal(true)}
-              variant="outline"
-              className="flex items-center gap-2 border border-gray-300 hover:border-gray-400 focus:border-gray-500"
-              data-testid="button-export-csv"
-            >
-              <Download className="h-4 w-4" />
-              Export CSV
-            </Button>
+            <span>Student Management</span>
+            <div className="flex items-center gap-2">
+              <Button 
+                onClick={() => setShowManualAdd(true)}
+                variant="outline"
+                className="flex items-center gap-2"
+                data-testid="button-add-student"
+              >
+                <Plus className="h-4 w-4" />
+                Add Student
+              </Button>
+              <Button 
+                onClick={() => setShowCSVUpload(true)}
+                variant="outline"
+                className="flex items-center gap-2"
+                data-testid="button-upload-csv"
+              >
+                <Upload className="h-4 w-4" />
+                Upload CSV
+              </Button>
+              <Button 
+                onClick={() => setShowCSVModal(true)}
+                variant="outline"
+                className="flex items-center gap-2"
+                data-testid="button-export-csv"
+              >
+                <Download className="h-4 w-4" />
+                Export CSV
+              </Button>
+            </div>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -222,7 +238,7 @@ export default function StudentTableView({ onViewStudent, onScoreStudent }: Stud
                       <TableCell>
                         <Badge 
                           variant={getStatusBadgeVariant(student.status)}
-                          className={getStatusColor(student.status)}
+                          className={`min-w-[100px] justify-center px-3 py-1 text-xs font-medium ${getStatusColor(student.status)}`}
                         >
                           {student.status.replace('_', ' ').toUpperCase()}
                         </Badge>
@@ -315,6 +331,48 @@ export default function StudentTableView({ onViewStudent, onScoreStudent }: Stud
         onClose={() => setShowCSVModal(false)}
         students={filteredStudents}
       />
+
+      {/* CSV Upload Modal */}
+      {showCSVUpload && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-semibold">Upload Student Data via CSV</h2>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => setShowCSVUpload(false)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+              <CSVUploadPanel />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Manual Add Student Modal */}
+      {showManualAdd && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-semibold">Add New Student</h2>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => setShowManualAdd(false)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+              <ManualStudentForm onClose={() => setShowManualAdd(false)} />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
