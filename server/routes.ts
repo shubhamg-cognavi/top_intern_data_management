@@ -619,14 +619,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         validatedData.resumeUrl = `/uploads/${fileName}`;
         validatedData.resumeFileName = req.file.originalname;
+      }
+
+      // Check if student already exists with this email
+      const existingStudent = await storage.getStudentByEmail(validatedData.email);
+      let student;
+      
+      if (existingStudent) {
+        // Update existing student record
+        validatedData.status = 'applied'; // Update status when completing onboarding
+        validatedData.appliedAt = new Date();
+        await storage.updateStudent(existingStudent.id, validatedData);
+        student = await storage.getStudent(existingStudent.id);
         
-        // Log resume upload activity for new students
+        // Log completion of onboarding
+        await storage.createActivityLog({
+          studentId: existingStudent.id,
+          activityType: 'onboarding_completed',
+          description: `${validatedData.name} completed full profile onboarding`,
+          metadata: { 
+            email: validatedData.email, 
+            hasResume: !!req.file,
+            profileCompleted: true
+          },
+          ipAddress: req.ip || '',
+          userAgent: req.get('User-Agent') || ''
+        });
+      } else {
+        // Create new student if doesn't exist
+        validatedData.status = 'applied';
+        validatedData.appliedAt = new Date();
+        student = await storage.createStudent(validatedData);
+        
+        // Log new student creation
+        await storage.createActivityLog({
+          studentId: student.id,
+          activityType: 'student_registered',
+          description: `${validatedData.name} completed registration and onboarding`,
+          metadata: { 
+            email: validatedData.email, 
+            hasResume: !!req.file,
+            source: 'onboarding_flow'
+          },
+          ipAddress: req.ip || '',
+          userAgent: req.get('User-Agent') || ''
+        });
+      }
+
+      // Log resume upload activity after student is created/updated
+      if (req.file && student) {
         setTimeout(async () => {
           try {
             await storage.createActivityLog({
               studentId: student.id,
               activityType: 'resume_uploaded',
-              description: `${student.name || student.email} uploaded resume during registration`,
+              description: `${student.name || student.email} uploaded resume during onboarding`,
               metadata: { fileName: req.file?.originalname || '', fileSize: req.file?.size || 0 },
               ipAddress: req.ip || '',
               userAgent: req.get('User-Agent') || ''
@@ -637,10 +684,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }, 100);
       }
 
-      const student = await storage.createStudent(validatedData);
       res.json(student);
     } catch (error) {
-      console.error('Error creating student:', error);
+      console.error('Error creating/updating student:', error);
+      
+      // Clean up uploaded file if error occurs
+      if (req.file && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Validation error", errors: error.errors });
       } else {
