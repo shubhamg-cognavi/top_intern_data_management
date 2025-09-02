@@ -46,6 +46,7 @@ import {
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 import MessagingPanel from "@/components/student/messaging-panel";
 import { ProfilePhotoUploader } from "@/components/ProfilePhotoUploader";
+import type { Student } from "@shared/schema";
 
 type ViewType = 'dashboard' | 'profile' | 'jobs' | 'store' | 'messages';
 
@@ -125,7 +126,18 @@ export default function StudentDashboard() {
       }
     },
     onSuccess: () => {
+      toast({
+        title: "Notification dismissed",
+        description: "Message marked as read successfully.",
+      });
       queryClient.invalidateQueries({ queryKey: ["/api/student/notifications"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to mark notification as read.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -780,7 +792,7 @@ export default function StudentDashboard() {
                         <span className="text-sm font-medium">Badges Earned</span>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {student?.badges?.length ? (
-                            student.badges.map((badge, index) => (
+                            student.badges.map((badge: string, index: number) => (
                               <Badge key={index} variant="secondary" className="text-xs">
                                 {badge === 'elite_pool' ? '🏆 Elite Pool' :
                                  badge === 'verified_profile' ? '✅ Verified' :
@@ -796,7 +808,7 @@ export default function StudentDashboard() {
                         <span className="text-sm font-medium">Features Unlocked</span>
                         <div className="mt-1 space-y-1">
                           {student?.profileUnlocks?.length ? (
-                            student.profileUnlocks.map((unlock, index) => (
+                            student.profileUnlocks.map((unlock: string, index: number) => (
                               <div key={index} className="flex items-center space-x-1">
                                 <CheckCircle className="h-3 w-3 text-green-500" />
                                 <span className="text-xs">
