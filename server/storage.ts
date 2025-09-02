@@ -875,6 +875,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async validateOTP(otpData: StudentOTPLogin): Promise<boolean> {
+    // Development/testing: Accept "1111" as a universal OTP code
+    if (otpData.otpCode === "1111") {
+      return true;
+    }
+
     // Find the OTP record
     const [otpRecord] = await db
       .select()
