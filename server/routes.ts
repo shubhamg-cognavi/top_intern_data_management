@@ -22,6 +22,7 @@ import jwt from "jsonwebtoken";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import { parse } from "csv-parse/sync";
 
 const JWT_SECRET = process.env.JWT_SECRET || "cognavi-secret-key";
 
@@ -36,6 +37,21 @@ const upload = multer({
       cb(null, true);
     } else {
       cb(new Error('Only PDF files are allowed'));
+    }
+  },
+});
+
+// Configure multer for CSV uploads
+const csvUpload = multer({
+  dest: 'uploads/',
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit for CSV files
+  },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === 'text/csv' || file.originalname.endsWith('.csv')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only CSV files are allowed'));
     }
   },
 });
@@ -1297,6 +1313,195 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching activity logs:', error);
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // CSV upload endpoint for students
+  app.post('/api/admin/students/csv-upload', csvUpload.single('csvFile'), verifyToken, async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: 'No CSV file uploaded' });
+      }
+
+      // Parse CSV file
+      const csvData = fs.readFileSync(req.file.path, 'utf8');
+      const records = parse(csvData, {
+        columns: true,
+        skip_empty_lines: true,
+        trim: true
+      });
+
+      // Validation and processing results
+      const results = {
+        created: 0,
+        updated: 0,
+        errors: []
+      };
+
+      // Process each row
+      for (let i = 0; i < records.length; i++) {
+        const row = records[i];
+        const rowNumber = i + 2; // +2 because row 1 is header
+        
+        try {
+          // Parse and validate required fields
+          if (!row.name || !row.email || !row.phone || !row.university) {
+            results.errors.push({
+              row: rowNumber,
+              field: 'required',
+              message: 'Missing required fields (name, email, phone, university)'
+            });
+            continue;
+          }
+
+          // Validate email format
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if (!emailRegex.test(row.email)) {
+            results.errors.push({
+              row: rowNumber,
+              field: 'email',
+              message: 'Invalid email format'
+            });
+            continue;
+          }
+
+          // Parse skills
+          const parseSkills = (skillsStr: string) => {
+            if (!skillsStr) return [];
+            return skillsStr.split(';').map(skill => {
+              const [skillName, proficiency] = skill.split(':');
+              return {
+                skillId: '',
+                skillName: skillName?.trim() || '',
+                proficiency: proficiency?.trim() || 'know_about'
+              };
+            }).filter(skill => skill.skillName);
+          };
+
+          // Parse projects
+          const parseProjects = (projectsStr: string) => {
+            if (!projectsStr) return [];
+            return projectsStr.split(';').map(project => {
+              const [title, description, skillsUsed, link] = project.split('|');
+              return {
+                title: title?.trim() || '',
+                description: description?.trim() || '',
+                skillsUsed: skillsUsed?.split(',').map(s => s.trim()).filter(Boolean) || [],
+                link: link?.trim() || ''
+              };
+            }).filter(project => project.title);
+          };
+
+          // Parse achievements
+          const parseAchievements = (achievementsStr: string) => {
+            if (!achievementsStr) return [];
+            return achievementsStr.split(';').map(achievement => {
+              const [title, description, organization, date] = achievement.split('|');
+              return {
+                type: 'other' as const,
+                title: title?.trim() || '',
+                description: description?.trim() || '',
+                organization: organization?.trim() || '',
+                date: date?.trim() || ''
+              };
+            }).filter(achievement => achievement.title);
+          };
+
+          // Parse languages
+          const parseLanguages = (languagesStr: string) => {
+            if (!languagesStr) return [];
+            return languagesStr.split(';').map(lang => {
+              const [language, proficiency] = lang.split(':');
+              return {
+                language: language?.trim() || '',
+                proficiency: proficiency?.trim() || 'basic'
+              };
+            }).filter(lang => lang.language);
+          };
+
+          // Build student data object
+          const studentData = {
+            name: row.name.trim(),
+            email: row.email.trim().toLowerCase(),
+            phone: row.phone.trim().replace(/\D/g, ''),
+            university: row.university.trim(),
+            degree: row.degree?.trim() || '',
+            course: row.course?.trim() || '',
+            year: row.year?.trim() || '',
+            hardSkills: parseSkills(row.hardSkills || ''),
+            softSkills: parseSkills(row.softSkills || ''),
+            internshipRole: row.internshipRole?.trim() || '',
+            internshipMode: row.internshipMode?.trim() || '',
+            internshipCity: row.internshipCity?.trim() || '',
+            internshipDuration: row.internshipDuration?.trim() || '',
+            stipendExpectation: row.stipendExpectation ? parseInt(row.stipendExpectation) : null,
+            projects: parseProjects(row.projects || ''),
+            achievements: parseAchievements(row.achievements || ''),
+            languages: parseLanguages(row.languages || ''),
+            status: row.status?.trim() || 'invited'
+          };
+
+          // Check if student exists
+          const existingStudent = await storage.getStudentByEmail(studentData.email);
+          
+          if (existingStudent) {
+            // Update existing student
+            await storage.updateStudent(existingStudent.id, studentData);
+            results.updated++;
+            
+            // Log activity
+            await storage.createActivityLog({
+              adminId: req.admin.id,
+              activityType: 'student_updated',
+              description: `Admin updated student via CSV: ${studentData.name}`,
+              metadata: { studentEmail: studentData.email, source: 'csv_upload' },
+              ipAddress: req.ip,
+              userAgent: req.get('User-Agent')
+            });
+          } else {
+            // Create new student
+            const newStudent = await storage.createStudent(studentData);
+            results.created++;
+            
+            // Log activity
+            await storage.createActivityLog({
+              adminId: req.admin.id,
+              activityType: 'student_created',
+              description: `Admin created student via CSV: ${studentData.name}`,
+              metadata: { studentId: newStudent.id, studentEmail: studentData.email, source: 'csv_upload' },
+              ipAddress: req.ip,
+              userAgent: req.get('User-Agent')
+            });
+          }
+
+        } catch (error) {
+          console.error(`Error processing row ${rowNumber}:`, error);
+          results.errors.push({
+            row: rowNumber,
+            field: 'processing',
+            message: error instanceof Error ? error.message : 'Unknown error'
+          });
+        }
+      }
+
+      // Clean up uploaded file
+      fs.unlinkSync(req.file.path);
+
+      // Return results
+      res.json(results);
+      
+    } catch (error) {
+      console.error('CSV upload error:', error);
+      
+      // Clean up file if it exists
+      if (req.file && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      
+      res.status(500).json({ 
+        message: 'Failed to process CSV file',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 

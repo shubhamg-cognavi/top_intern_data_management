@@ -12,6 +12,7 @@ import ModelManagementPanel from "@/components/admin/model-management-panel";
 import NotificationPanel from "@/components/admin/notification-panel";
 import ActivityLogs from "@/components/admin/activity-logs";
 import RankingManagement from "@/components/admin/ranking-management";
+import CSVUploadPanel from "@/components/admin/csv-upload-panel";
 import { type Student } from "@shared/schema";
 import { 
   Compass, 
@@ -24,7 +25,8 @@ import {
   Settings,
   Bell,
   Activity,
-  Trophy
+  Trophy,
+  Upload
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
@@ -192,7 +194,7 @@ export default function AdminDashboard() {
 
           {/* Dashboard Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:grid-cols-5">
               <TabsTrigger value="activity-logs" className="flex items-center space-x-2" data-testid="tab-activity-logs">
                 <Activity className="h-4 w-4" />
                 <span>Activity Logs</span>
@@ -204,6 +206,10 @@ export default function AdminDashboard() {
               <TabsTrigger value="rankings" className="flex items-center space-x-2" data-testid="tab-rankings">
                 <Trophy className="h-4 w-4" />
                 <span>Rankings</span>
+              </TabsTrigger>
+              <TabsTrigger value="csv-upload" className="flex items-center space-x-2" data-testid="tab-csv-upload">
+                <Upload className="h-4 w-4" />
+                <span>CSV Upload</span>
               </TabsTrigger>
               <TabsTrigger value="notifications" className="flex items-center space-x-2" data-testid="tab-notifications">
                 <Bell className="h-4 w-4" />
@@ -224,6 +230,10 @@ export default function AdminDashboard() {
 
             <TabsContent value="rankings">
               <RankingManagement selectedStudent={studentToScore} />
+            </TabsContent>
+
+            <TabsContent value="csv-upload">
+              <CSVUploadPanel />
             </TabsContent>
 
             <TabsContent value="notifications">
