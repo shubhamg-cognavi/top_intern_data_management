@@ -481,21 +481,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/student/create-temp-profile", async (req, res) => {
     try {
       const { name, email, phone, university, degree, course } = req.body;
-      
       // Validation
       if (!name || !email || !phone || !university) {
         return res.status(400).json({ message: "Name, email, phone and university are required" });
       }
-      
-      // Check if email already exists
-      const existingStudent = await storage.getStudentByEmail(email);
-      if (existingStudent) {
-        return res.status(400).json({ message: "Email already exists" });
-      }
-      
       // Generate 4-digit code
       const tempPassword = Math.floor(1000 + Math.random() * 9000).toString();
-      
+
       // Create temporary student profile with basic info
       const studentData = {
         name,
@@ -505,7 +497,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         degree: degree || "",
         course: course || "",
         password: tempPassword, // Store 4-digit code in password field
-        // Set defaults for required fields
         hardSkills: [],
         softSkills: [],
         projects: [],
@@ -521,9 +512,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         internshipMode: "",
         stipendExpectation: 0,
       };
-      
       const student = await storage.createStudent(studentData);
-      
+
       // Log the temporary profile creation activity
       setTimeout(async () => {
         try {
@@ -539,7 +529,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.error('Error creating activity log:', error);
         }
       }, 100);
-      
+
       res.json({
         message: "Temporary profile created successfully",
         studentId: student.id,
@@ -551,7 +541,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           profileCompletionScore: student.profileCompletionScore
         }
       });
-      
+
     } catch (error) {
       console.error('Error creating temporary profile:', error);
       res.status(500).json({ message: "Internal server error" });
