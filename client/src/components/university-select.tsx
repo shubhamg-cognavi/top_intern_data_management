@@ -234,7 +234,7 @@ export default function UniversitySelect({ value, onChange, placeholder = "Selec
                           <div className="flex items-center gap-2">
                             <span>{university.name}</span>
                             {university.shortName && (
-                              <span className="text-xs text-muted-foreground">({university.shortName})</span>
+                              <span className="text-xs text-foreground/70">({university.shortName})</span>
                             )}
                           </div>
                           {university.location && (
