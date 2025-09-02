@@ -490,25 +490,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check if student already exists with this email
       const existingStudent = await storage.getStudentByEmail(email);
-      let student;
       
       if (existingStudent) {
-        // Update existing student with temporary profile data
-        const updateData = {
-          name,
-          phone,
-          university,
-          degree: degree || "",
-          course: course || "",
-          password: tempPassword, // Update 4-digit code
-          profileCompletionScore: 20, // Basic info completed
-          year: new Date().getFullYear().toString(),
-        };
-        await storage.updateStudent(existingStudent.id, updateData);
-        student = await storage.getStudent(existingStudent.id);
-      } else {
-        // Create new temporary student profile with basic info
-        const studentData = {
+        // Security protection: Don't allow profile overwrites
+        // This prevents users from hijacking each other's temporary profiles
+        return res.status(409).json({ 
+          message: "A profile already exists with this email address. Please use a different email or contact support if this is your email.",
+          code: "EMAIL_ALREADY_EXISTS"
+        });
+      }
+      
+      // Create new temporary student profile with basic info
+      const studentData = {
           name,
           email,
           phone,
@@ -531,18 +524,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           internshipMode: "",
           stipendExpectation: 0,
         };
-        student = await storage.createStudent(studentData);
-      }
+      const student = await storage.createStudent(studentData);
 
-      // Log the temporary profile creation/update activity
+      // Log the temporary profile creation activity
       setTimeout(async () => {
         try {
           await storage.createActivityLog({
             studentId: student.id,
-            activityType: existingStudent ? 'temp_profile_updated' : 'temp_profile_created',
-            description: existingStudent 
-              ? `${student.name} updated temporary profile` 
-              : `${student.name} created temporary profile`,
+            activityType: 'temp_profile_created',
+            description: `${student.name} created temporary profile`,
             metadata: { step: 'personal_details_completed' },
             ipAddress: req.ip || '',
             userAgent: req.get('User-Agent') || ''
