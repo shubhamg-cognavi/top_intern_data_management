@@ -488,39 +488,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate 4-digit code
       const tempPassword = Math.floor(1000 + Math.random() * 9000).toString();
 
-      // Create temporary student profile with basic info
-      const studentData = {
-        name,
-        email,
-        phone,
-        university,
-        degree: degree || "",
-        course: course || "",
-        password: tempPassword, // Store 4-digit code in password field
-        hardSkills: [],
-        softSkills: [],
-        projects: [],
-        preferredRoles: [],
-        badges: [],
-        profileUnlocks: [],
-        profileCompletionScore: 20, // Basic info completed
-        isQualified: false,
-        qualificationScore: 0,
-        year: new Date().getFullYear().toString(),
-        startDate: "",
-        duration: "",
-        internshipMode: "",
-        stipendExpectation: 0,
-      };
-      const student = await storage.createStudent(studentData);
+      // Check if student already exists with this email
+      const existingStudent = await storage.getStudentByEmail(email);
+      let student;
+      
+      if (existingStudent) {
+        // Update existing student with temporary profile data
+        const updateData = {
+          name,
+          phone,
+          university,
+          degree: degree || "",
+          course: course || "",
+          password: tempPassword, // Update 4-digit code
+          profileCompletionScore: 20, // Basic info completed
+          year: new Date().getFullYear().toString(),
+        };
+        await storage.updateStudent(existingStudent.id, updateData);
+        student = await storage.getStudent(existingStudent.id);
+      } else {
+        // Create new temporary student profile with basic info
+        const studentData = {
+          name,
+          email,
+          phone,
+          university,
+          degree: degree || "",
+          course: course || "",
+          password: tempPassword, // Store 4-digit code in password field
+          hardSkills: [],
+          softSkills: [],
+          projects: [],
+          preferredRoles: [],
+          badges: [],
+          profileUnlocks: [],
+          profileCompletionScore: 20, // Basic info completed
+          isQualified: false,
+          qualificationScore: 0,
+          year: new Date().getFullYear().toString(),
+          startDate: "",
+          duration: "",
+          internshipMode: "",
+          stipendExpectation: 0,
+        };
+        student = await storage.createStudent(studentData);
+      }
 
-      // Log the temporary profile creation activity
+      // Log the temporary profile creation/update activity
       setTimeout(async () => {
         try {
           await storage.createActivityLog({
             studentId: student.id,
-            activityType: 'temp_profile_created',
-            description: `${student.name} created temporary profile`,
+            activityType: existingStudent ? 'temp_profile_updated' : 'temp_profile_created',
+            description: existingStudent 
+              ? `${student.name} updated temporary profile` 
+              : `${student.name} created temporary profile`,
             metadata: { step: 'personal_details_completed' },
             ipAddress: req.ip || '',
             userAgent: req.get('User-Agent') || ''
