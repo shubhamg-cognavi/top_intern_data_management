@@ -838,9 +838,9 @@ export default function StudentDashboard() {
                       <span>Your Application Status & Ranking</span>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className={readinessStatus.isReady ? '' : 'blur-sm pointer-events-none'}>
+                  <CardContent className={readinessStatus.isReady || ['under_review', 'accepted', 'live'].includes(student?.status || '') ? '' : 'blur-sm pointer-events-none'}>
                     {/* Internship Readiness Overlay */}
-                    {!readinessStatus.isReady && (
+                    {!readinessStatus.isReady && !['under_review', 'accepted', 'live'].includes(student?.status || '') && (
                       <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
                         <Card className="max-w-md mx-4">
                           <CardHeader>
