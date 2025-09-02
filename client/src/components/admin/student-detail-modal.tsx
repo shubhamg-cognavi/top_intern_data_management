@@ -325,6 +325,17 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
               <div>
                 <h3 className="font-semibold text-foreground mb-3">Contact Information</h3>
                 <div className="space-y-2 text-sm">
+                  {student.otp && (
+                    <div className="flex items-center justify-between bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-3">
+                      <div className="flex items-center space-x-2">
+                        <User className="h-4 w-4 text-yellow-600" />
+                        <span className="text-yellow-800 font-medium">Login Code:</span>
+                      </div>
+                      <span className="font-mono text-lg bg-yellow-100 px-3 py-1 rounded border text-yellow-900">
+                        {student.otp}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center space-x-2">
                     <Mail className="h-4 w-4 text-muted-foreground" />
                     <span className="text-foreground">{student.email}</span>
