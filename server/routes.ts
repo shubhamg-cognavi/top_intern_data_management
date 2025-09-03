@@ -237,7 +237,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Generate new OTP
-      const otp = await storage.createOrUpdateOTP(email);
+      const otp = await storage.generateNewOTP(email);
 
       res.status(200).json({
         message: 'New 4-digit code generated. Your login code is displayed below.',
