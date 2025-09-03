@@ -88,7 +88,12 @@ export default function StudentDashboard() {
   const [projectFormData, setProjectFormData] = useState({
     title: '',
     description: '',
-    skillsUsed: '',
+    skillsUsed: [] as string[],
+    category: '',
+    duration: '',
+    teamSize: '',
+    githubUrl: '',
+    liveUrl: '',
     link: '',
     fileUrl: '',
     fileName: ''
@@ -139,9 +144,9 @@ export default function StudentDashboard() {
   });
 
   // Fetch skills for search functionality
-  const { data: allSkills = [] } = useQuery({
+  const { data: allSkills = [] } = useQuery<Array<{id: string, name: string, category: string}>>({
     queryKey: ['/api/skills'],
-    enabled: showEditModal,
+    enabled: showEditModal || showProjectModal,
   });
 
   // Fetch available roles for edit form
@@ -464,7 +469,19 @@ export default function StudentDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
       setShowProjectModal(false);
-      setProjectFormData({ title: '', description: '', skillsUsed: '', link: '', fileUrl: '', fileName: '' });
+      setProjectFormData({ 
+        title: '', 
+        description: '', 
+        skillsUsed: [] as string[], 
+        category: '',
+        duration: '',
+        teamSize: '',
+        githubUrl: '',
+        liveUrl: '',
+        link: '', 
+        fileUrl: '', 
+        fileName: '' 
+      });
       toast({
         title: "Project Added",
         description: "Your project has been added successfully.",
@@ -499,7 +516,19 @@ export default function StudentDashboard() {
       queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
       setShowProjectModal(false);
       setEditingProject(null);
-      setProjectFormData({ title: '', description: '', skillsUsed: '', link: '', fileUrl: '', fileName: '' });
+      setProjectFormData({ 
+        title: '', 
+        description: '', 
+        skillsUsed: [] as string[], 
+        category: '',
+        duration: '',
+        teamSize: '',
+        githubUrl: '',
+        liveUrl: '',
+        link: '', 
+        fileUrl: '', 
+        fileName: '' 
+      });
       toast({
         title: "Project Updated",
         description: "Your project has been updated successfully.",
@@ -549,7 +578,16 @@ export default function StudentDashboard() {
     setProjectFormData({
       title: project.title || '',
       description: project.description || '',
-      skillsUsed: project.skillsUsed ? project.skillsUsed.join(', ') : '',
+      skillsUsed: Array.isArray(project.skillsUsed) 
+        ? project.skillsUsed 
+        : typeof project.skillsUsed === 'string' 
+          ? project.skillsUsed.split(',').map((s: string) => s.trim()).filter(Boolean)
+          : [],
+      category: project.category || '',
+      duration: project.duration || '',
+      teamSize: project.teamSize || '',
+      githubUrl: project.githubUrl || '',
+      liveUrl: project.liveUrl || '',
       link: project.link || '',
       fileUrl: project.fileUrl || '',
       fileName: project.fileName || ''
@@ -576,7 +614,14 @@ export default function StudentDashboard() {
     const projectData = {
       title: projectFormData.title,
       description: projectFormData.description,
-      skillsUsed: projectFormData.skillsUsed ? projectFormData.skillsUsed.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
+      skillsUsed: Array.isArray(projectFormData.skillsUsed) 
+        ? projectFormData.skillsUsed 
+        : projectFormData.skillsUsed ? projectFormData.skillsUsed.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
+      category: projectFormData.category,
+      duration: projectFormData.duration,
+      teamSize: projectFormData.teamSize,
+      githubUrl: projectFormData.githubUrl,
+      liveUrl: projectFormData.liveUrl,
       link: projectFormData.link || null,
       fileUrl: projectFormData.fileUrl || null,
       fileName: projectFormData.fileName || null
@@ -2762,7 +2807,8 @@ export default function StudentDashboard() {
           </DialogHeader>
           
           <div className="space-y-6 py-4">
-            <div className="grid grid-cols-1 gap-4">
+            {/* Project Title and Category */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="project-title">Project Title *</Label>
                 <Input
@@ -2773,76 +2819,177 @@ export default function StudentDashboard() {
                   data-testid="input-project-title"
                 />
               </div>
-              
               <div>
-                <Label htmlFor="project-description">Description *</Label>
-                <textarea
-                  id="project-description"
-                  className="w-full p-3 border rounded-md resize-y min-h-[100px] max-h-[200px]"
-                  placeholder="Describe your project, the technologies used, challenges overcome, and key features..."
-                  value={projectFormData.description}
-                  onChange={(e) => setProjectFormData(prev => ({ ...prev, description: e.target.value }))}
-                  data-testid="textarea-project-description"
-                />
+                <Label htmlFor="project-category">Category *</Label>
+                <Select 
+                  value={projectFormData.category} 
+                  onValueChange={(value) => setProjectFormData(prev => ({ ...prev, category: value }))}
+                >
+                  <SelectTrigger data-testid="select-project-category">
+                    <SelectValue placeholder="Select project category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="web_development">🌐 Web Development</SelectItem>
+                    <SelectItem value="mobile_app">📱 Mobile App</SelectItem>
+                    <SelectItem value="desktop_app">💻 Desktop Application</SelectItem>
+                    <SelectItem value="machine_learning">🤖 Machine Learning</SelectItem>
+                    <SelectItem value="data_science">📊 Data Science</SelectItem>
+                    <SelectItem value="game_development">🎮 Game Development</SelectItem>
+                    <SelectItem value="iot_hardware">🔧 IoT/Hardware</SelectItem>
+                    <SelectItem value="ui_ux_design">🎨 UI/UX Design</SelectItem>
+                    <SelectItem value="research">🔬 Research Project</SelectItem>
+                    <SelectItem value="business">💼 Business/Marketing</SelectItem>
+                    <SelectItem value="other">📁 Other</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              
+            </div>
+            
+            {/* Description */}
+            <div>
+              <Label htmlFor="project-description">Description *</Label>
+              <textarea
+                id="project-description"
+                className="w-full p-3 border rounded-md resize-y min-h-[100px] max-h-[200px]"
+                placeholder="Describe what this project does, the problem it solves, your role, and key achievements..."
+                value={projectFormData.description}
+                onChange={(e) => setProjectFormData(prev => ({ ...prev, description: e.target.value }))}
+                data-testid="textarea-project-description"
+              />
+            </div>
+
+            {/* Duration and Team Size */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="project-skills">Skills Used</Label>
+                <Label htmlFor="project-duration">Duration</Label>
+                <Select 
+                  value={projectFormData.duration || ''} 
+                  onValueChange={(value) => setProjectFormData(prev => ({ ...prev, duration: value }))}
+                >
+                  <SelectTrigger data-testid="select-project-duration">
+                    <SelectValue placeholder="Select duration" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="less_than_week">Less than a week</SelectItem>
+                    <SelectItem value="1_2_weeks">1-2 weeks</SelectItem>
+                    <SelectItem value="1_month">1 month</SelectItem>
+                    <SelectItem value="2_3_months">2-3 months</SelectItem>
+                    <SelectItem value="6_months">6 months</SelectItem>
+                    <SelectItem value="1_year_plus">1 year or more</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="project-team-size">Team Size</Label>
+                <Select 
+                  value={projectFormData.teamSize || ''} 
+                  onValueChange={(value) => setProjectFormData(prev => ({ ...prev, teamSize: value }))}
+                >
+                  <SelectTrigger data-testid="select-project-team-size">
+                    <SelectValue placeholder="Select team size" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="individual">Individual project</SelectItem>
+                    <SelectItem value="2_3">2-3 members</SelectItem>
+                    <SelectItem value="4_6">4-6 members</SelectItem>
+                    <SelectItem value="7_plus">7+ members</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Links */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="project-github">GitHub Repository</Label>
                 <Input
-                  id="project-skills"
-                  placeholder="React, Node.js, MongoDB, Express (comma-separated)"
-                  value={projectFormData.skillsUsed}
-                  onChange={(e) => setProjectFormData(prev => ({ ...prev, skillsUsed: e.target.value }))}
-                  data-testid="input-project-skills"
+                  id="project-github"
+                  placeholder="https://github.com/username/repo"
+                  value={projectFormData.githubUrl || ''}
+                  onChange={(e) => setProjectFormData(prev => ({ ...prev, githubUrl: e.target.value }))}
+                  data-testid="input-project-github"
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  List the technologies, frameworks, and skills you used (comma-separated)
-                </p>
               </div>
-              
               <div>
-                <Label htmlFor="project-link">Project Link (Optional)</Label>
+                <Label htmlFor="project-live">Live Demo URL</Label>
                 <Input
-                  id="project-link"
-                  placeholder="https://github.com/username/project or https://myproject.com"
-                  value={projectFormData.link}
-                  onChange={(e) => setProjectFormData(prev => ({ ...prev, link: e.target.value }))}
-                  data-testid="input-project-link"
+                  id="project-live"
+                  placeholder="https://your-project.com"
+                  value={projectFormData.liveUrl || ''}
+                  onChange={(e) => setProjectFormData(prev => ({ ...prev, liveUrl: e.target.value }))}
+                  data-testid="input-project-live"
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Link to your project repository, live demo, or portfolio
-                </p>
               </div>
-              
-              <div>
-                <Label htmlFor="project-file-url">File URL (Optional)</Label>
-                <Input
-                  id="project-file-url"
-                  placeholder="https://drive.google.com/file/d/... or https://..."
-                  value={projectFormData.fileUrl}
-                  onChange={(e) => setProjectFormData(prev => ({ ...prev, fileUrl: e.target.value }))}
-                  data-testid="input-project-file-url"
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Link to project documentation, presentation, or additional files
-                </p>
+            </div>
+            
+            {/* Skills & Technologies Used */}
+            <div>
+              <Label className="text-foreground mb-2 block">Skills & Technologies Used * (at least 1)</Label>
+              <div className="space-y-3">
+                <Select onValueChange={(value) => {
+                  const currentSkills = Array.isArray(projectFormData.skillsUsed) 
+                    ? projectFormData.skillsUsed 
+                    : [];
+                  
+                  if (!currentSkills.includes(value)) {
+                    setProjectFormData(prev => ({
+                      ...prev,
+                      skillsUsed: [...currentSkills, value]
+                    }));
+                  }
+                }}>
+                  <SelectTrigger data-testid="select-project-skills">
+                    <SelectValue placeholder="Add skills used in this project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allSkills
+                      .filter(skill => {
+                        const currentSkills = Array.isArray(projectFormData.skillsUsed) 
+                          ? projectFormData.skillsUsed 
+                          : (projectFormData.skillsUsed || '').split(',').map(s => s.trim()).filter(Boolean);
+                        return !currentSkills.includes(skill.name);
+                      })
+                      .map((skill) => (
+                        <SelectItem key={skill.name} value={skill.name}>
+                          {skill.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                
+                {(() => {
+                  const currentSkills = Array.isArray(projectFormData.skillsUsed) 
+                    ? projectFormData.skillsUsed 
+                    : [];
+                  
+                  return currentSkills.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {currentSkills.map((skill, skillIndex) => (
+                        <Badge 
+                          key={skillIndex} 
+                          variant="secondary" 
+                          className="flex items-center space-x-1"
+                        >
+                          <span>{skill}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newSkills = currentSkills.filter((_, idx) => idx !== skillIndex);
+                              setProjectFormData(prev => ({
+                                ...prev,
+                                skillsUsed: newSkills
+                              }));
+                            }}
+                            className="ml-1 hover:text-destructive"
+                          >
+                            ×
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
-              
-              {projectFormData.fileUrl && (
-                <div>
-                  <Label htmlFor="project-file-name">File Name (Optional)</Label>
-                  <Input
-                    id="project-file-name"
-                    placeholder="Project Documentation.pdf"
-                    value={projectFormData.fileName}
-                    onChange={(e) => setProjectFormData(prev => ({ ...prev, fileName: e.target.value }))}
-                    data-testid="input-project-file-name"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Display name for the file link
-                  </p>
-                </div>
-              )}
             </div>
           </div>
           
@@ -2852,7 +2999,19 @@ export default function StudentDashboard() {
               onClick={() => {
                 setShowProjectModal(false);
                 setEditingProject(null);
-                setProjectFormData({ title: '', description: '', skillsUsed: '', link: '', fileUrl: '', fileName: '' });
+                setProjectFormData({ 
+                  title: '', 
+                  description: '', 
+                  skillsUsed: [], 
+                  category: '',
+                  duration: '',
+                  teamSize: '',
+                  githubUrl: '',
+                  liveUrl: '',
+                  link: '', 
+                  fileUrl: '', 
+                  fileName: '' 
+                });
               }}
               data-testid="button-project-cancel"
             >
