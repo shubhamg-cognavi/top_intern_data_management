@@ -31,6 +31,26 @@ export default function MessagingPanel({ student }: MessagingPanelProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Fetch read notifications to show in Messages section
+  const { data: readNotifications = [] } = useQuery({
+    queryKey: ["/api/student/notifications"],
+    queryFn: async () => {
+      const token = localStorage.getItem('studentToken');
+      const response = await fetch('/api/student/notifications', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch notifications');
+      }
+      const notifications = await response.json();
+      // Filter only read notifications for the Messages section
+      return notifications.filter((n: any) => n.read);
+    },
+  });
+
   // Get conversations for this student
   const { data: conversations = [], isLoading: conversationsLoading } = useQuery({
     queryKey: ['/api/student/conversations'],
@@ -144,17 +164,55 @@ export default function MessagingPanel({ student }: MessagingPanelProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <MessageSquare className="h-5 w-5" />
-          Messages
-        </CardTitle>
-        <CardDescription>
-          Communicate with your admins and mentors
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <div className="space-y-6">
+      {/* Read Notifications from Cognavi Team */}
+      {readNotifications.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <MessageSquare className="h-5 w-5" />
+              Messages from Cognavi Team
+            </CardTitle>
+            <CardDescription>
+              Previously read messages from the Cognavi team
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ScrollArea className="h-64">
+              <div className="space-y-3">
+                {readNotifications.map((notification: any) => (
+                  <div
+                    key={notification.id}
+                    className="p-4 border border-border bg-muted/30 rounded-lg"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <h4 className="font-medium text-sm mb-2">{notification.title}</h4>
+                        <p className="text-sm text-muted-foreground">{notification.message}</p>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {new Date(notification.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <MessageSquare className="h-5 w-5" />
+            Conversations
+          </CardTitle>
+          <CardDescription>
+            Communicate with your admins and mentors
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 h-[500px]">
           {/* Conversations List */}
           <div className="lg:col-span-1 border-r pr-4">
@@ -298,7 +356,8 @@ export default function MessagingPanel({ student }: MessagingPanelProps) {
             )}
           </div>
         </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

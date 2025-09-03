@@ -1516,58 +1516,50 @@ export default function StudentDashboard() {
                   </CardContent>
                 </Card>
 
-                {/* Notifications */}
-                {notifications.length > 0 && (
+                {/* Unread Notifications - Messages from Cognavi Team */}
+                {notifications.filter((n: any) => !n.read).length > 0 && (
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center space-x-2">
                         <Bell className="h-5 w-5" />
                         <span>Messages from Cognavi Team</span>
-                        {notifications.filter((n: any) => !n.isRead).length > 0 && (
-                          <Badge variant="destructive" className="text-xs">
-                            {notifications.filter((n: any) => !n.isRead).length} new
-                          </Badge>
-                        )}
+                        <Badge variant="destructive" className="text-xs">
+                          {notifications.filter((n: any) => !n.read).length} new
+                        </Badge>
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
-                      {notifications.slice(0, 3).map((notification: any) => (
+                      {notifications.filter((n: any) => !n.read).slice(0, 3).map((notification: any) => (
                         <div 
                           key={notification.id} 
-                          className={`p-4 border border-border bg-muted/30 relative ${
-                            !notification.isRead ? 'bg-primary/5 border-primary/20' : ''
-                          }`}
+                          className="p-4 border border-primary/20 bg-primary/5 relative"
                         >
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <div className="flex items-center space-x-2 mb-2">
                                 <h4 className="font-medium text-sm">{notification.title}</h4>
-                                {!notification.isRead && (
-                                  <div className="w-2 h-2 bg-primary rounded-full" />
-                                )}
+                                <div className="w-2 h-2 bg-primary rounded-full" />
                               </div>
                               <p className="text-sm text-muted-foreground">{notification.message}</p>
                               <p className="text-xs text-muted-foreground mt-2">
                                 {new Date(notification.createdAt).toLocaleDateString()}
                               </p>
                             </div>
-                            {!notification.isRead && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => markReadMutation.mutate(notification.id)}
-                                className="h-6 w-6 p-0"
-                                data-testid={`button-mark-read-${notification.id}`}
-                              >
-                                <X className="h-3 w-3" />
-                              </Button>
-                            )}
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => markReadMutation.mutate(notification.id)}
+                              className="h-8 px-3 text-xs"
+                              data-testid={`button-mark-read-${notification.id}`}
+                            >
+                              Mark as read
+                            </Button>
                           </div>
                         </div>
                       ))}
-                      {notifications.length > 3 && (
+                      {notifications.filter((n: any) => !n.read).length > 3 && (
                         <p className="text-sm text-muted-foreground text-center">
-                          And {notifications.length - 3} more messages...
+                          And {notifications.filter((n: any) => !n.read).length - 3} more unread messages...
                         </p>
                       )}
                     </CardContent>
