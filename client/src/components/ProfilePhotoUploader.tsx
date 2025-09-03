@@ -184,7 +184,7 @@ export function ProfilePhotoUploader({ currentPhotoUrl, onPhotoUpdated }: Profil
           <DialogHeader>
             <DialogTitle>Upload Professional Photo</DialogTitle>
             <DialogDescription>
-              Upload a high-quality professional headshot. This helps recruiters recognize and remember you.
+              Upload a passport-size professional headshot (4:3 aspect ratio recommended). This helps recruiters recognize and remember you.
             </DialogDescription>
           </DialogHeader>
           
@@ -198,18 +198,26 @@ export function ProfilePhotoUploader({ currentPhotoUrl, onPhotoUpdated }: Profil
               <div className="space-y-1">
                 <div className="flex items-center space-x-1">
                   <div className="h-1.5 w-1.5 bg-green-500 rounded-full" />
+                  <span className="text-blue-800 dark:text-blue-200">Passport-size format</span>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <div className="h-1.5 w-1.5 bg-green-500 rounded-full" />
+                  <span className="text-blue-800 dark:text-blue-200">4:3 aspect ratio</span>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <div className="h-1.5 w-1.5 bg-green-500 rounded-full" />
                   <span className="text-blue-800 dark:text-blue-200">Clear face visibility</span>
                 </div>
                 <div className="flex items-center space-x-1">
                   <div className="h-1.5 w-1.5 bg-green-500 rounded-full" />
                   <span className="text-blue-800 dark:text-blue-200">Simple background</span>
                 </div>
+              </div>
+              <div className="space-y-1">
                 <div className="flex items-center space-x-1">
                   <div className="h-1.5 w-1.5 bg-green-500 rounded-full" />
                   <span className="text-blue-800 dark:text-blue-200">Professional attire</span>
                 </div>
-              </div>
-              <div className="space-y-1">
                 <div className="flex items-center space-x-1">
                   <div className="h-1.5 w-1.5 bg-green-500 rounded-full" />
                   <span className="text-blue-800 dark:text-blue-200">Good lighting</span>
@@ -234,7 +242,7 @@ export function ProfilePhotoUploader({ currentPhotoUrl, onPhotoUpdated }: Profil
               <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
                 <Camera className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                 <p className="text-sm text-gray-600 mb-4">
-                  Select a professional headshot photo
+                  Select a passport-size professional headshot photo (4:3 aspect ratio)
                 </p>
                 <input
                   type="file"
