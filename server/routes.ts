@@ -161,7 +161,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const isValidOTP = await storage.validateOTP(validatedData);
       
       if (!isValidOTP) {
-        return res.status(401).json({ message: 'Invalid or expired code. Please try again or request a new code.' });
+        return res.status(401).json({ message: 'The code you entered is incorrect. Please double-check and try again.' });
       }
 
       // Find student by email

@@ -84,9 +84,29 @@ export default function StudentLogin() {
       }
     },
     onError: (error: any) => {
+      // Extract user-friendly message from error
+      let errorMessage = "Unable to create account. Please try again.";
+      
+      if (error?.message) {
+        // Parse the error message which comes as "400: {json response}"
+        const errorText = error.message;
+        if (errorText.includes(':')) {
+          const jsonPart = errorText.split(':', 2)[1]?.trim();
+          try {
+            const parsed = JSON.parse(jsonPart);
+            if (parsed.message) {
+              errorMessage = parsed.message;
+            }
+          } catch {
+            // If parsing fails, use a friendly default
+            errorMessage = "Unable to create account. Please try again.";
+          }
+        }
+      }
+      
       toast({
         title: "Registration Failed",
-        description: error.message || "Unable to create account. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     },
@@ -119,9 +139,29 @@ export default function StudentLogin() {
       setLocation('/student/dashboard');
     },
     onError: (error: any) => {
+      // Extract user-friendly message from error
+      let errorMessage = "Invalid code. Please try again.";
+      
+      if (error?.message) {
+        // Parse the error message which comes as "401: {json response}"
+        const errorText = error.message;
+        if (errorText.includes(':')) {
+          const jsonPart = errorText.split(':', 2)[1]?.trim();
+          try {
+            const parsed = JSON.parse(jsonPart);
+            if (parsed.message) {
+              errorMessage = parsed.message;
+            }
+          } catch {
+            // If parsing fails, use a friendly default
+            errorMessage = "The code you entered is incorrect. Please try again.";
+          }
+        }
+      }
+      
       toast({
         title: "Login Failed",
-        description: error.message || "Invalid code. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     },
