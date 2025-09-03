@@ -144,6 +144,12 @@ export default function StudentDashboard() {
     enabled: showEditModal,
   });
 
+  // Fetch available roles for edit form
+  const { data: availableRoles = [] } = useQuery({
+    queryKey: ['/api/available-roles'],
+    enabled: showEditModal,
+  });
+
   // Mark notification as read
   const markReadMutation = useMutation({
     mutationFn: async (notificationId: string) => {
@@ -2301,15 +2307,99 @@ export default function StudentDashboard() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="edit-preferred-roles">Preferred Roles</Label>
-              <Input
-                id="edit-preferred-roles"
-                value={editFormData.preferredRoles || ''}
-                onChange={(e) => setEditFormData({...editFormData, preferredRoles: e.target.value})}
-                placeholder="e.g., Frontend Developer, UI/UX Designer, Data Analyst, etc. (comma-separated)"
-                data-testid="input-edit-preferred-roles"
-              />
+            {/* Preferred Roles */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label className="text-lg font-medium">Preferred Internship Roles</Label>
+                <Badge 
+                  variant={(editFormData.preferredRoles || []).length >= 1 && (editFormData.preferredRoles || []).length <= 3 ? "default" : "destructive"}
+                >
+                  {(editFormData.preferredRoles || []).length}/3 selected {(editFormData.preferredRoles || []).length === 0 && "(select 1-3)"}
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Select 1-3 roles that interest you most. This helps match you with relevant opportunities.
+              </p>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {availableRoles.map((role: any) => (
+                  <div 
+                    key={role.value} 
+                    className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer"
+                    onClick={() => {
+                      const currentRoles = editFormData.preferredRoles || [];
+                      const isChecked = currentRoles.includes(role.value);
+                      
+                      if (isChecked) {
+                        // Remove role
+                        setEditFormData({
+                          ...editFormData, 
+                          preferredRoles: currentRoles.filter((r: string) => r !== role.value)
+                        });
+                      } else if (currentRoles.length < 3) {
+                        // Add role (only if less than 3)
+                        setEditFormData({
+                          ...editFormData, 
+                          preferredRoles: [...currentRoles, role.value]
+                        });
+                      }
+                    }}
+                    data-testid={`container-edit-role-${role.value}`}
+                  >
+                    <Checkbox
+                      id={`edit-${role.value}`}
+                      checked={(editFormData.preferredRoles || []).includes(role.value)}
+                      onCheckedChange={(checked) => {
+                        const currentRoles = editFormData.preferredRoles || [];
+                        
+                        if (checked && currentRoles.length < 3) {
+                          setEditFormData({
+                            ...editFormData, 
+                            preferredRoles: [...currentRoles, role.value]
+                          });
+                        } else if (!checked) {
+                          setEditFormData({
+                            ...editFormData, 
+                            preferredRoles: currentRoles.filter((r: string) => r !== role.value)
+                          });
+                        }
+                      }}
+                      disabled={!(editFormData.preferredRoles || []).includes(role.value) && (editFormData.preferredRoles || []).length >= 3}
+                      data-testid={`checkbox-edit-role-${role.value}`}
+                    />
+                    <div className="flex-1 pointer-events-none">
+                      <Label 
+                        htmlFor={`edit-${role.value}`} 
+                        className={`cursor-pointer flex items-center space-x-2 ${
+                          !(editFormData.preferredRoles || []).includes(role.value) && (editFormData.preferredRoles || []).length >= 3 
+                            ? 'text-muted-foreground' 
+                            : 'text-foreground'
+                        }`}
+                      >
+                        <span>{role.icon}</span>
+                        <span className="text-sm">{role.label}</span>
+                      </Label>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              {/* Show selected roles summary */}
+              {(editFormData.preferredRoles || []).length > 0 && (
+                <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
+                  <p className="text-sm font-medium text-primary mb-2">Selected Roles:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(editFormData.preferredRoles || []).map((roleValue: string) => {
+                      const role = availableRoles.find((r: any) => r.value === roleValue);
+                      return role ? (
+                        <Badge key={roleValue} variant="secondary" className="text-xs">
+                          {role.icon} {role.label}
+                        </Badge>
+                      ) : null;
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Achievements Section */}
