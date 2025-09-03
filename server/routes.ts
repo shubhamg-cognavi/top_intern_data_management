@@ -1166,6 +1166,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Resume viewing endpoint for current student
+  app.get("/api/student/resume/view", verifyStudentToken, async (req, res) => {
+    try {
+      const student = await storage.getStudent((req as any).student.id);
+      if (!student || !student.resumeUrl) {
+        return res.status(404).json({ message: "Resume not found" });
+      }
+
+      const { ObjectStorageService } = await import('./objectStorage');
+      const objectStorageService = new ObjectStorageService();
+      const resumeFile = await objectStorageService.getResumeFile(student.resumeUrl);
+      objectStorageService.downloadResume(resumeFile, res);
+    } catch (error) {
+      console.error('Error serving student resume:', error);
+      if ((error as any).name === 'ObjectNotFoundError') {
+        return res.status(404).json({ message: "Resume not found" });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   app.get("/resumes/:resumeId", verifyStudentToken, async (req, res) => {
     try {
       const { ObjectStorageService } = await import('./objectStorage');

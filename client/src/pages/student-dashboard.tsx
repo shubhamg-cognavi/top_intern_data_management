@@ -400,13 +400,43 @@ export default function StudentDashboard() {
     setLocation('/');
   };
 
-  const handleViewResume = () => {
-    if (student?.resumeUrl) {
-      window.open(student.resumeUrl, '_blank');
-    } else {
+  const handleViewResume = async () => {
+    if (!student?.resumeUrl) {
       toast({
         title: "No Resume",
         description: "No resume has been uploaded yet.",
+      });
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('studentToken');
+      const response = await fetch(`/api/student/resume/view`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to load resume');
+      }
+
+      // Create blob from response
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      
+      // Open in new tab
+      window.open(url, '_blank');
+      
+      // Clean up the object URL after a short delay
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      console.error('Error viewing resume:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load resume. Please try again.",
+        variant: "destructive",
       });
     }
   };
