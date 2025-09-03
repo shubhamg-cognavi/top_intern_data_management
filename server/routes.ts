@@ -1049,10 +1049,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Photo URL is required" });
       }
 
-      if (!(req as any).student || !(req as any).student.id) {
-        console.error('No student ID found in request');
-        return res.status(401).json({ message: "Authentication failed - no student ID" });
-      }
 
       const { ObjectStorageService } = await import('./objectStorage');
       const objectStorageService = new ObjectStorageService();
