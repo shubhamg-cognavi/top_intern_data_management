@@ -1053,7 +1053,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const objectStorageService = new ObjectStorageService();
       const normalizedPath = objectStorageService.normalizeProfilePhotoPath(photoURL);
 
-      const student = await storage.updateStudent((req as any).user.id, {
+      const student = await storage.updateStudent((req as any).student.id, {
         profilePhoto: normalizedPath
       });
 
