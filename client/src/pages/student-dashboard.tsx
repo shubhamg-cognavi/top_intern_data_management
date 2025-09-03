@@ -145,7 +145,7 @@ export default function StudentDashboard() {
   });
 
   // Fetch available roles for edit form
-  const { data: availableRoles = [] } = useQuery({
+  const { data: availableRoles = [] } = useQuery<Array<{id: string, name: string, icon: string, description: string}>>({
     queryKey: ['/api/available-roles'],
     enabled: showEditModal,
   });
@@ -2322,62 +2322,62 @@ export default function StudentDashboard() {
               </p>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {availableRoles.map((role: any) => (
+                {availableRoles.map((role) => (
                   <div 
-                    key={role.value} 
+                    key={role.id} 
                     className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer"
                     onClick={() => {
                       const currentRoles = editFormData.preferredRoles || [];
-                      const isChecked = currentRoles.includes(role.value);
+                      const isChecked = currentRoles.includes(role.id);
                       
                       if (isChecked) {
                         // Remove role
                         setEditFormData({
                           ...editFormData, 
-                          preferredRoles: currentRoles.filter((r: string) => r !== role.value)
+                          preferredRoles: currentRoles.filter((r: string) => r !== role.id)
                         });
                       } else if (currentRoles.length < 3) {
                         // Add role (only if less than 3)
                         setEditFormData({
                           ...editFormData, 
-                          preferredRoles: [...currentRoles, role.value]
+                          preferredRoles: [...currentRoles, role.id]
                         });
                       }
                     }}
-                    data-testid={`container-edit-role-${role.value}`}
+                    data-testid={`container-edit-role-${role.id}`}
                   >
                     <Checkbox
-                      id={`edit-${role.value}`}
-                      checked={(editFormData.preferredRoles || []).includes(role.value)}
+                      id={`edit-${role.id}`}
+                      checked={(editFormData.preferredRoles || []).includes(role.id)}
                       onCheckedChange={(checked) => {
                         const currentRoles = editFormData.preferredRoles || [];
                         
                         if (checked && currentRoles.length < 3) {
                           setEditFormData({
                             ...editFormData, 
-                            preferredRoles: [...currentRoles, role.value]
+                            preferredRoles: [...currentRoles, role.id]
                           });
                         } else if (!checked) {
                           setEditFormData({
                             ...editFormData, 
-                            preferredRoles: currentRoles.filter((r: string) => r !== role.value)
+                            preferredRoles: currentRoles.filter((r: string) => r !== role.id)
                           });
                         }
                       }}
-                      disabled={!(editFormData.preferredRoles || []).includes(role.value) && (editFormData.preferredRoles || []).length >= 3}
-                      data-testid={`checkbox-edit-role-${role.value}`}
+                      disabled={!(editFormData.preferredRoles || []).includes(role.id) && (editFormData.preferredRoles || []).length >= 3}
+                      data-testid={`checkbox-edit-role-${role.id}`}
                     />
                     <div className="flex-1 pointer-events-none">
                       <Label 
-                        htmlFor={`edit-${role.value}`} 
+                        htmlFor={`edit-${role.id}`} 
                         className={`cursor-pointer flex items-center space-x-2 ${
-                          !(editFormData.preferredRoles || []).includes(role.value) && (editFormData.preferredRoles || []).length >= 3 
+                          !(editFormData.preferredRoles || []).includes(role.id) && (editFormData.preferredRoles || []).length >= 3 
                             ? 'text-muted-foreground' 
                             : 'text-foreground'
                         }`}
                       >
                         <span>{role.icon}</span>
-                        <span className="text-sm">{role.label}</span>
+                        <span className="text-sm">{role.name}</span>
                       </Label>
                     </div>
                   </div>
@@ -2389,11 +2389,11 @@ export default function StudentDashboard() {
                 <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
                   <p className="text-sm font-medium text-primary mb-2">Selected Roles:</p>
                   <div className="flex flex-wrap gap-2">
-                    {(editFormData.preferredRoles || []).map((roleValue: string) => {
-                      const role = availableRoles.find((r: any) => r.value === roleValue);
+                    {(editFormData.preferredRoles || []).map((roleId: string) => {
+                      const role = availableRoles.find((r) => r.id === roleId);
                       return role ? (
-                        <Badge key={roleValue} variant="secondary" className="text-xs">
-                          {role.icon} {role.label}
+                        <Badge key={roleId} variant="secondary" className="text-xs">
+                          {role.icon} {role.name}
                         </Badge>
                       ) : null;
                     })}
