@@ -39,6 +39,7 @@ import {
   Award,
   Target,
   AlertTriangle,
+  AlertCircle,
   Users,
   Star,
   Plus
