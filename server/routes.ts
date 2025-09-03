@@ -1171,14 +1171,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const student = await storage.getStudent((req as any).student.id);
       if (!student || !student.resumeUrl) {
+        console.log('No student or resumeUrl found:', { studentId: (req as any).student.id, hasResumeUrl: !!student?.resumeUrl });
         return res.status(404).json({ message: "Resume not found" });
       }
+
+      console.log('Student resume URL:', student.resumeUrl);
 
       const { ObjectStorageService } = await import('./objectStorage');
       const objectStorageService = new ObjectStorageService();
       
       // Normalize the resume URL to the correct path format
       const normalizedPath = objectStorageService.normalizeResumePath(student.resumeUrl);
+      console.log('Normalized path:', normalizedPath);
+      
       const resumeFile = await objectStorageService.getResumeFile(normalizedPath);
       objectStorageService.downloadResume(resumeFile, res);
     } catch (error) {
