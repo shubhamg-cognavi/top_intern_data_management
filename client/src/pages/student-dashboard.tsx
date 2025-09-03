@@ -52,6 +52,7 @@ import {
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 import MessagingPanel from "@/components/student/messaging-panel";
 import { ProfilePhotoUploader } from "@/components/ProfilePhotoUploader";
+import { ResumeUploader } from "@/components/ResumeUploader";
 import type { Student } from "@shared/schema";
 
 type ViewType = 'dashboard' | 'profile' | 'jobs' | 'store' | 'messages';
@@ -1355,6 +1356,36 @@ export default function StudentDashboard() {
                             queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
                           }}
                         />
+                      </div>
+
+                      {/* Resume Upload */}
+                      <div className="py-3">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-medium">Resume</span>
+                          {student?.resumeUrl && (
+                            <Badge variant="secondary" className="text-xs">Uploaded</Badge>
+                          )}
+                        </div>
+                        <div className="flex gap-2">
+                          <ResumeUploader 
+                            currentResumeUrl={student?.resumeUrl}
+                            onResumeUpdated={() => {
+                              queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
+                            }}
+                          />
+                          {student?.resumeUrl && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={handleViewResume}
+                              className="gap-2"
+                              data-testid="button-view-resume"
+                            >
+                              <Eye className="w-4 h-4" />
+                              View
+                            </Button>
+                          )}
+                        </div>
                       </div>
                       
                       {/* Video Resume Assessment */}
