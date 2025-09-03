@@ -198,19 +198,11 @@ export default function StudentLogin() {
       return response.json();
     },
     onSuccess: (data) => {
-      if (data.emailSent) {
-        toast({
-          title: "Code Sent!",
-          description: "Your new 4-digit login code has been sent to your email address.",
-          duration: 8000,
-        });
-      } else {
-        toast({
-          title: "New Code Generated",
-          description: `Your new 4-digit login code is: ${data.otp}`,
-          duration: 8000,
-        });
-      }
+      toast({
+        title: "Code Sent!",
+        description: "Your new 4-digit login code has been sent to your email address. Please check your email.",
+        duration: 8000,
+      });
       
       // Auto-fill the login form
       setOtpEmail(forgotEmail);
@@ -221,7 +213,7 @@ export default function StudentLogin() {
     },
     onError: (error: any) => {
       // Extract user-friendly message from error
-      let errorMessage = "Unable to send code. Please try again.";
+      let errorMessage = "Unable to send code to your email. Please contact support or try again later.";
       
       if (error?.message) {
         const errorText = error.message;
@@ -233,13 +225,13 @@ export default function StudentLogin() {
               errorMessage = parsed.message;
             }
           } catch {
-            errorMessage = "Unable to send code. Please try again.";
+            errorMessage = "Unable to send code to your email. Please contact support or try again later.";
           }
         }
       }
       
       toast({
-        title: "Failed to Send Code",
+        title: "Email Delivery Failed",
         description: errorMessage,
         variant: "destructive",
       });

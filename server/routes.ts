@@ -239,24 +239,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate new OTP
       const otp = await storage.generateNewOTP(email);
 
-      // Try to send email
-      let emailSent = false;
+      // Try to send email - this is now the primary method for security
       try {
-        await emailService.sendNewLoginCode(student.email, student.name || 'Student', otp);
-        emailSent = true;
+        await EmailService.sendNewLoginCode(student.email, student.name || 'Student', otp);
+        
+        res.status(200).json({
+          message: 'New login code sent to your email address. Please check your email.',
+          emailSent: true
+        });
       } catch (emailError) {
         console.error('Failed to send email:', emailError);
-        // Continue without email - show code in response as fallback
+        
+        // Email failed - this is a security risk but better than no access
+        res.status(500).json({
+          message: 'Failed to send email. Please contact support or try again later.',
+          emailSent: false
+        });
       }
-
-      res.status(200).json({
-        message: emailSent 
-          ? 'New login code sent to your email address.' 
-          : 'New 4-digit code generated. Your login code is displayed below.',
-        // Show OTP in response as fallback if email failed or for development
-        otp: emailSent ? undefined : otp,
-        emailSent
-      });
     } catch (error: any) {
       console.error('Resend OTP error:', error);
       res.status(500).json({ message: 'Failed to send code. Please try again.' });
