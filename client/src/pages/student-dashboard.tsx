@@ -2585,6 +2585,12 @@ export default function StudentDashboard() {
                       <Input
                         type="date"
                         value={activity.endDate || ''}
+                        min={activity.startDate || ''}
+                        className={
+                          activity.startDate && activity.endDate && new Date(activity.endDate) < new Date(activity.startDate)
+                            ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                            : ''
+                        }
                         onChange={(e) => {
                           const newActivities = [...(editFormData.extracurriculars || [])];
                           newActivities[index] = { ...activity, endDate: e.target.value };
@@ -2592,6 +2598,11 @@ export default function StudentDashboard() {
                         }}
                         data-testid={`input-activity-end-${index}`}
                       />
+                      {activity.startDate && activity.endDate && new Date(activity.endDate) < new Date(activity.startDate) && (
+                        <p className="text-sm text-red-600 mt-1">
+                          End date cannot be earlier than start date
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="space-y-2">
