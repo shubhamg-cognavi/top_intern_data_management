@@ -233,16 +233,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check if student exists
       const student = await storage.getStudentByEmail(email);
       if (!student) {
-        return res.status(404).json({ message: 'No account found with this email address' });
+        return res.status(404).json({ message: 'No account found with this email. Please check your email or register first.' });
       }
 
       // Generate new OTP
       const otp = await storage.generateNewOTP(email);
 
+      // Try to send email
+      let emailSent = false;
+      try {
+        await emailService.sendNewLoginCode(student.email, student.name || 'Student', otp);
+        emailSent = true;
+      } catch (emailError) {
+        console.error('Failed to send email:', emailError);
+        // Continue without email - show code in response as fallback
+      }
+
       res.status(200).json({
-        message: 'New 4-digit code generated. Your login code is displayed below.',
-        // Show OTP in response until email integration is ready
-        otp: otp
+        message: emailSent 
+          ? 'New login code sent to your email address.' 
+          : 'New 4-digit code generated. Your login code is displayed below.',
+        // Show OTP in response as fallback if email failed or for development
+        otp: emailSent ? undefined : otp,
+        emailSent
       });
     } catch (error: any) {
       console.error('Resend OTP error:', error);

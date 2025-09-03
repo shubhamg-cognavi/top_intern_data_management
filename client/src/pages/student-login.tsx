@@ -8,7 +8,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { X, Compass, RefreshCw, CheckCircle, Loader2, Briefcase, Star, Eye, Building2, ChevronRight, User } from "lucide-react";
+import { X, Compass, RefreshCw, CheckCircle, Loader2, Briefcase, Star, Eye, Building2, ChevronRight, User, Mail } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
 export default function StudentLogin() {
@@ -26,6 +26,7 @@ export default function StudentLogin() {
   // UI state
   const [showOtpLogin, setShowOtpLogin] = useState(false);
   const [registrationOtp, setRegistrationOtp] = useState("");
+  const [forgotEmail, setForgotEmail] = useState("");
   const [currentView, setCurrentView] = useState("register");
   
   const { toast } = useToast();
@@ -189,6 +190,86 @@ export default function StudentLogin() {
       });
     },
   });
+
+  // Forgot code mutation (same as resend OTP but for different use case)
+  const forgotCodeMutation = useMutation({
+    mutationFn: async (email: string) => {
+      const response = await apiRequest('POST', '/api/student/resend-otp', { email });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      if (data.emailSent) {
+        toast({
+          title: "Code Sent!",
+          description: "Your new 4-digit login code has been sent to your email address.",
+          duration: 8000,
+        });
+      } else {
+        toast({
+          title: "New Code Generated",
+          description: `Your new 4-digit login code is: ${data.otp}`,
+          duration: 8000,
+        });
+      }
+      
+      // Auto-fill the login form
+      setOtpEmail(forgotEmail);
+      setOtpCode("");
+      setShowOtpLogin(true);
+      setCurrentView("login");
+      setForgotEmail("");
+    },
+    onError: (error: any) => {
+      // Extract user-friendly message from error
+      let errorMessage = "Unable to send code. Please try again.";
+      
+      if (error?.message) {
+        const errorText = error.message;
+        if (errorText.includes(':')) {
+          const jsonPart = errorText.split(':', 2)[1]?.trim();
+          try {
+            const parsed = JSON.parse(jsonPart);
+            if (parsed.message) {
+              errorMessage = parsed.message;
+            }
+          } catch {
+            errorMessage = "Unable to send code. Please try again.";
+          }
+        }
+      }
+      
+      toast({
+        title: "Failed to Send Code",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handle forgot code
+  const handleForgotCode = () => {
+    if (!forgotEmail.trim()) {
+      toast({
+        title: "Email Required",
+        description: "Please enter your email address.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(forgotEmail)) {
+      toast({
+        title: "Invalid Email",
+        description: "Please enter a valid email address.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    forgotCodeMutation.mutate(forgotEmail);
+  };
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
@@ -416,6 +497,48 @@ export default function StudentLogin() {
                   <div className="text-gray-600 dark:text-gray-400">Countries</div>
                 </div>
               </div>
+            </div>
+
+            {/* Forgot Code Section */}
+            <div className="mb-8">
+              <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur border-0 shadow-lg">
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-semibold mb-4 text-center text-gray-900 dark:text-white">
+                    Forgot Your Login Code?
+                  </h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 text-center">
+                    Enter your email address and we'll send you a new 4-digit login code.
+                  </p>
+                  
+                  <div className="flex gap-2">
+                    <Input
+                      type="email"
+                      placeholder="Enter your email address"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      className="flex-1"
+                      data-testid="input-forgot-email"
+                    />
+                    <Button
+                      onClick={handleForgotCode}
+                      disabled={forgotCodeMutation.isPending || !forgotEmail.trim()}
+                      data-testid="button-forgot-code"
+                    >
+                      {forgotCodeMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Sending...
+                        </>
+                      ) : (
+                        <>
+                          <Mail className="mr-2 h-4 w-4" />
+                          Send Code
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
 
             {/* Quick Application Button */}

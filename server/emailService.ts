@@ -98,6 +98,79 @@ export class EmailService {
     }
   }
 
+  static async sendNewLoginCode(email: string, name: string, loginCode: string): Promise<boolean> {
+    try {
+      await client.sendEmail({
+        From: 'noreply@cognavi.com',
+        To: email,
+        Subject: 'Your New Cognavi Login Code',
+        HtmlBody: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="text-align: center; margin-bottom: 30px;">
+              <h1 style="color: #2563eb; margin: 0;">Cognavi</h1>
+              <p style="color: #6b7280; font-size: 14px;">Student Profile Platform</p>
+            </div>
+            
+            <div style="background: #f9fafb; padding: 30px; border-radius: 8px; margin: 20px 0;">
+              <h2 style="color: #1f2937; margin-bottom: 20px;">🔐 Your New Login Code</h2>
+              
+              <p style="color: #4b5563; margin-bottom: 20px;">
+                Hi ${name},
+              </p>
+              
+              <p style="color: #4b5563; margin-bottom: 20px;">
+                You requested a new login code for your Cognavi account. Here it is:
+              </p>
+              
+              <div style="background: #2563eb; color: white; padding: 20px; border-radius: 6px; text-align: center; margin: 25px 0;">
+                <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; margin-bottom: 10px;">
+                  ${loginCode}
+                </div>
+                <p style="font-size: 14px; margin: 0; opacity: 0.9;">
+                  Use this 4-digit code to log in to your account
+                </p>
+              </div>
+              
+              <p style="color: #6b7280; font-size: 14px; margin-top: 25px;">
+                For security reasons, this code will work until you generate a new one or after your next successful login.
+              </p>
+              
+              <div style="border-top: 1px solid #e5e7eb; margin-top: 30px; padding-top: 20px;">
+                <p style="color: #6b7280; font-size: 12px; margin: 0;">
+                  If you didn't request this code, please ignore this email or contact support if you have concerns.
+                </p>
+              </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px; color: #9ca3af; font-size: 12px;">
+              <p>© 2025 Cognavi. All rights reserved.</p>
+            </div>
+          </div>
+        `,
+        TextBody: `
+          Hi ${name},
+          
+          You requested a new login code for your Cognavi account.
+          
+          Your login code is: ${loginCode}
+          
+          Use this 4-digit code to log in to your account.
+          
+          For security reasons, this code will work until you generate a new one or after your next successful login.
+          
+          If you didn't request this code, please ignore this email.
+          
+          © 2025 Cognavi. All rights reserved.
+        `
+      });
+
+      return true;
+    } catch (error) {
+      console.error('Error sending login code email:', error);
+      return false;
+    }
+  }
+
   static async sendWelcomeEmail(email: string, name: string): Promise<boolean> {
     try {
       await client.sendEmail({
