@@ -1039,9 +1039,9 @@ export default function StudentDashboard() {
                       <span>Your Application Status & Ranking</span>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className={readinessStatus.isReady || ['under_review', 'accepted', 'live'].includes(student?.status || '') ? '' : 'blur-sm pointer-events-none'}>
+                  <CardContent className={readinessData.isReady || ['under_review', 'accepted', 'live'].includes(student?.status || '') ? '' : 'blur-sm pointer-events-none'}>
                     {/* Internship Readiness Overlay */}
-                    {!readinessStatus.isReady && !['under_review', 'accepted', 'live'].includes(student?.status || '') && (
+                    {!readinessData.isReady && !['under_review', 'accepted', 'live'].includes(student?.status || '') && (
                       <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
                         <Card className="max-w-md mx-4">
                           <CardHeader>
@@ -1055,7 +1055,7 @@ export default function StudentDashboard() {
                               Your ranking and detailed status will be available once you complete all requirements:
                             </p>
                             <ul className="space-y-2">
-                              {readinessStatus.missingItems.map((item, index) => (
+                              {readinessData.missingItems.map((item, index) => (
                                 <li key={index} className="flex items-center space-x-2 text-sm">
                                   <div className="h-2 w-2 bg-orange-500 rounded-full flex-shrink-0" />
                                   <span>{item}</span>
