@@ -326,37 +326,67 @@ export default function StudentDashboard() {
 
   // Check internship readiness criteria
   const checkInternshipReadiness = (studentData: Student | undefined) => {
-    if (!studentData) return { isReady: false, missingItems: [] };
+    if (!studentData) return { isReady: false, missingItems: [], completionPercentage: 0 };
     
     const missingItems: string[] = [];
+    let completedItems = 0;
+    const totalItems = 4;
     
     // 1. Signup completion - check if basic profile info is complete
     if (!studentData.name || !studentData.email || !studentData.phone || !studentData.university) {
       missingItems.push("Complete your basic profile information");
+    } else {
+      completedItems++;
     }
     
     // 2. Video resume uploaded
     if (!studentData.videoIntro) {
       missingItems.push("Upload your video resume");
+    } else {
+      completedItems++;
     }
     
     // 3. Psychometric assessment completed
     if (!studentData.psychometricResults) {
       missingItems.push("Complete the psychometric assessment");
+    } else {
+      completedItems++;
     }
     
     // 4. Professional photo uploaded
     if (!studentData.profilePhoto) {
       missingItems.push("Upload a professional profile photo");
+    } else {
+      completedItems++;
     }
+    
+    const completionPercentage = Math.round((completedItems / totalItems) * 100);
     
     return {
       isReady: missingItems.length === 0,
-      missingItems
+      missingItems,
+      completionPercentage,
+      completedItems,
+      totalItems
     };
   };
 
-  const readinessStatus = checkInternshipReadiness(student);
+  const readinessData = checkInternshipReadiness(student);
+  
+  // Calculate actual progress based on profile completion
+  const getReadinessMessage = () => {
+    if (readinessData.completionPercentage === 100) {
+      return "Elite Talent Pool Ready! 🏆";
+    } else if (readinessData.completionPercentage >= 75) {
+      return "Almost There! 🔥";
+    } else if (readinessData.completionPercentage >= 50) {
+      return "Good Progress! 💪";
+    } else if (readinessData.completionPercentage >= 25) {
+      return "Getting Started! 🚀";
+    } else {
+      return "Just Beginning! ✨";
+    }
+  };
 
   const handleLogout = () => {
     localStorage.removeItem('studentToken');
@@ -842,16 +872,19 @@ export default function StudentDashboard() {
                   <CardHeader>
                     <CardTitle className="flex items-center justify-between">
                       Your Internship Readiness
-                      <Badge variant="secondary">60%</Badge>
+                      <Badge variant="secondary">{readinessData.completionPercentage}%</Badge>
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
                       <div>
                         <p className="text-sm text-muted-foreground mb-2">
-                          You're on the right track! Complete the steps in your checklist to reach 100% and qualify for the Elite Talent Pool.
+                          {readinessData.isReady 
+                            ? "🎉 Congratulations! You're fully qualified for the Elite Talent Pool!" 
+                            : "You're on the right track! Complete the steps in your checklist to reach 100% and qualify for the Elite Talent Pool."
+                          }
                         </p>
-                        <Progress value={60} className="h-2" />
+                        <Progress value={readinessData.completionPercentage} className="h-2" />
                       </div>
                     </div>
                   </CardContent>
