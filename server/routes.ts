@@ -834,9 +834,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Submit student application (protected - students can only update their own profile)
-  app.post("/api/students", verifyStudentToken, upload.single('resume'), async (req: any, res) => {
+  app.post("/api/students", verifyStudentToken, async (req: any, res) => {
     try {
-      const studentData = JSON.parse(req.body.studentData);
+      const studentData = req.body;
       
       // Convert stipendExpectation to number if it's a string
       if (studentData.stipendExpectation && typeof studentData.stipendExpectation === 'string') {
@@ -851,17 +851,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const validatedData = insertStudentSchema.parse(studentData);
 
-      // Handle resume file if uploaded
-      if (req.file) {
-        const fileExtension = path.extname(req.file.originalname);
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}${fileExtension}`;
-        const filePath = path.join('uploads', fileName);
-        
-        fs.renameSync(req.file.path, filePath);
-        
-        validatedData.resumeUrl = `/uploads/${fileName}`;
-        validatedData.resumeFileName = req.file.originalname;
-      }
+      // Resume is now handled separately via cloud storage upload
+      // No local file handling needed
 
       // SECURITY: Get the authenticated student - they can only update their own profile
       const authenticatedStudent = await storage.getStudent(req.student.id);
@@ -1105,6 +1096,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error serving photo:', error);
       if ((error as any).name === 'ObjectNotFoundError') {
         return res.status(404).json({ message: "Photo not found" });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Resume upload routes
+  app.post("/api/student/resume/upload-url", verifyStudentToken, async (req, res) => {
+    try {
+      const { ObjectStorageService } = await import('./objectStorage');
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getResumeUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error('Error getting resume upload URL:', error);
+      res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
+  app.patch("/api/student/resume", verifyStudentToken, async (req, res) => {
+    try {
+      const { resumeURL, fileName } = req.body;
+      if (!resumeURL) {
+        return res.status(400).json({ message: "Resume URL is required" });
+      }
+
+      const { ObjectStorageService } = await import('./objectStorage');
+      const objectStorageService = new ObjectStorageService();
+      const normalizedPath = objectStorageService.normalizeResumePath(resumeURL);
+
+      const student = await storage.updateStudent((req as any).student.id, {
+        resumeUrl: normalizedPath,
+        resumeFileName: fileName || 'resume.pdf'
+      });
+
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Create notification for admin (skip if no admin available)
+      try {
+        const admins = await storage.getAllAdmins();
+        if (admins && admins.length > 0) {
+          await storage.createNotification({
+            studentId: student.id,
+            adminId: admins[0].id,
+            title: "Resume Uploaded",
+            message: `${student.name} has uploaded a new resume.`,
+            read: false
+          });
+        }
+      } catch (notificationError) {
+        console.log('Could not create notification for resume upload:', notificationError);
+      }
+
+      // Log activity
+      await storage.createActivityLog({
+        adminId: null,
+        activityType: 'resume_uploaded',
+        description: `${student.name} uploaded a resume`,
+        studentId: student.id,
+        userAgent: req.get('User-Agent')
+      });
+
+      res.json(student);
+    } catch (error) {
+      console.error('Error updating resume:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/resumes/:resumeId", verifyStudentToken, async (req, res) => {
+    try {
+      const { ObjectStorageService } = await import('./objectStorage');
+      const objectStorageService = new ObjectStorageService();
+      const resumeFile = await objectStorageService.getResumeFile(`/resumes/${req.params.resumeId}`);
+      objectStorageService.downloadResume(resumeFile, res);
+    } catch (error) {
+      console.error('Error serving resume:', error);
+      if ((error as any).name === 'ObjectNotFoundError') {
+        return res.status(404).json({ message: "Resume not found" });
       }
       res.status(500).json({ message: "Internal server error" });
     }
