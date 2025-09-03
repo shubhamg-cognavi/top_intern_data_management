@@ -56,6 +56,19 @@ export default function StudentDashboard() {
   const { student, isLoading, isAuthenticated } = useStudentAuth();
   const { toast } = useToast();
   const { requestPermission, sendNotification, permission } = useNotifications();
+
+  // Check if profile is complete enough for dashboard access
+  const isProfileComplete = student && 
+    student.name && 
+    student.email && 
+    student.phone && 
+    student.university &&
+    student.emailVerified;
+
+  const isProfileMinimumComplete = student && 
+    student.emailVerified &&
+    student.name &&
+    student.email;
   const queryClient = useQueryClient();
   const [showUploadModal, setShowUploadModal] = useState<{type: 'video' | 'psychometric' | null, show: boolean}>({type: null, show: false});
   const [uploadUrl, setUploadUrl] = useState('');
@@ -230,6 +243,32 @@ export default function StudentDashboard() {
       }, 2000); // Wait 2 seconds after login to request permission
     }
   }, [isLoading, isAuthenticated, setLocation, toast, permission, requestPermission]);
+
+  // Check for profile completion
+  useEffect(() => {
+    if (!isLoading && isAuthenticated && student) {
+      // If email is not verified, redirect to login for verification
+      if (!student.emailVerified) {
+        toast({
+          title: "Email Verification Required",
+          description: "Please verify your email address to continue using the dashboard.",
+          variant: "destructive",
+          duration: 8000,
+        });
+        setLocation('/student');
+        return;
+      }
+      
+      // If basic profile is incomplete, show completion reminder
+      if (!isProfileMinimumComplete) {
+        toast({
+          title: "Profile Incomplete",
+          description: "Complete your profile to unlock all dashboard features and improve your visibility to recruiters.",
+          duration: 10000,
+        });
+      }
+    }
+  }, [isLoading, isAuthenticated, student, isProfileMinimumComplete, toast, setLocation]);
 
   // Listen for new notifications and display browser notifications
   useEffect(() => {
@@ -668,6 +707,59 @@ export default function StudentDashboard() {
         <main className="p-4 lg:p-8">
           {currentView === 'dashboard' && (
             <div className="space-y-6">
+              {/* Profile Completion Banner */}
+              {!isProfileComplete && isAuthenticated && student && (
+                <Card className="border-yellow-200 bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-700">
+                  <CardContent className="p-4">
+                    <div className="flex items-start space-x-3">
+                      <div className="flex-shrink-0">
+                        <AlertCircle className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="text-sm font-medium text-yellow-800 dark:text-yellow-200">
+                          Complete Your Profile to Unlock Full Access
+                        </h3>
+                        <p className="mt-1 text-sm text-yellow-700 dark:text-yellow-300">
+                          Add missing information to improve your visibility to recruiters and access all features.
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {!student?.phone && (
+                            <Badge variant="outline" className="text-xs bg-white dark:bg-gray-800">
+                              Phone number missing
+                            </Badge>
+                          )}
+                          {!student?.university && (
+                            <Badge variant="outline" className="text-xs bg-white dark:bg-gray-800">
+                              University missing
+                            </Badge>
+                          )}
+                          {!student?.course && (
+                            <Badge variant="outline" className="text-xs bg-white dark:bg-gray-800">
+                              Course missing
+                            </Badge>
+                          )}
+                          {(!student?.hardSkills || student.hardSkills.length === 0) && (!student?.softSkills || student.softSkills.length === 0) && (
+                            <Badge variant="outline" className="text-xs bg-white dark:bg-gray-800">
+                              Skills missing
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="mt-3">
+                          <Button 
+                            size="sm" 
+                            className="bg-yellow-600 hover:bg-yellow-700 text-white"
+                            onClick={() => setCurrentView('profile')}
+                            data-testid="button-complete-profile"
+                          >
+                            Complete Profile
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Progress Cards */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
                 <Card>
@@ -1233,9 +1325,16 @@ export default function StudentDashboard() {
                         {student?.name?.charAt(0) || student?.email?.charAt(0) || 'S'}
                       </div>
                       <div>
-                        <h2 className="text-2xl font-bold text-foreground">{student?.name || 'Complete Your Profile'}</h2>
+                        <h2 className="text-2xl font-bold text-foreground">{student?.name || student?.email || 'Student'}</h2>
                         <p className="text-muted-foreground">
-                          {student?.course ? `${student.course} from ${student.university}` : 'Add your education details'}
+                          {student?.course && student?.university ? 
+                            `${student.course} from ${student.university}` : 
+                            student?.university ? 
+                              `Student at ${student.university}` :
+                              student?.degree ?
+                                `Pursuing ${student.degree}` :
+                                'Education details not specified'
+                          }
                         </p>
                         <div className="flex items-center space-x-2 mt-2">
                           <Badge variant="outline" className="text-primary">Open to Internship Offers</Badge>
@@ -1484,13 +1583,76 @@ export default function StudentDashboard() {
                       <CardTitle>Experience & Education</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <div>
-                        <h4 className="font-medium">
-                          {student?.course || 'Add your current education'}
-                        </h4>
-                        <p className="text-sm text-muted-foreground">
-                          {student?.university || 'University name'} • {student?.year || 'Graduation year'}
-                        </p>
+                      <div className="space-y-3">
+                        <div>
+                          <h4 className="font-medium text-foreground">Education</h4>
+                          <div className="mt-2 space-y-1">
+                            {student?.course && (
+                              <p className="text-sm">
+                                <span className="font-medium">Course:</span> {student.course}
+                              </p>
+                            )}
+                            {student?.university && (
+                              <p className="text-sm">
+                                <span className="font-medium">University:</span> {student.university}
+                              </p>
+                            )}
+                            {student?.degree && (
+                              <p className="text-sm">
+                                <span className="font-medium">Degree:</span> {student.degree}
+                              </p>
+                            )}
+                            {student?.year && (
+                              <p className="text-sm">
+                                <span className="font-medium">Graduation Year:</span> {student.year}
+                              </p>
+                            )}
+                            {!student?.course && !student?.university && !student?.degree && !student?.year && (
+                              <p className="text-sm text-muted-foreground italic">No education details added yet</p>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {/* Contact Information */}
+                        <div>
+                          <h4 className="font-medium text-foreground">Contact</h4>
+                          <div className="mt-2 space-y-1">
+                            {student?.email && (
+                              <p className="text-sm">
+                                <span className="font-medium">Email:</span> {student.email}
+                              </p>
+                            )}
+                            {student?.phone && (
+                              <p className="text-sm">
+                                <span className="font-medium">Phone:</span> {student.phone}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Internship Preferences */}
+                        {(student?.internshipMode || student?.internshipDuration || student?.startDate) && (
+                          <div>
+                            <h4 className="font-medium text-foreground">Internship Preferences</h4>
+                            <div className="mt-2 space-y-1">
+                              {student?.internshipMode && (
+                                <p className="text-sm">
+                                  <span className="font-medium">Mode:</span> {student.internshipMode === 'remote' ? 'Remote' : student.internshipMode === 'hybrid' ? 'Hybrid' : 'On-site'}
+                                </p>
+                              )}
+                              {student?.internshipDuration && (
+                                <p className="text-sm">
+                                  <span className="font-medium">Duration:</span> {student.internshipDuration.replace(/_/g, '-')}
+                                </p>
+                              )}
+                              {student?.startDate && (
+                                <p className="text-sm">
+                                  <span className="font-medium">Start Date:</span> {student.startDate === 'immediate' ? 'Immediate' : student.startDate}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </CardContent>
                   </Card>
