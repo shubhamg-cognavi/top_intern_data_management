@@ -833,8 +833,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Submit student application
-  app.post("/api/students", upload.single('resume'), async (req, res) => {
+  // Submit student application (protected - students can only update their own profile)
+  app.post("/api/students", verifyStudentToken, upload.single('resume'), async (req: any, res) => {
     try {
       const studentData = JSON.parse(req.body.studentData);
       
@@ -863,49 +863,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
         validatedData.resumeFileName = req.file.originalname;
       }
 
-      // Check if student already exists with this email
-      const existingStudent = await storage.getStudentByEmail(validatedData.email);
+      // SECURITY: Get the authenticated student - they can only update their own profile
+      const authenticatedStudent = await storage.getStudent(req.student.id);
+      if (!authenticatedStudent) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
+      // SECURITY: Verify the email in the form matches the authenticated student's email
+      if (authenticatedStudent.email !== validatedData.email) {
+        return res.status(403).json({ 
+          message: "Access denied. You can only update your own profile." 
+        });
+      }
+      
       let student;
       
-      if (existingStudent) {
-        // Update existing student record
+      // Always update the existing authenticated student (never create new or update others)
+      if (authenticatedStudent) {
+        // Update the authenticated student's record
         validatedData.status = 'applied'; // Update status when completing onboarding
         validatedData.appliedAt = new Date();
-        // Don't overwrite the existing OTP if it exists
-        if (existingStudent.otp && !validatedData.otp) {
-          validatedData.otp = existingStudent.otp;
+        // Don't overwrite the existing OTP/password if it exists
+        if (authenticatedStudent.password && !validatedData.password) {
+          validatedData.password = authenticatedStudent.password;
         }
-        await storage.updateStudent(existingStudent.id, validatedData);
-        student = await storage.getStudent(existingStudent.id);
+        await storage.updateStudent(authenticatedStudent.id, validatedData);
+        student = await storage.getStudent(authenticatedStudent.id);
         
         // Log completion of onboarding
         await storage.createActivityLog({
-          studentId: existingStudent.id,
+          studentId: authenticatedStudent.id,
           activityType: 'onboarding_completed',
           description: `${validatedData.name} completed full profile onboarding`,
           metadata: { 
             email: validatedData.email, 
             hasResume: !!req.file,
             profileCompleted: true
-          },
-          ipAddress: req.ip || '',
-          userAgent: req.get('User-Agent') || ''
-        });
-      } else {
-        // Create new student if doesn't exist
-        validatedData.status = 'applied';
-        validatedData.appliedAt = new Date();
-        student = await storage.createStudent(validatedData);
-        
-        // Log new student creation
-        await storage.createActivityLog({
-          studentId: student.id,
-          activityType: 'student_registered',
-          description: `${validatedData.name} completed registration and onboarding`,
-          metadata: { 
-            email: validatedData.email, 
-            hasResume: !!req.file,
-            source: 'onboarding_flow'
           },
           ipAddress: req.ip || '',
           userAgent: req.get('User-Agent') || ''
@@ -946,6 +939,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Full error details:', error);
         res.status(500).json({ 
           message: "Internal server error",
+
           error: error instanceof Error ? error.message : 'Unknown error'
         });
       }
