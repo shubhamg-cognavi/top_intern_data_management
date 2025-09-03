@@ -2459,13 +2459,13 @@ export default function StudentDashboard() {
                     <div className="space-y-2">
                       <Label>Date</Label>
                       <Input
+                        type="date"
                         value={achievement.date || ''}
                         onChange={(e) => {
                           const newAchievements = [...(editFormData.achievements || [])];
                           newAchievements[index] = { ...achievement, date: e.target.value };
                           setEditFormData({...editFormData, achievements: newAchievements});
                         }}
-                        placeholder="e.g., March 2024"
                         data-testid={`input-achievement-date-${index}`}
                       />
                     </div>
@@ -2570,26 +2570,26 @@ export default function StudentDashboard() {
                     <div className="space-y-2">
                       <Label>Start Date</Label>
                       <Input
+                        type="date"
                         value={activity.startDate || ''}
                         onChange={(e) => {
                           const newActivities = [...(editFormData.extracurriculars || [])];
                           newActivities[index] = { ...activity, startDate: e.target.value };
                           setEditFormData({...editFormData, extracurriculars: newActivities});
                         }}
-                        placeholder="e.g., Jan 2023"
                         data-testid={`input-activity-start-${index}`}
                       />
                     </div>
                     <div className="space-y-2">
                       <Label>End Date</Label>
                       <Input
+                        type="date"
                         value={activity.endDate || ''}
                         onChange={(e) => {
                           const newActivities = [...(editFormData.extracurriculars || [])];
                           newActivities[index] = { ...activity, endDate: e.target.value };
                           setEditFormData({...editFormData, extracurriculars: newActivities});
                         }}
-                        placeholder="e.g., Dec 2023 or Present"
                         data-testid={`input-activity-end-${index}`}
                       />
                     </div>
