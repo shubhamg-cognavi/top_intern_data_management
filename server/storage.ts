@@ -877,20 +877,13 @@ export class DatabaseStorage implements IStorage {
     return student.password === otpData.otpCode;
   }
 
-  async registerStudent(registrationData: StudentRegistration): Promise<{ student: Student; otp: string }> {
-    // Generate a 4-digit OTP
-    const otp = Math.floor(1000 + Math.random() * 9000).toString();
+  // Create unverified student account (no OTP generated yet)
+  async createUnverifiedStudent(registrationData: StudentRegistration): Promise<Student> {
+    // Generate verification token
+    const verificationToken = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
     
-    // Check if student already exists
-    const existingStudent = await this.getStudentByEmail(registrationData.email);
-    
-    if (existingStudent) {
-      // Student exists, just update password with new OTP
-      const updatedStudent = await this.updateStudent(existingStudent.id, { password: otp });
-      return { student: updatedStudent!, otp };
-    }
-
-    // Create new student with minimal data and OTP in password field
+    // Create new student with verification token (no password/OTP yet)
     const [student] = await db
       .insert(students)
       .values({
@@ -898,12 +891,30 @@ export class DatabaseStorage implements IStorage {
         email: registrationData.email,
         phone: registrationData.phone,
         university: '', // Will be filled in later during profile completion
-        password: otp, // Store OTP in password field
+        password: '', // No password/OTP until email is verified
         status: 'draft', // Draft status until profile is completed
+        emailVerified: false,
+        emailVerificationToken: verificationToken,
+        emailVerificationExpiry: verificationExpiry,
       } as InsertStudent)
       .returning();
 
-    return { student, otp };
+    return student;
+  }
+
+  // Legacy method kept for backward compatibility but secured
+  async registerStudent(registrationData: StudentRegistration): Promise<{ student: Student; otp: string }> {
+    // Check if student already exists - DO NOT overwrite their OTP
+    const existingStudent = await this.getStudentByEmail(registrationData.email);
+    if (existingStudent) {
+      throw new Error('Student with this email already exists. Use forgot password to get a new code.');
+    }
+
+    // For new registrations, create unverified account first
+    const student = await this.createUnverifiedStudent(registrationData);
+    
+    // Return empty OTP since verification is required
+    return { student, otp: '' };
   }
 
 

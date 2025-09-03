@@ -28,6 +28,7 @@ export default function StudentLogin() {
   const [registrationOtp, setRegistrationOtp] = useState("");
   const [forgotEmail, setForgotEmail] = useState("");
   const [currentView, setCurrentView] = useState("register");
+  const [verificationEmail, setVerificationEmail] = useState("");
   
   const { toast } = useToast();
 
@@ -59,30 +60,23 @@ export default function StudentLogin() {
       return response.json();
     },
     onSuccess: (data) => {
-      if (data.requiresVerification) {
-        // Email verification required
-        toast({
-          title: "Check Your Email!",
-          description: data.emailSent 
-            ? "We've sent a verification link to your email. Please check your inbox and click the link to verify your account."
-            : "Profile created! Please check your email for verification instructions.",
-          duration: 10000,
-        });
-        // Show temporary code but don't auto-login
-        setRegistrationOtp(data.tempPassword || "");
-        setOtpEmail(registerEmail);
-        // Don't automatically show OTP login - user must verify email first
-      } else {
-        // Legacy flow - no verification required
-        setRegistrationOtp(data.otp || "");
-        setOtpEmail(registerEmail);
-        setShowOtpLogin(true);
-        toast({
-          title: "Registration Successful!",
-          description: `Your 4-digit login code is: ${data.otp}`,
-          duration: 8000,
-        });
-      }
+      // All new registrations now require verification for security
+      toast({
+        title: "Check Your Email!",
+        description: data.emailSent 
+          ? "We've sent a verification link to your email. Please check your inbox and click the link to verify your account."
+          : "Registration successful! Please check your email for verification instructions.",
+        duration: 10000,
+      });
+      
+      // Store email for verification view and clear form
+      setVerificationEmail(registerEmail);
+      setRegisterName("");
+      setRegisterEmail("");
+      setRegisterPhone("");
+      
+      // Show helpful message about verification requirement
+      setCurrentView("verification-required");
     },
     onError: (error: any) => {
       // Extract user-friendly message from error
@@ -330,6 +324,79 @@ export default function StudentLogin() {
     
     resendOtpMutation.mutate(otpEmail);
   };
+
+  // Verification required view
+  if (currentView === "verification-required") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-3 sm:p-4">
+        <div className="w-full max-w-md space-y-6 sm:space-y-8">
+          {/* Header */}
+          <div className="text-center">
+            <img 
+              src={cognaviLogo} 
+              alt="Cognavi" 
+              className="mx-auto h-10 sm:h-12 w-auto mb-4 sm:mb-6" 
+            />
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
+              Check Your Email
+            </h1>
+            <p className="mt-2 text-sm sm:text-base text-gray-600 dark:text-gray-400 px-2">
+              We've sent a verification link to <span className="font-semibold">{verificationEmail}</span>
+            </p>
+          </div>
+
+          <Card>
+            <CardContent className="p-4 sm:p-6">
+              <div className="text-center space-y-4">
+                <div className="flex justify-center">
+                  <Mail className="h-16 w-16 text-blue-500" />
+                </div>
+                
+                <div className="space-y-3">
+                  <h3 className="font-semibold text-gray-900 dark:text-white">
+                    Email Verification Required
+                  </h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    For security, please verify your email address before logging in. 
+                    Click the verification link in your email to activate your account.
+                  </p>
+                  
+                  <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-3 mt-4">
+                    <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                      <strong>Security Note:</strong> This prevents unauthorized access to your account.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 pt-4">
+                  <Button 
+                    onClick={() => {
+                      setCurrentView("login");
+                      setShowOtpLogin(true);
+                    }}
+                    variant="outline" 
+                    className="w-full"
+                    data-testid="button-go-to-login"
+                  >
+                    Already Verified? Login Here
+                  </Button>
+                  
+                  <Button 
+                    onClick={() => setCurrentView("register")}
+                    variant="ghost" 
+                    className="w-full"
+                    data-testid="button-back-to-register"
+                  >
+                    Back to Registration
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   if (showOtpLogin) {
     return (

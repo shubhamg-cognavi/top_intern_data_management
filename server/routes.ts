@@ -112,36 +112,56 @@ const verifyStudentToken = (req: any, res: any, next: any) => {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Student authentication routes
   
-  // New OTP-based student registration
+  // New secure student registration with mandatory email verification
   app.post('/api/student/register', async (req, res) => {
     try {
       const validatedData = studentRegistrationSchema.parse(req.body);
       
-      // Register student and generate OTP
-      const { student, otp } = await storage.registerStudent(validatedData);
+      // Check if student already exists
+      const existingStudent = await storage.getStudentByEmail(validatedData.email);
+      if (existingStudent) {
+        return res.status(409).json({ 
+          message: 'An account with this email already exists. Please use the login form or reset your code if you forgot it.' 
+        });
+      }
+
+      // Create unverified student account (no OTP generated yet)
+      const student = await storage.createUnverifiedStudent(validatedData);
+
+      // Send verification email
+      let emailSent = false;
+      try {
+        await EmailService.sendVerificationEmail({
+          email: student.email,
+          name: student.name,
+          verificationToken: student.emailVerificationToken!
+        });
+        emailSent = true;
+      } catch (emailError) {
+        console.error('Failed to send verification email:', emailError);
+      }
 
       // Log activity
       await storage.createActivityLog({
         studentId: student.id,
         activityType: 'student_signup',
-        description: `New student registered: ${student.name} (${student.email})`,
-        metadata: { email: student.email, name: student.name, phone: student.phone },
+        description: `New student registered (unverified): ${student.name} (${student.email})`,
+        metadata: { email: student.email, name: student.name, phone: student.phone, emailSent },
         ipAddress: req.ip,
         userAgent: req.get('User-Agent')
       });
 
-      // Temporarily include OTP in response for both dev and production
-      // TODO: Replace with proper email/SMS service in production
       res.status(201).json({
-        message: 'Registration successful. Your 4-digit login code is displayed below.',
+        message: 'Registration successful! Please check your email to verify your account.',
         student: {
           id: student.id,
           email: student.email,
           name: student.name,
-          status: student.status
+          status: student.status,
+          emailVerified: student.emailVerified
         },
-        // Show OTP in response until email integration is ready
-        otp: otp
+        requiresVerification: true,
+        emailSent
       });
     } catch (error: any) {
       console.error('Student registration error:', error);
@@ -650,17 +670,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // Mark email as verified and update profile completion
+      // Generate login code now that email is verified
+      const loginCode = Math.floor(1000 + Math.random() * 9000).toString();
+      
+      // Mark email as verified, update profile completion, and set login code
       await storage.updateStudent(student.id, {
         emailVerified: true,
         emailVerificationToken: null,
         emailVerificationExpiry: null,
+        password: loginCode, // Set the 4-digit login code
         profileCompletionScore: 20, // Increase completion score
         status: 'invited' // Move from draft to invited status
       });
       
+      // Send login code via email for security
+      let codeEmailSent = false;
+      try {
+        await EmailService.sendNewLoginCode(student.email, student.name, loginCode);
+        codeEmailSent = true;
+      } catch (emailError) {
+        console.error('Failed to send login code email:', emailError);
+      }
+      
       // Send welcome email
-      await EmailService.sendWelcomeEmail(student.email, student.name);
+      try {
+        await EmailService.sendWelcomeEmail(student.email, student.name);
+      } catch (emailError) {
+        console.error('Failed to send welcome email:', emailError);
+      }
       
       // Log verification activity
       setTimeout(async () => {
@@ -668,8 +705,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           await storage.createActivityLog({
             studentId: student.id,
             activityType: 'email_verified',
-            description: `${student.name} verified their email address`,
-            metadata: { email: student.email },
+            description: `${student.name} verified their email address and received login code`,
+            metadata: { email: student.email, codeEmailSent },
             ipAddress: req.ip || '',
             userAgent: req.get('User-Agent') || ''
           });
@@ -679,8 +716,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }, 100);
       
       res.json({
-        message: "Email verified successfully! You can now complete your profile.",
+        message: codeEmailSent 
+          ? "Email verified successfully! Your 4-digit login code has been sent to your email address."
+          : "Email verified successfully! Your login code is: " + loginCode,
         verified: true,
+        codeEmailSent,
+        loginCode: codeEmailSent ? undefined : loginCode, // Only show code if email failed
         student: {
           id: student.id,
           name: student.name,
