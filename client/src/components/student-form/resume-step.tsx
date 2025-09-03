@@ -575,11 +575,11 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep, onF
             />
             <Label htmlFor="terms" className="text-sm text-foreground leading-relaxed">
               I agree to the{" "}
-              <a href="#" className="text-primary hover:underline">
+              <a href="https://students.cognavi.com/terms/freshers" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                 Terms and Conditions
               </a>{" "}
               and{" "}
-              <a href="#" className="text-primary hover:underline">
+              <a href="https://www.cognavi.com/privacy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                 Privacy Policy
               </a>
               . I consent to Cognavi sharing my profile with potential employers and internship providers for matching opportunities.
