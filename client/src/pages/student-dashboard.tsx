@@ -2964,7 +2964,7 @@ export default function StudentDashboard() {
                   
                   return currentSkills.length > 0 && (
                     <div className="flex flex-wrap gap-2">
-                      {currentSkills.map((skill, skillIndex) => (
+                      {currentSkills.map((skill: string, skillIndex: number) => (
                         <Badge 
                           key={skillIndex} 
                           variant="secondary" 
