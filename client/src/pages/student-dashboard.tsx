@@ -10,6 +10,10 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
+import UniversitySelect from "@/components/university-select";
 import { useStudentAuth } from "@/hooks/useStudentAuth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -75,6 +79,9 @@ export default function StudentDashboard() {
   const [uploadUrl, setUploadUrl] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
   const [editFormData, setEditFormData] = useState<any>({});
+  const [selectedDegree, setSelectedDegree] = useState('');
+  const [skillSearchTerm, setSkillSearchTerm] = useState('');
+  const [showSkillSuggestions, setShowSkillSuggestions] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showProjectModal, setShowProjectModal] = useState(false);
   const [editingProject, setEditingProject] = useState<any>(null);
@@ -123,6 +130,18 @@ export default function StudentDashboard() {
       return response.json();
     },
     enabled: isAuthenticated,
+  });
+
+  // Fetch courses based on selected degree for edit form
+  const { data: courses = [] } = useQuery<Array<{id: string, name: string, degree: string}>>({
+    queryKey: ['/api/courses', ...(selectedDegree ? [`?degree=${selectedDegree}`] : [])],
+    enabled: !!selectedDegree,
+  });
+
+  // Fetch skills for search functionality
+  const { data: allSkills = [] } = useQuery({
+    queryKey: ['/api/skills'],
+    enabled: showEditModal,
   });
 
   // Mark notification as read
@@ -356,15 +375,18 @@ export default function StudentDashboard() {
       university: student?.university || '',
       course: student?.course || '',
       year: student?.year || '',
-      technicalSkills: student?.technicalSkills?.join(', ') || '',
-      softSkills: student?.softSkills?.join(', ') || '',
+      degree: student?.degree || '',
+      hardSkills: student?.hardSkills || [],
+      softSkills: student?.softSkills || [],
+      internshipMode: student?.internshipMode || '',
+      internshipDuration: student?.internshipDuration || '',
       startDate: student?.startDate || '',
-      duration: student?.duration || '',
-      preferredRoles: student?.preferredRoles?.join(', ') || '',
+      preferredRoles: student?.preferredRoles || [],
       achievements: student?.achievements || [],
       extracurriculars: student?.extracurriculars || [],
       languages: student?.languages || [],
     });
+    setSelectedDegree(student?.degree || '');
     setShowEditModal(true);
   };
 
@@ -404,9 +426,11 @@ export default function StudentDashboard() {
   const handleProfileSubmit = () => {
     const profileData = {
       ...editFormData,
-      technicalSkills: editFormData.technicalSkills ? editFormData.technicalSkills.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
-      softSkills: editFormData.softSkills ? editFormData.softSkills.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
-      preferredRoles: editFormData.preferredRoles ? editFormData.preferredRoles.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
+      // Keep skills in their proper format (arrays with proficiency)
+      hardSkills: editFormData.hardSkills || [],
+      softSkills: editFormData.softSkills || [],
+      // Keep preferred roles as array
+      preferredRoles: editFormData.preferredRoles || [],
       achievements: editFormData.achievements || [],
       extracurriculars: editFormData.extracurriculars || [],
       languages: editFormData.languages || [],
@@ -2042,90 +2066,238 @@ export default function StudentDashboard() {
               </div>
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
+            {/* Academic Information */}
+            <div className="space-y-4">
+              <Label className="text-lg font-medium">Academic Information</Label>
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Degree Selection */}
+                <div className="space-y-2">
+                  <Label>Degree Level</Label>
+                  <Select value={selectedDegree} onValueChange={(value) => {
+                    setSelectedDegree(value);
+                    setEditFormData({...editFormData, degree: value, course: ''});
+                  }}>
+                    <SelectTrigger data-testid="select-edit-degree">
+                      <SelectValue placeholder="Select Degree Level" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="bachelor">Bachelor's Degree</SelectItem>
+                      <SelectItem value="master">Post Graduation (Master's)</SelectItem>
+                      <SelectItem value="phd">PhD</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Course Selection */}
+                <div className="space-y-2">
+                  <Label>Course</Label>
+                  <Select 
+                    value={editFormData.course || ''} 
+                    onValueChange={(value) => setEditFormData({...editFormData, course: value})}
+                    disabled={!selectedDegree}
+                  >
+                    <SelectTrigger data-testid="select-edit-course">
+                      <SelectValue placeholder={selectedDegree ? "Select Course" : "Select Degree First"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {courses.map((course) => (
+                        <SelectItem key={course.id} value={course.name}>
+                          {course.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Graduation Year */}
+                <div className="space-y-2">
+                  <Label>Graduation Year</Label>
+                  <Select value={editFormData.year || ''} onValueChange={(value) => setEditFormData({...editFormData, year: value})}>
+                    <SelectTrigger data-testid="select-edit-year">
+                      <SelectValue placeholder="Graduation Year" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="2024">2024</SelectItem>
+                      <SelectItem value="2025">2025</SelectItem>
+                      <SelectItem value="2026">2026</SelectItem>
+                      <SelectItem value="2027">2027</SelectItem>
+                      <SelectItem value="2028">2028</SelectItem>
+                      <SelectItem value="2029">2029</SelectItem>
+                      <SelectItem value="2030">2030</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* University Selection */}
               <div className="space-y-2">
-                <Label htmlFor="edit-university">University</Label>
-                <Input
-                  id="edit-university"
+                <Label>University</Label>
+                <UniversitySelect
                   value={editFormData.university || ''}
-                  onChange={(e) => setEditFormData({...editFormData, university: e.target.value})}
-                  data-testid="input-edit-university"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-course">Course/Degree</Label>
-                <Input
-                  id="edit-course"
-                  value={editFormData.course || ''}
-                  onChange={(e) => setEditFormData({...editFormData, course: e.target.value})}
-                  data-testid="input-edit-course"
+                  onChange={(university: string) => setEditFormData({...editFormData, university})}
+                  placeholder="Select university..."
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="edit-year">Graduation Year</Label>
-              <Input
-                id="edit-year"
-                value={editFormData.year || ''}
-                onChange={(e) => setEditFormData({...editFormData, year: e.target.value})}
-                placeholder="e.g., 2025"
-                data-testid="input-edit-year"
-              />
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="edit-technical-skills">Technical Skills</Label>
-              <Input
-                id="edit-technical-skills"
-                value={editFormData.technicalSkills || ''}
-                onChange={(e) => setEditFormData({...editFormData, technicalSkills: e.target.value})}
-                placeholder="e.g., JavaScript, React, Python, etc. (comma-separated)"
-                data-testid="input-edit-technical-skills"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="edit-soft-skills">Soft Skills</Label>
-              <Input
-                id="edit-soft-skills"
-                value={editFormData.softSkills || ''}
-                onChange={(e) => setEditFormData({...editFormData, softSkills: e.target.value})}
-                placeholder="e.g., Communication, Leadership, Problem Solving, etc. (comma-separated)"
-                data-testid="input-edit-soft-skills"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-start-date">Availability</Label>
-                <select 
-                  id="edit-start-date"
-                  className="w-full px-3 py-2 border border-border bg-background text-foreground"
-                  value={editFormData.startDate || ''}
-                  onChange={(e) => setEditFormData({...editFormData, startDate: e.target.value})}
-                  data-testid="select-edit-start-date"
-                >
-                  <option value="">Select availability</option>
-                  <option value="immediate">Immediate</option>
-                  <option value="within_month">Within a month</option>
-                  <option value="specific">Specific date</option>
-                </select>
+            {/* Skills Section */}
+            <div className="space-y-4">
+              <Label className="text-lg font-medium">Skills & Expertise</Label>
+              
+              {/* Technical Skills */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-medium">Technical Skills</Label>
+                  <Badge variant="secondary">
+                    {(editFormData.hardSkills || []).length}/15 selected
+                  </Badge>
+                </div>
+                
+                {editFormData.hardSkills && editFormData.hardSkills.length > 0 && (
+                  <div className="flex flex-wrap gap-2 p-3 border rounded-lg bg-muted/20">
+                    {editFormData.hardSkills.map((skill: any, index: number) => (
+                      <div key={index} className="flex items-center gap-2 p-2 bg-blue-50 border border-blue-200 rounded-md">
+                        <span className="font-medium text-sm">{skill.skillName}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {skill.proficiency === 'know_about' ? 'Beginner' : 
+                           skill.proficiency === 'can_use' ? 'Intermediate' : 'Advanced'}
+                        </Badge>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            const newSkills = editFormData.hardSkills.filter((_: any, i: number) => i !== index);
+                            setEditFormData({...editFormData, hardSkills: newSkills});
+                          }}
+                          className="h-6 w-6 p-0 hover:bg-red-100"
+                        >
+                          <X className="h-3 w-3 text-red-500" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="text-sm text-muted-foreground">
+                  Skills are managed during the full application process. Contact admin to update your skills.
+                </p>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-duration">Preferred Duration</Label>
-                <select 
-                  id="edit-duration"
-                  className="w-full px-3 py-2 border border-border bg-background text-foreground"
-                  value={editFormData.duration || ''}
-                  onChange={(e) => setEditFormData({...editFormData, duration: e.target.value})}
-                  data-testid="select-edit-duration"
+
+              {/* Soft Skills */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-medium">Soft Skills</Label>
+                  <Badge variant="secondary">
+                    {(editFormData.softSkills || []).length}/15 selected
+                  </Badge>
+                </div>
+                
+                {editFormData.softSkills && editFormData.softSkills.length > 0 && (
+                  <div className="flex flex-wrap gap-2 p-3 border rounded-lg bg-muted/20">
+                    {editFormData.softSkills.map((skill: any, index: number) => (
+                      <div key={index} className="flex items-center gap-2 p-2 bg-purple-50 border border-purple-200 rounded-md">
+                        <span className="font-medium text-sm">{skill.skillName}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {skill.proficiency === 'know_about' ? 'Beginner' : 
+                           skill.proficiency === 'can_use' ? 'Intermediate' : 'Advanced'}
+                        </Badge>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            const newSkills = editFormData.softSkills.filter((_: any, i: number) => i !== index);
+                            setEditFormData({...editFormData, softSkills: newSkills});
+                          }}
+                          className="h-6 w-6 p-0 hover:bg-red-100"
+                        >
+                          <X className="h-3 w-3 text-red-500" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="text-sm text-muted-foreground">
+                  Skills are managed during the full application process. Contact admin to update your skills.
+                </p>
+              </div>
+            </div>
+
+            {/* Internship Preferences */}
+            <div className="space-y-4">
+              <Label className="text-lg font-medium">Internship Preferences</Label>
+              
+              {/* Work Mode */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Work Mode Preference</Label>
+                <RadioGroup 
+                  value={editFormData.internshipMode || ''} 
+                  onValueChange={(value) => setEditFormData({...editFormData, internshipMode: value})}
+                  className="grid grid-cols-1 md:grid-cols-3 gap-3"
                 >
-                  <option value="">Select duration</option>
-                  <option value="1_month">1 month</option>
-                  <option value="up_to_6_months">Up to 6 months</option>
-                  <option value="longer">6+ months</option>
-                </select>
+                  <div className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer">
+                    <RadioGroupItem value="on_site" id="edit-on-site" />
+                    <div className="flex-1">
+                      <Label htmlFor="edit-on-site" className="font-medium cursor-pointer">🏢 On-site</Label>
+                      <p className="text-xs text-muted-foreground">Work from office</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer">
+                    <RadioGroupItem value="remote" id="edit-remote" />
+                    <div className="flex-1">
+                      <Label htmlFor="edit-remote" className="font-medium cursor-pointer">🏠 Remote</Label>
+                      <p className="text-xs text-muted-foreground">Work from home</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer">
+                    <RadioGroupItem value="hybrid" id="edit-hybrid" />
+                    <div className="flex-1">
+                      <Label htmlFor="edit-hybrid" className="font-medium cursor-pointer">🔄 Hybrid</Label>
+                      <p className="text-xs text-muted-foreground">Mix of both</p>
+                    </div>
+                  </div>
+                </RadioGroup>
+              </div>
+
+              {/* Duration */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Preferred Duration</Label>
+                <RadioGroup 
+                  value={editFormData.internshipDuration || ''} 
+                  onValueChange={(value) => setEditFormData({...editFormData, internshipDuration: value})}
+                  className="space-y-2"
+                >
+                  <div className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors cursor-pointer">
+                    <RadioGroupItem value="2_3_months" id="edit-2-3-months" />
+                    <Label htmlFor="edit-2-3-months" className="font-medium cursor-pointer">2-3 months</Label>
+                  </div>
+                  <div className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors cursor-pointer">
+                    <RadioGroupItem value="3_6_months" id="edit-3-6-months" />
+                    <Label htmlFor="edit-3-6-months" className="font-medium cursor-pointer">3-6 months</Label>
+                  </div>
+                  <div className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors cursor-pointer">
+                    <RadioGroupItem value="6_months_plus" id="edit-6-months-plus" />
+                    <Label htmlFor="edit-6-months-plus" className="font-medium cursor-pointer">6+ months</Label>
+                  </div>
+                </RadioGroup>
+              </div>
+
+              {/* Availability */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Availability</Label>
+                <Select 
+                  value={editFormData.startDate || ''} 
+                  onValueChange={(value) => setEditFormData({...editFormData, startDate: value})}
+                >
+                  <SelectTrigger data-testid="select-edit-availability">
+                    <SelectValue placeholder="Select availability" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="immediate">Immediate</SelectItem>
+                    <SelectItem value="within_month">Within a month</SelectItem>
+                    <SelectItem value="specific">Specific date</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
