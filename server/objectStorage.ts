@@ -148,6 +148,29 @@ export class ObjectStorageService {
     return `/profile-photos/${photoId}`;
   }
 
+  normalizeResumePath(rawPath: string): string {
+    if (!rawPath.startsWith("https://storage.googleapis.com/")) {
+      return rawPath;
+    }
+  
+    // Extract the path from the URL by removing query parameters and domain
+    const url = new URL(rawPath);
+    const rawObjectPath = url.pathname;
+  
+    let resumeDir = this.getPrivateObjectDir();
+    if (!resumeDir.endsWith("/")) {
+      resumeDir = `${resumeDir}/`;
+    }
+  
+    if (!rawObjectPath.startsWith(resumeDir + "resumes/")) {
+      return rawObjectPath;
+    }
+  
+    // Extract the resume ID from the path
+    const resumeId = rawObjectPath.slice((resumeDir + "resumes/").length);
+    return `/resumes/${resumeId}`;
+  }
+
   // Resume handling methods
   async getResumeUploadURL(): Promise<string> {
     const privateObjectDir = this.getPrivateObjectDir();

@@ -1176,7 +1176,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { ObjectStorageService } = await import('./objectStorage');
       const objectStorageService = new ObjectStorageService();
-      const resumeFile = await objectStorageService.getResumeFile(student.resumeUrl);
+      
+      // Normalize the resume URL to the correct path format
+      const normalizedPath = objectStorageService.normalizeResumePath(student.resumeUrl);
+      const resumeFile = await objectStorageService.getResumeFile(normalizedPath);
       objectStorageService.downloadResume(resumeFile, res);
     } catch (error) {
       console.error('Error serving student resume:', error);
