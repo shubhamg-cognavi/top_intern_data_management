@@ -180,11 +180,61 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep, onF
   const completedRequired = requiredChecks.filter(check => check.completed).length;
   const isReadyToSubmit = requiredChecks.every(check => check.completed);
 
+  const uploadResumeMutation = useMutation({
+    mutationFn: async (file: File) => {
+      // Get upload URL
+      const uploadUrlResponse = await fetch('/api/student/resume/upload-url', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('studentToken')}`,
+        },
+      });
+      if (!uploadUrlResponse.ok) {
+        throw new Error('Failed to get upload URL');
+      }
+      const { uploadURL } = await uploadUrlResponse.json();
+
+      // Upload file to cloud storage
+      const uploadResponse = await fetch(uploadURL, {
+        method: 'PUT',
+        body: file,
+        headers: {
+          'Content-Type': 'application/pdf',
+        },
+      });
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload resume');
+      }
+
+      // Update student record with resume URL
+      const updateResponse = await fetch('/api/student/resume', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('studentToken')}`,
+        },
+        body: JSON.stringify({
+          resumeURL: uploadURL,
+          fileName: file.name,
+        }),
+      });
+      if (!updateResponse.ok) {
+        throw new Error('Failed to save resume information');
+      }
+
+      return uploadURL;
+    },
+  });
+
   const submitMutation = useMutation({
-    mutationFn: async (data: FormData) => {
+    mutationFn: async (studentData: any) => {
       const response = await fetch('/api/students', {
         method: 'POST',
-        body: data,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('studentToken')}`,
+        },
+        body: JSON.stringify(studentData),
       });
       if (!response.ok) {
         const error = await response.json();
@@ -236,46 +286,49 @@ export default function ResumeStep({ formData, updateFormData, isSubmitStep, onF
       return;
     }
 
-    const formDataToSubmit = new FormData();
-    
-    // Prepare student data with enhanced structure
-    const studentData = {
-      ...formData,
-      technicalSkills: formData.technicalSkills,
-      softSkills: formData.softSkills,
-      projects: formData.projects,
-      profileCompletionScore: profileCompletion,
-      badges: badges.map(b => b.name),
-      resume: undefined, // Remove file from JSON
-    };
-    
-    formDataToSubmit.append('studentData', JSON.stringify(studentData));
-    
-    if (formData.resume) {
-      formDataToSubmit.append('resume', formData.resume);
-    }
-
-    // Handle project files
-    formData.projects.forEach((project, projectIndex) => {
-      if (project.files && project.files.length > 0) {
-        project.files.forEach((file, fileIndex) => {
-          formDataToSubmit.append(`project_${projectIndex}_file_${fileIndex}`, file);
+    try {
+      // First, upload resume to cloud storage if present
+      if (formData.resume) {
+        toast({
+          title: "Uploading Resume",
+          description: "Uploading your resume to secure cloud storage...",
         });
+        await uploadResumeMutation.mutateAsync(formData.resume);
       }
-    });
 
-    submitMutation.mutate(formDataToSubmit);
+      // Prepare student data with enhanced structure
+      const studentData = {
+        ...formData,
+        technicalSkills: formData.technicalSkills,
+        softSkills: formData.softSkills,
+        projects: formData.projects,
+        profileCompletionScore: profileCompletion,
+        badges: badges.map(b => b.name),
+        resume: undefined, // Resume is handled separately via cloud storage
+      };
+
+      // Submit the student data (without files)
+      submitMutation.mutate(studentData);
+    } catch (error) {
+      toast({
+        title: "Upload Failed",
+        description: "Failed to upload resume. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   if (isSubmitStep) {
     return (
       <Button
         onClick={handleSubmit}
-        disabled={submitMutation.isPending || !isReadyToSubmit}
+        disabled={submitMutation.isPending || uploadResumeMutation.isPending || !isReadyToSubmit}
         className={`ml-auto ${isReadyToSubmit ? 'bg-green-600 hover:bg-green-700' : ''}`}
         data-testid="button-submit"
       >
-        {submitMutation.isPending ? (
+        {uploadResumeMutation.isPending ? (
+          "Uploading Resume..."
+        ) : submitMutation.isPending ? (
           "Submitting..."
         ) : (
           <>
