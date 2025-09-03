@@ -157,17 +157,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = studentOTPLoginSchema.parse(req.body);
       
-      // Validate OTP
+      // First check if student exists by email
+      const student = await storage.getStudentByEmail(validatedData.email);
+      if (!student) {
+        return res.status(404).json({ message: 'No account found with this email. Please check your email or register first.' });
+      }
+
+      // Now validate OTP for existing student
       const isValidOTP = await storage.validateOTP(validatedData);
       
       if (!isValidOTP) {
         return res.status(401).json({ message: 'The code you entered is incorrect. Please double-check and try again.' });
-      }
-
-      // Find student by email
-      const student = await storage.getStudentByEmail(validatedData.email);
-      if (!student) {
-        return res.status(404).json({ message: 'Student not found. Please register first.' });
       }
 
       // Check if email verification is required for this student
