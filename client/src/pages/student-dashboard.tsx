@@ -46,7 +46,8 @@ import {
   AlertCircle,
   Users,
   Star,
-  Plus
+  Plus,
+  Check
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 import MessagingPanel from "@/components/student/messaging-panel";
@@ -878,13 +879,121 @@ export default function StudentDashboard() {
                   <CardContent>
                     <div className="space-y-4">
                       <div>
-                        <p className="text-sm text-muted-foreground mb-2">
+                        <p className="text-sm text-muted-foreground mb-3">
                           {readinessData.isReady 
                             ? "🎉 Congratulations! You're fully qualified for the Elite Talent Pool!" 
                             : "You're on the right track! Complete the steps in your checklist to reach 100% and qualify for the Elite Talent Pool."
                           }
                         </p>
-                        <Progress value={readinessData.completionPercentage} className="h-2" />
+                        <Progress value={readinessData.completionPercentage} className="h-2 mb-4" />
+                        <div className="text-xs text-muted-foreground mb-3">
+                          {readinessData.completedItems}/{readinessData.totalItems} requirements completed
+                        </div>
+                      </div>
+
+                      {/* Detailed Checklist */}
+                      <div className="space-y-3">
+                        <h4 className="text-sm font-medium text-foreground">Internship Readiness Checklist:</h4>
+                        <div className="space-y-2">
+                          {/* Basic Profile Information */}
+                          <div className="flex items-center space-x-3 text-sm">
+                            {student?.name && student?.email && student?.phone && student?.university ? (
+                              <div className="flex-shrink-0 w-5 h-5 bg-green-100 rounded-full flex items-center justify-center">
+                                <Check className="w-3 h-3 text-green-600" />
+                              </div>
+                            ) : (
+                              <div className="flex-shrink-0 w-5 h-5 bg-red-100 rounded-full flex items-center justify-center">
+                                <X className="w-3 h-3 text-red-600" />
+                              </div>
+                            )}
+                            <span className={student?.name && student?.email && student?.phone && student?.university ? "text-green-700" : "text-red-700"}>
+                              Complete basic profile information
+                            </span>
+                          </div>
+
+                          {/* Video Resume */}
+                          <div className="flex items-center space-x-3 text-sm">
+                            {student?.videoIntro ? (
+                              <div className="flex-shrink-0 w-5 h-5 bg-green-100 rounded-full flex items-center justify-center">
+                                <Check className="w-3 h-3 text-green-600" />
+                              </div>
+                            ) : (
+                              <div className="flex-shrink-0 w-5 h-5 bg-red-100 rounded-full flex items-center justify-center">
+                                <X className="w-3 h-3 text-red-600" />
+                              </div>
+                            )}
+                            <span className={student?.videoIntro ? "text-green-700" : "text-red-700"}>
+                              Upload your video resume
+                            </span>
+                          </div>
+
+                          {/* Psychometric Assessment */}
+                          <div className="flex items-center space-x-3 text-sm">
+                            {student?.psychometricResults ? (
+                              <div className="flex-shrink-0 w-5 h-5 bg-green-100 rounded-full flex items-center justify-center">
+                                <Check className="w-3 h-3 text-green-600" />
+                              </div>
+                            ) : (
+                              <div className="flex-shrink-0 w-5 h-5 bg-red-100 rounded-full flex items-center justify-center">
+                                <X className="w-3 h-3 text-red-600" />
+                              </div>
+                            )}
+                            <span className={student?.psychometricResults ? "text-green-700" : "text-red-700"}>
+                              Complete psychometric assessment
+                            </span>
+                          </div>
+
+                          {/* Profile Photo */}
+                          <div className="flex items-center space-x-3 text-sm">
+                            {student?.profilePhoto ? (
+                              <div className="flex-shrink-0 w-5 h-5 bg-green-100 rounded-full flex items-center justify-center">
+                                <Check className="w-3 h-3 text-green-600" />
+                              </div>
+                            ) : (
+                              <div className="flex-shrink-0 w-5 h-5 bg-red-100 rounded-full flex items-center justify-center">
+                                <X className="w-3 h-3 text-red-600" />
+                              </div>
+                            )}
+                            <span className={student?.profilePhoto ? "text-green-700" : "text-red-700"}>
+                              Upload a professional profile photo
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Missing Items Summary */}
+                        {readinessData.missingItems.length > 0 && (
+                          <div className="mt-4 p-3 bg-orange-50 rounded-lg border border-orange-200">
+                            <div className="flex items-center space-x-2 mb-2">
+                              <AlertCircle className="w-4 h-4 text-orange-600" />
+                              <span className="text-sm font-medium text-orange-800">
+                                Next Steps to Complete:
+                              </span>
+                            </div>
+                            <ul className="text-xs text-orange-700 space-y-1">
+                              {readinessData.missingItems.map((item, index) => (
+                                <li key={index} className="flex items-start space-x-1">
+                                  <span>•</span>
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {/* Success Message */}
+                        {readinessData.isReady && (
+                          <div className="mt-4 p-3 bg-green-50 rounded-lg border border-green-200">
+                            <div className="flex items-center space-x-2">
+                              <Trophy className="w-4 h-4 text-green-600" />
+                              <span className="text-sm font-medium text-green-800">
+                                🎉 You're Elite Talent Pool Ready!
+                              </span>
+                            </div>
+                            <p className="text-xs text-green-700 mt-1">
+                              You've completed all requirements and are now eligible for premium internship opportunities.
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </CardContent>
