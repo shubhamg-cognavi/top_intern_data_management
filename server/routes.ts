@@ -1044,9 +1044,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/student/profile-photo", verifyStudentToken, async (req, res) => {
     try {
-      console.log('Profile photo request - req.student:', (req as any).student);
-      console.log('Profile photo request - req.user:', (req as any).user);
-      
       const { photoURL } = req.body;
       if (!photoURL) {
         return res.status(400).json({ message: "Photo URL is required" });
@@ -1069,14 +1066,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Student not found" });
       }
 
-      // Create notification for admin
-      await storage.createNotification({
-        studentId: student.id,
-        adminId: 'system',
-        title: "Profile Photo Uploaded",
-        message: `${student.name} has uploaded a new profile photo.`,
-        read: false
-      });
+      // Create notification for admin (skip if no admin available)
+      try {
+        const admins = await storage.getAllAdmins();
+        if (admins && admins.length > 0) {
+          await storage.createNotification({
+            studentId: student.id,
+            adminId: admins[0].id, // Use the first admin
+            title: "Profile Photo Uploaded",
+            message: `${student.name} has uploaded a new profile photo.`,
+            read: false
+          });
+        }
+      } catch (notificationError) {
+        console.log('Could not create notification for profile photo upload:', notificationError);
+        // Continue without notification - don't fail the main operation
+      }
 
       // Log activity
       await storage.createActivityLog({
