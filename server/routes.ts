@@ -1044,9 +1044,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/student/profile-photo", verifyStudentToken, async (req, res) => {
     try {
+      console.log('Profile photo request - req.student:', (req as any).student);
+      console.log('Profile photo request - req.user:', (req as any).user);
+      
       const { photoURL } = req.body;
       if (!photoURL) {
         return res.status(400).json({ message: "Photo URL is required" });
+      }
+
+      if (!(req as any).student || !(req as any).student.id) {
+        console.error('No student ID found in request');
+        return res.status(401).json({ message: "Authentication failed - no student ID" });
       }
 
       const { ObjectStorageService } = await import('./objectStorage');
