@@ -1179,38 +1179,7 @@ export default function StudentDashboard() {
                       <span>Your Application Status & Ranking</span>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className={readinessData.isReady || ['under_review', 'accepted', 'live'].includes(student?.status || '') ? '' : 'blur-sm pointer-events-none'}>
-                    {/* Internship Readiness Overlay */}
-                    {!readinessData.isReady && !['under_review', 'accepted', 'live'].includes(student?.status || '') && (
-                      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
-                        <Card className="max-w-md mx-4">
-                          <CardHeader>
-                            <CardTitle className="flex items-center space-x-2 text-orange-600">
-                              <Clock className="h-5 w-5" />
-                              <span>Complete Internship Readiness Requirements</span>
-                            </CardTitle>
-                          </CardHeader>
-                          <CardContent>
-                            <p className="text-sm text-muted-foreground mb-4">
-                              Your ranking and detailed status will be available once you complete all requirements:
-                            </p>
-                            <ul className="space-y-2">
-                              {readinessData.missingItems.map((item, index) => (
-                                <li key={index} className="flex items-center space-x-2 text-sm">
-                                  <div className="h-2 w-2 bg-orange-500 rounded-full flex-shrink-0" />
-                                  <span>{item}</span>
-                                </li>
-                              ))}
-                            </ul>
-                            <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
-                              <p className="text-xs text-blue-700 dark:text-blue-300">
-                                💡 Complete these requirements to unlock your full application status and ranking details!
-                              </p>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </div>
-                    )}
+                  <CardContent>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                       {/* Global Stats */}
                       <div className="bg-muted/30 p-4 rounded-lg">
