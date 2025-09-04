@@ -452,6 +452,7 @@ export default function StudentDashboard() {
       hardSkills: student?.hardSkills || [],
       softSkills: student?.softSkills || [],
       internshipMode: student?.internshipMode || '',
+      internshipCity: student?.internshipCity || '',
       internshipDuration: student?.internshipDuration || '',
       startDate: student?.startDate || '',
       preferredRoles: student?.preferredRoles || [],
@@ -1871,7 +1872,7 @@ export default function StudentDashboard() {
                         </div>
 
                         {/* Internship Preferences */}
-                        {(student?.internshipMode || student?.internshipDuration || student?.startDate) && (
+                        {(student?.internshipMode || student?.internshipDuration || student?.startDate || student?.internshipCity) && (
                           <div>
                             <h4 className="font-medium text-foreground">Internship Preferences</h4>
                             <div className="mt-2 space-y-1">
@@ -1888,6 +1889,11 @@ export default function StudentDashboard() {
                               {student?.startDate && (
                                 <p className="text-sm">
                                   <span className="font-medium">Start Date:</span> {student.startDate === 'immediate' ? 'Immediate' : student.startDate}
+                                </p>
+                              )}
+                              {student?.internshipCity && (
+                                <p className="text-sm">
+                                  <span className="font-medium">Preferred Location:</span> {student.internshipCity}
                                 </p>
                               )}
                             </div>
@@ -2472,6 +2478,22 @@ export default function StudentDashboard() {
                     </div>
                   </div>
                 </RadioGroup>
+              </div>
+
+              {/* Preferred Location */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Preferred Location</Label>
+                <Input
+                  type="text"
+                  value={editFormData.internshipCity || ''}
+                  onChange={(e) => setEditFormData({...editFormData, internshipCity: e.target.value})}
+                  placeholder="e.g., Mumbai, Bangalore, Goa, Delhi"
+                  className="w-full"
+                  data-testid="input-edit-internship-city"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Enter your preferred city or location for the internship
+                </p>
               </div>
 
               {/* Duration */}

@@ -228,6 +228,21 @@ export default function StudentDetailModal({ student, onClose, onUpdate }: Stude
                       {student.duration === 'longer' && 'Longer than 6 months'}
                     </span>
                   </div>
+                  <div>
+                    <span className="text-muted-foreground">Work Mode:</span>
+                    <span className="text-foreground ml-2">
+                      {student.internshipMode === 'remote' && 'Remote'}
+                      {student.internshipMode === 'hybrid' && 'Hybrid'}
+                      {student.internshipMode === 'in_office' && 'On-site'}
+                      {!student.internshipMode && 'Not specified'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Preferred Location:</span>
+                    <span className="text-foreground ml-2">
+                      {student.internshipCity || 'Not specified'}
+                    </span>
+                  </div>
                 </div>
                 {student.preferredRoles && student.preferredRoles.length > 0 && (
                   <div className="mt-3">
