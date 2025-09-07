@@ -8,7 +8,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { X, Compass, RefreshCw, CheckCircle, Loader2, Briefcase, Star, Eye, Building2, ChevronRight, User } from "lucide-react";
+import { X, Compass, RefreshCw, CheckCircle, Loader2, Briefcase, Star, Eye, Building2, ChevronRight, User, Mail } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 
 export default function StudentLogin() {
@@ -26,7 +26,9 @@ export default function StudentLogin() {
   // UI state
   const [showOtpLogin, setShowOtpLogin] = useState(false);
   const [registrationOtp, setRegistrationOtp] = useState("");
+  const [forgotEmail, setForgotEmail] = useState("");
   const [currentView, setCurrentView] = useState("register");
+  const [verificationEmail, setVerificationEmail] = useState("");
   
   const { toast } = useToast();
 
@@ -58,19 +60,48 @@ export default function StudentLogin() {
       return response.json();
     },
     onSuccess: (data) => {
-      setRegistrationOtp(data.otp || "");
-      setOtpEmail(registerEmail);
-      setShowOtpLogin(true);
+      // All new registrations now require verification for security
       toast({
-        title: "Registration Successful!",
-        description: `Your 4-digit login code is: ${data.otp}`,
-        duration: 8000,
+        title: "Check Your Email!",
+        description: data.emailSent 
+          ? "We've sent a verification link to your email. Please check your inbox and click the link to verify your account."
+          : "Registration successful! Please check your email for verification instructions.",
+        duration: 10000,
       });
+      
+      // Store email for verification view and clear form
+      setVerificationEmail(registerEmail);
+      setRegisterName("");
+      setRegisterEmail("");
+      setRegisterPhone("");
+      
+      // Show helpful message about verification requirement
+      setCurrentView("verification-required");
     },
     onError: (error: any) => {
+      // Extract user-friendly message from error
+      let errorMessage = "Unable to create account. Please try again.";
+      
+      if (error?.message) {
+        // Parse the error message which comes as "400: {json response}"
+        const errorText = error.message;
+        if (errorText.includes(':')) {
+          const jsonPart = errorText.split(':', 2)[1]?.trim();
+          try {
+            const parsed = JSON.parse(jsonPart);
+            if (parsed.message) {
+              errorMessage = parsed.message;
+            }
+          } catch {
+            // If parsing fails, use a friendly default
+            errorMessage = "Unable to create account. Please try again.";
+          }
+        }
+      }
+      
       toast({
         title: "Registration Failed",
-        description: error.message || "Unable to create account. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     },
@@ -83,6 +114,17 @@ export default function StudentLogin() {
       return response.json();
     },
     onSuccess: (data) => {
+      if (data.requiresVerification) {
+        // Email verification required before login
+        toast({
+          title: "Email Verification Required",
+          description: "Please check your email and click the verification link before logging in.",
+          variant: "destructive",
+          duration: 8000,
+        });
+        return;
+      }
+      
       localStorage.setItem('studentToken', data.token);
       localStorage.setItem('studentData', JSON.stringify(data.student));
       toast({
@@ -92,9 +134,29 @@ export default function StudentLogin() {
       setLocation('/student/dashboard');
     },
     onError: (error: any) => {
+      // Extract user-friendly message from error
+      let errorMessage = "Invalid code. Please try again.";
+      
+      if (error?.message) {
+        // Parse the error message which comes as "401: {json response}"
+        const errorText = error.message;
+        if (errorText.includes(':')) {
+          const jsonPart = errorText.split(':', 2)[1]?.trim();
+          try {
+            const parsed = JSON.parse(jsonPart);
+            if (parsed.message) {
+              errorMessage = parsed.message;
+            }
+          } catch {
+            // If parsing fails, use a friendly default
+            errorMessage = "The code you entered is incorrect. Please try again.";
+          }
+        }
+      }
+      
       toast({
         title: "Login Failed",
-        description: error.message || "Invalid code. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     },
@@ -122,6 +184,78 @@ export default function StudentLogin() {
       });
     },
   });
+
+  // Forgot code mutation (same as resend OTP but for different use case)
+  const forgotCodeMutation = useMutation({
+    mutationFn: async (email: string) => {
+      const response = await apiRequest('POST', '/api/student/resend-otp', { email });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Code Sent!",
+        description: "Your new 4-digit login code has been sent to your email address. Please check your email.",
+        duration: 8000,
+      });
+      
+      // Auto-fill the login form
+      setOtpEmail(forgotEmail);
+      setOtpCode("");
+      setShowOtpLogin(true);
+      setCurrentView("login");
+      setForgotEmail("");
+    },
+    onError: (error: any) => {
+      // Extract user-friendly message from error
+      let errorMessage = "Unable to send code to your email. Please contact support or try again later.";
+      
+      if (error?.message) {
+        const errorText = error.message;
+        if (errorText.includes(':')) {
+          const jsonPart = errorText.split(':', 2)[1]?.trim();
+          try {
+            const parsed = JSON.parse(jsonPart);
+            if (parsed.message) {
+              errorMessage = parsed.message;
+            }
+          } catch {
+            errorMessage = "Unable to send code to your email. Please contact support or try again later.";
+          }
+        }
+      }
+      
+      toast({
+        title: "Email Delivery Failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handle forgot code
+  const handleForgotCode = () => {
+    if (!forgotEmail.trim()) {
+      toast({
+        title: "Email Required",
+        description: "Please enter your email address.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(forgotEmail)) {
+      toast({
+        title: "Invalid Email",
+        description: "Please enter a valid email address.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    forgotCodeMutation.mutate(forgotEmail);
+  };
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
@@ -190,6 +324,79 @@ export default function StudentLogin() {
     
     resendOtpMutation.mutate(otpEmail);
   };
+
+  // Verification required view
+  if (currentView === "verification-required") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-3 sm:p-4">
+        <div className="w-full max-w-md space-y-6 sm:space-y-8">
+          {/* Header */}
+          <div className="text-center">
+            <img 
+              src={cognaviLogo} 
+              alt="Cognavi" 
+              className="mx-auto h-10 sm:h-12 w-auto mb-4 sm:mb-6" 
+            />
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
+              Check Your Email
+            </h1>
+            <p className="mt-2 text-sm sm:text-base text-gray-600 dark:text-gray-400 px-2">
+              We've sent a verification link to <span className="font-semibold">{verificationEmail}</span>
+            </p>
+          </div>
+
+          <Card>
+            <CardContent className="p-4 sm:p-6">
+              <div className="text-center space-y-4">
+                <div className="flex justify-center">
+                  <Mail className="h-16 w-16 text-blue-500" />
+                </div>
+                
+                <div className="space-y-3">
+                  <h3 className="font-semibold text-gray-900 dark:text-white">
+                    Email Verification Required
+                  </h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    For security, please verify your email address before logging in. 
+                    Click the verification link in your email to activate your account.
+                  </p>
+                  
+                  <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-3 mt-4">
+                    <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                      <strong>Security Note:</strong> This prevents unauthorized access to your account.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 pt-4">
+                  <Button 
+                    onClick={() => {
+                      setCurrentView("login");
+                      setShowOtpLogin(true);
+                    }}
+                    variant="outline" 
+                    className="w-full"
+                    data-testid="button-go-to-login"
+                  >
+                    Already Verified? Login Here
+                  </Button>
+                  
+                  <Button 
+                    onClick={() => setCurrentView("register")}
+                    variant="ghost" 
+                    className="w-full"
+                    data-testid="button-back-to-register"
+                  >
+                    Back to Registration
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   if (showOtpLogin) {
     return (
@@ -349,6 +556,48 @@ export default function StudentLogin() {
                   <div className="text-gray-600 dark:text-gray-400">Countries</div>
                 </div>
               </div>
+            </div>
+
+            {/* Forgot Code Section */}
+            <div className="mb-8">
+              <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur border-0 shadow-lg">
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-semibold mb-4 text-center text-gray-900 dark:text-white">
+                    Forgot Your Login Code?
+                  </h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 text-center">
+                    Enter your email address and we'll send you a new 4-digit login code.
+                  </p>
+                  
+                  <div className="flex gap-2">
+                    <Input
+                      type="email"
+                      placeholder="Enter your email address"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      className="flex-1"
+                      data-testid="input-forgot-email"
+                    />
+                    <Button
+                      onClick={handleForgotCode}
+                      disabled={forgotCodeMutation.isPending || !forgotEmail.trim()}
+                      data-testid="button-forgot-code"
+                    >
+                      {forgotCodeMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Sending...
+                        </>
+                      ) : (
+                        <>
+                          <Mail className="mr-2 h-4 w-4" />
+                          Send Code
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
 
             {/* Quick Application Button */}

@@ -147,6 +147,129 @@ export class ObjectStorageService {
     const photoId = rawObjectPath.slice((photoDir + "profile-photos/").length);
     return `/profile-photos/${photoId}`;
   }
+
+  normalizeResumePath(rawPath: string): string {
+    if (!rawPath.startsWith("https://storage.googleapis.com/")) {
+      return rawPath;
+    }
+  
+    // Extract the path from the URL by removing query parameters and domain
+    const url = new URL(rawPath);
+    const rawObjectPath = url.pathname;
+  
+    let resumeDir = this.getPrivateObjectDir();
+    if (!resumeDir.endsWith("/")) {
+      resumeDir = `${resumeDir}/`;
+    }
+  
+    if (!rawObjectPath.startsWith(resumeDir + "resumes/")) {
+      return rawObjectPath;
+    }
+  
+    // Extract the resume ID from the path
+    const resumeId = rawObjectPath.slice((resumeDir + "resumes/").length);
+    return `/resumes/${resumeId}`;
+  }
+
+  // Resume handling methods
+  async getResumeUploadURL(): Promise<string> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir) {
+      throw new Error(
+        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
+          "tool and set PRIVATE_OBJECT_DIR env var."
+      );
+    }
+
+    const resumeId = randomUUID();
+    const fullPath = `${privateObjectDir}/resumes/${resumeId}.pdf`;
+
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+
+    // Sign URL for PUT method with TTL
+    return signObjectURL({
+      bucketName,
+      objectName,
+      method: "PUT",
+      ttlSec: 900, // 15 minutes
+    });
+  }
+
+  async getResumeFile(objectPath: string): Promise<File> {
+    if (!objectPath.startsWith("/resumes/")) {
+      throw new ObjectNotFoundError();
+    }
+
+    const resumeId = objectPath.replace("/resumes/", "");
+    let resumeDir = this.getPrivateObjectDir();
+    if (!resumeDir.endsWith("/")) {
+      resumeDir = `${resumeDir}/`;
+    }
+    const resumePath = `${resumeDir}resumes/${resumeId}`;
+    const { bucketName, objectName } = parseObjectPath(resumePath);
+    const bucket = objectStorageClient.bucket(bucketName);
+    const resumeFile = bucket.file(objectName);
+    const [exists] = await resumeFile.exists();
+    if (!exists) {
+      throw new ObjectNotFoundError();
+    }
+    return resumeFile;
+  }
+
+  async downloadResume(file: File, res: Response, cacheTtlSec: number = 3600) {
+    try {
+      // Get file metadata
+      const [metadata] = await file.getMetadata();
+      
+      // Set appropriate headers for PDF
+      res.set({
+        "Content-Type": "application/pdf",
+        "Content-Length": metadata.size,
+        "Cache-Control": `private, max-age=${cacheTtlSec}`,
+        "Content-Disposition": "inline", // Display in browser instead of download
+      });
+
+      // Stream the file to the response
+      const stream = file.createReadStream();
+
+      stream.on("error", (err: any) => {
+        console.error("Stream error:", err);
+        if (!res.headersSent) {
+          res.status(500).json({ error: "Error streaming file" });
+        }
+      });
+
+      stream.pipe(res);
+    } catch (error) {
+      console.error("Error downloading file:", error);
+      if (!res.headersSent) {
+        res.status(500).json({ error: "Error downloading file" });
+      }
+    }
+  }
+
+  normalizeResumePath(rawPath: string): string {
+    if (!rawPath.startsWith("https://storage.googleapis.com/")) {
+      return rawPath;
+    }
+  
+    // Extract the path from the URL by removing query parameters and domain
+    const url = new URL(rawPath);
+    const rawObjectPath = url.pathname;
+  
+    let resumeDir = this.getPrivateObjectDir();
+    if (!resumeDir.endsWith("/")) {
+      resumeDir = `${resumeDir}/`;
+    }
+  
+    if (!rawObjectPath.startsWith(resumeDir + "resumes/")) {
+      return rawObjectPath;
+    }
+  
+    // Extract the resume ID from the path
+    const resumeId = rawObjectPath.slice((resumeDir + "resumes/").length);
+    return `/resumes/${resumeId}`;
+  }
 }
 
 function parseObjectPath(path: string): {

@@ -8,6 +8,7 @@ import AdminLogin from "@/pages/admin-login";
 import AdminDashboard from "@/pages/admin-dashboard";
 import StudentLogin from "@/pages/student-login";
 import StudentDashboard from "@/pages/student-dashboard";
+import VerifyEmail from "@/pages/verify-email";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -20,6 +21,9 @@ function Router() {
       
       {/* Legacy route: Direct access to student form (for existing users) */}
       <Route path="/student/form" component={StudentForm} />
+      
+      {/* Email verification route */}
+      <Route path="/verify-email" component={VerifyEmail} />
       
       {/* Admin routes */}
       <Route path="/admin/login" component={AdminLogin} />

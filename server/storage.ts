@@ -9,7 +9,6 @@ import {
   availableRoles,
   interviewRequests,
   messages,
-  studentOTPs,
   activityLogs,
   type Student, 
   type Admin,
@@ -20,7 +19,6 @@ import {
   type SkillsMaster,
   type AvailableRole,
   type InterviewRequest,
-  type StudentOTP,
   type ActivityLog,
   type InsertStudent, 
   type InsertAdmin,
@@ -32,7 +30,6 @@ import {
   type InsertAvailableRole,
   type InsertInterviewRequest,
   type InsertMessage,
-  type InsertStudentOTP,
   type InsertActivityLog,
   type StudentRegistration,
   type StudentOTPLogin,
@@ -137,11 +134,10 @@ export interface IStorage {
   getExpiredAvailabilityStudents(): Promise<Student[]>;
   createAdminNotificationForStatusChange(studentId: string, adminId: string, reason: string): Promise<any>;
   
-  // Student OTP operations
-  createOrUpdateOTP(email: string): Promise<string>; // Returns the 4-digit OTP
+  // Student authentication operations
   validateOTP(otpData: StudentOTPLogin): Promise<boolean>;
+  generateNewOTP(email: string): Promise<string>;
   registerStudent(registrationData: StudentRegistration): Promise<{ student: Student; otp: string }>;
-  cleanupExpiredOTPs(): Promise<void>;
   
   // Activity Log operations
   createActivityLog(activityLog: InsertActivityLog): Promise<ActivityLog>;
@@ -850,26 +846,16 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  // Student OTP operations
-  async createOrUpdateOTP(email: string): Promise<string> {
+  // Generate new 4-digit code and update student password
+  async generateNewOTP(email: string): Promise<string> {
     // Generate a 4-digit OTP
     const otpCode = Math.floor(1000 + Math.random() * 9000).toString();
     
-    // Set expiration to 15 minutes from now
-    const expiresAt = new Date();
-    expiresAt.setMinutes(expiresAt.getMinutes() + 15);
-
-    // Delete any existing OTPs for this email
-    await db.delete(studentOTPs).where(eq(studentOTPs.email, email));
-
-    // Create new OTP record
-    await db.insert(studentOTPs).values({
-      email,
-      otpCode,
-      expiresAt,
-      isUsed: false,
-      attempts: 0,
-    });
+    // Update student's password field with new code
+    await db
+      .update(students)
+      .set({ password: otpCode })
+      .where(eq(students.email, email));
 
     return otpCode;
   }
@@ -880,52 +866,24 @@ export class DatabaseStorage implements IStorage {
       return true;
     }
 
-    // Find the OTP record
-    const [otpRecord] = await db
-      .select()
-      .from(studentOTPs)
-      .where(
-        and(
-          eq(studentOTPs.email, otpData.email),
-          eq(studentOTPs.otpCode, otpData.otpCode),
-          eq(studentOTPs.isUsed, false)
-        )
-      );
-
-    if (!otpRecord) {
+    // Find student by email and check password field for OTP
+    const student = await this.getStudentByEmail(otpData.email);
+    
+    if (!student) {
       return false;
     }
 
-    // Check if OTP is expired
-    if (new Date() > otpRecord.expiresAt) {
-      return false;
-    }
-
-    // Check attempt limit (max 5 attempts)
-    if ((otpRecord.attempts || 0) >= 5) {
-      return false;
-    }
-
-    // Mark OTP as used
-    await db
-      .update(studentOTPs)
-      .set({ isUsed: true })
-      .where(eq(studentOTPs.id, otpRecord.id));
-
-    return true;
+    // Check if the provided code matches the student's password (4-digit code)
+    return student.password === otpData.otpCode;
   }
 
-  async registerStudent(registrationData: StudentRegistration): Promise<{ student: Student; otp: string }> {
-    // Check if student already exists
-    const existingStudent = await this.getStudentByEmail(registrationData.email);
+  // Create unverified student account (no OTP generated yet)
+  async createUnverifiedStudent(registrationData: StudentRegistration): Promise<Student> {
+    // Generate verification token
+    const verificationToken = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
     
-    if (existingStudent) {
-      // Student exists, just generate new OTP
-      const otp = await this.createOrUpdateOTP(registrationData.email);
-      return { student: existingStudent, otp };
-    }
-
-    // Create new student with minimal data and 'draft' status
+    // Create new student with verification token (no password/OTP yet)
     const [student] = await db
       .insert(students)
       .values({
@@ -933,22 +891,32 @@ export class DatabaseStorage implements IStorage {
         email: registrationData.email,
         phone: registrationData.phone,
         university: '', // Will be filled in later during profile completion
+        password: '', // No password/OTP until email is verified
         status: 'draft', // Draft status until profile is completed
+        emailVerified: false,
+        emailVerificationToken: verificationToken,
+        emailVerificationExpiry: verificationExpiry,
       } as InsertStudent)
       .returning();
 
-    // Generate OTP for the new student
-    const otp = await this.createOrUpdateOTP(registrationData.email);
-
-    return { student, otp };
+    return student;
   }
 
-  async cleanupExpiredOTPs(): Promise<void> {
-    const now = new Date();
-    await db
-      .delete(studentOTPs)
-      .where(sql`${studentOTPs.expiresAt} < ${now}`);
+  // Legacy method kept for backward compatibility but secured
+  async registerStudent(registrationData: StudentRegistration): Promise<{ student: Student; otp: string }> {
+    // Check if student already exists - DO NOT overwrite their OTP
+    const existingStudent = await this.getStudentByEmail(registrationData.email);
+    if (existingStudent) {
+      throw new Error('Student with this email already exists. Use forgot password to get a new code.');
+    }
+
+    // For new registrations, create unverified account first
+    const student = await this.createUnverifiedStudent(registrationData);
+    
+    // Return empty OTP since verification is required
+    return { student, otp: '' };
   }
+
 
   // Activity Log operations
   async createActivityLog(activityLog: InsertActivityLog): Promise<ActivityLog> {

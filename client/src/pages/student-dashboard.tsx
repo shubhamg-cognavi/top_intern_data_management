@@ -10,6 +10,10 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
+import UniversitySelect from "@/components/university-select";
 import { useStudentAuth } from "@/hooks/useStudentAuth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -39,13 +43,16 @@ import {
   Award,
   Target,
   AlertTriangle,
+  AlertCircle,
   Users,
   Star,
-  Plus
+  Plus,
+  Check
 } from "lucide-react";
 import cognaviLogo from "@assets/cognavi horizontal logo_1756411320047.png";
 import MessagingPanel from "@/components/student/messaging-panel";
 import { ProfilePhotoUploader } from "@/components/ProfilePhotoUploader";
+import { ResumeUploader } from "@/components/ResumeUploader";
 import type { Student } from "@shared/schema";
 
 type ViewType = 'dashboard' | 'profile' | 'jobs' | 'store' | 'messages';
@@ -56,18 +63,39 @@ export default function StudentDashboard() {
   const { student, isLoading, isAuthenticated } = useStudentAuth();
   const { toast } = useToast();
   const { requestPermission, sendNotification, permission } = useNotifications();
+
+  // Check if profile is complete enough for dashboard access
+  const isProfileComplete = student && 
+    student.name && 
+    student.email && 
+    student.phone && 
+    student.university &&
+    student.emailVerified;
+
+  const isProfileMinimumComplete = student && 
+    student.emailVerified &&
+    student.name &&
+    student.email;
   const queryClient = useQueryClient();
   const [showUploadModal, setShowUploadModal] = useState<{type: 'video' | 'psychometric' | null, show: boolean}>({type: null, show: false});
   const [uploadUrl, setUploadUrl] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
   const [editFormData, setEditFormData] = useState<any>({});
+  const [selectedDegree, setSelectedDegree] = useState('');
+  const [skillSearchTerm, setSkillSearchTerm] = useState('');
+  const [showSkillSuggestions, setShowSkillSuggestions] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showProjectModal, setShowProjectModal] = useState(false);
   const [editingProject, setEditingProject] = useState<any>(null);
   const [projectFormData, setProjectFormData] = useState({
     title: '',
     description: '',
-    skillsUsed: '',
+    skillsUsed: [] as string[],
+    category: '',
+    duration: '',
+    teamSize: '',
+    githubUrl: '',
+    liveUrl: '',
     link: '',
     fileUrl: '',
     fileName: ''
@@ -109,6 +137,24 @@ export default function StudentDashboard() {
       return response.json();
     },
     enabled: isAuthenticated,
+  });
+
+  // Fetch courses based on selected degree for edit form
+  const { data: courses = [] } = useQuery<Array<{id: string, name: string, degree: string}>>({
+    queryKey: ['/api/courses', ...(selectedDegree ? [`?degree=${selectedDegree}`] : [])],
+    enabled: !!selectedDegree,
+  });
+
+  // Fetch skills for search functionality
+  const { data: allSkills = [] } = useQuery<Array<{id: string, name: string, category: string}>>({
+    queryKey: ['/api/skills'],
+    enabled: showEditModal || showProjectModal,
+  });
+
+  // Fetch available roles for edit form
+  const { data: availableRoles = [] } = useQuery<Array<{id: string, name: string, icon: string, description: string}>>({
+    queryKey: ['/api/available-roles'],
+    enabled: showEditModal,
   });
 
   // Mark notification as read
@@ -231,6 +277,32 @@ export default function StudentDashboard() {
     }
   }, [isLoading, isAuthenticated, setLocation, toast, permission, requestPermission]);
 
+  // Check for profile completion
+  useEffect(() => {
+    if (!isLoading && isAuthenticated && student) {
+      // If email is not verified, redirect to login for verification
+      if (!student.emailVerified) {
+        toast({
+          title: "Email Verification Required",
+          description: "Please verify your email address to continue using the dashboard.",
+          variant: "destructive",
+          duration: 8000,
+        });
+        setLocation('/student');
+        return;
+      }
+      
+      // If basic profile is incomplete, show completion reminder
+      if (!isProfileMinimumComplete) {
+        toast({
+          title: "Profile Incomplete",
+          description: "Complete your profile to unlock all dashboard features and improve your visibility to recruiters.",
+          duration: 10000,
+        });
+      }
+    }
+  }, [isLoading, isAuthenticated, student, isProfileMinimumComplete, toast, setLocation]);
+
   // Listen for new notifications and display browser notifications
   useEffect(() => {
     if (notifications && notifications.length > 0 && permission === 'granted') {
@@ -256,37 +328,67 @@ export default function StudentDashboard() {
 
   // Check internship readiness criteria
   const checkInternshipReadiness = (studentData: Student | undefined) => {
-    if (!studentData) return { isReady: false, missingItems: [] };
+    if (!studentData) return { isReady: false, missingItems: [], completionPercentage: 0 };
     
     const missingItems: string[] = [];
+    let completedItems = 0;
+    const totalItems = 4;
     
     // 1. Signup completion - check if basic profile info is complete
     if (!studentData.name || !studentData.email || !studentData.phone || !studentData.university) {
       missingItems.push("Complete your basic profile information");
+    } else {
+      completedItems++;
     }
     
     // 2. Video resume uploaded
     if (!studentData.videoIntro) {
       missingItems.push("Upload your video resume");
+    } else {
+      completedItems++;
     }
     
     // 3. Psychometric assessment completed
     if (!studentData.psychometricResults) {
       missingItems.push("Complete the psychometric assessment");
+    } else {
+      completedItems++;
     }
     
     // 4. Professional photo uploaded
     if (!studentData.profilePhoto) {
       missingItems.push("Upload a professional profile photo");
+    } else {
+      completedItems++;
     }
+    
+    const completionPercentage = Math.round((completedItems / totalItems) * 100);
     
     return {
       isReady: missingItems.length === 0,
-      missingItems
+      missingItems,
+      completionPercentage,
+      completedItems,
+      totalItems
     };
   };
 
-  const readinessStatus = checkInternshipReadiness(student);
+  const readinessData = checkInternshipReadiness(student);
+  
+  // Calculate actual progress based on profile completion
+  const getReadinessMessage = () => {
+    if (readinessData.completionPercentage === 100) {
+      return "Elite Talent Pool Ready! 🏆";
+    } else if (readinessData.completionPercentage >= 75) {
+      return "Almost There! 🔥";
+    } else if (readinessData.completionPercentage >= 50) {
+      return "Good Progress! 💪";
+    } else if (readinessData.completionPercentage >= 25) {
+      return "Getting Started! 🚀";
+    } else {
+      return "Just Beginning! ✨";
+    }
+  };
 
   const handleLogout = () => {
     localStorage.removeItem('studentToken');
@@ -298,13 +400,43 @@ export default function StudentDashboard() {
     setLocation('/');
   };
 
-  const handleViewResume = () => {
-    if (student?.resumeUrl) {
-      window.open(student.resumeUrl, '_blank');
-    } else {
+  const handleViewResume = async () => {
+    if (!student?.resumeUrl) {
       toast({
         title: "No Resume",
         description: "No resume has been uploaded yet.",
+      });
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('studentToken');
+      const response = await fetch(`/api/student/resume/view`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to load resume');
+      }
+
+      // Create blob from response
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      
+      // Open in new tab
+      window.open(url, '_blank');
+      
+      // Clean up the object URL after a short delay
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      console.error('Error viewing resume:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load resume. Please try again.",
+        variant: "destructive",
       });
     }
   };
@@ -316,15 +448,19 @@ export default function StudentDashboard() {
       university: student?.university || '',
       course: student?.course || '',
       year: student?.year || '',
-      technicalSkills: student?.technicalSkills?.join(', ') || '',
-      softSkills: student?.softSkills?.join(', ') || '',
+      degree: student?.degree || '',
+      hardSkills: student?.hardSkills || [],
+      softSkills: student?.softSkills || [],
+      internshipMode: student?.internshipMode || '',
+      internshipCity: student?.internshipCity || '',
+      internshipDuration: student?.internshipDuration || '',
       startDate: student?.startDate || '',
-      duration: student?.duration || '',
-      preferredRoles: student?.preferredRoles?.join(', ') || '',
+      preferredRoles: student?.preferredRoles || [],
       achievements: student?.achievements || [],
       extracurriculars: student?.extracurriculars || [],
       languages: student?.languages || [],
     });
+    setSelectedDegree(student?.degree || '');
     setShowEditModal(true);
   };
 
@@ -364,9 +500,11 @@ export default function StudentDashboard() {
   const handleProfileSubmit = () => {
     const profileData = {
       ...editFormData,
-      technicalSkills: editFormData.technicalSkills ? editFormData.technicalSkills.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
-      softSkills: editFormData.softSkills ? editFormData.softSkills.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
-      preferredRoles: editFormData.preferredRoles ? editFormData.preferredRoles.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
+      // Keep skills in their proper format (arrays with proficiency)
+      hardSkills: editFormData.hardSkills || [],
+      softSkills: editFormData.softSkills || [],
+      // Keep preferred roles as array
+      preferredRoles: editFormData.preferredRoles || [],
       achievements: editFormData.achievements || [],
       extracurriculars: editFormData.extracurriculars || [],
       languages: editFormData.languages || [],
@@ -394,7 +532,19 @@ export default function StudentDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
       setShowProjectModal(false);
-      setProjectFormData({ title: '', description: '', skillsUsed: '', link: '', fileUrl: '', fileName: '' });
+      setProjectFormData({ 
+        title: '', 
+        description: '', 
+        skillsUsed: [] as string[], 
+        category: '',
+        duration: '',
+        teamSize: '',
+        githubUrl: '',
+        liveUrl: '',
+        link: '', 
+        fileUrl: '', 
+        fileName: '' 
+      });
       toast({
         title: "Project Added",
         description: "Your project has been added successfully.",
@@ -429,7 +579,19 @@ export default function StudentDashboard() {
       queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
       setShowProjectModal(false);
       setEditingProject(null);
-      setProjectFormData({ title: '', description: '', skillsUsed: '', link: '', fileUrl: '', fileName: '' });
+      setProjectFormData({ 
+        title: '', 
+        description: '', 
+        skillsUsed: [] as string[], 
+        category: '',
+        duration: '',
+        teamSize: '',
+        githubUrl: '',
+        liveUrl: '',
+        link: '', 
+        fileUrl: '', 
+        fileName: '' 
+      });
       toast({
         title: "Project Updated",
         description: "Your project has been updated successfully.",
@@ -479,7 +641,16 @@ export default function StudentDashboard() {
     setProjectFormData({
       title: project.title || '',
       description: project.description || '',
-      skillsUsed: project.skillsUsed ? project.skillsUsed.join(', ') : '',
+      skillsUsed: Array.isArray(project.skillsUsed) 
+        ? project.skillsUsed 
+        : typeof project.skillsUsed === 'string' 
+          ? project.skillsUsed.split(',').map((s: string) => s.trim()).filter(Boolean)
+          : [],
+      category: project.category || '',
+      duration: project.duration || '',
+      teamSize: project.teamSize || '',
+      githubUrl: project.githubUrl || '',
+      liveUrl: project.liveUrl || '',
       link: project.link || '',
       fileUrl: project.fileUrl || '',
       fileName: project.fileName || ''
@@ -506,7 +677,14 @@ export default function StudentDashboard() {
     const projectData = {
       title: projectFormData.title,
       description: projectFormData.description,
-      skillsUsed: projectFormData.skillsUsed ? projectFormData.skillsUsed.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
+      skillsUsed: Array.isArray(projectFormData.skillsUsed) 
+        ? projectFormData.skillsUsed 
+        : projectFormData.skillsUsed ? projectFormData.skillsUsed.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0) : [],
+      category: projectFormData.category,
+      duration: projectFormData.duration,
+      teamSize: projectFormData.teamSize,
+      githubUrl: projectFormData.githubUrl,
+      liveUrl: projectFormData.liveUrl,
       link: projectFormData.link || null,
       fileUrl: projectFormData.fileUrl || null,
       fileName: projectFormData.fileName || null
@@ -668,22 +846,186 @@ export default function StudentDashboard() {
         <main className="p-4 lg:p-8">
           {currentView === 'dashboard' && (
             <div className="space-y-6">
+              {/* Profile Completion Banner */}
+              {!isProfileComplete && isAuthenticated && student && (
+                <Card className="border-yellow-200 bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-700">
+                  <CardContent className="p-4">
+                    <div className="flex items-start space-x-3">
+                      <div className="flex-shrink-0">
+                        <AlertCircle className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="text-sm font-medium text-yellow-800 dark:text-yellow-200">
+                          Complete Your Profile to Unlock Full Access
+                        </h3>
+                        <p className="mt-1 text-sm text-yellow-700 dark:text-yellow-300">
+                          Add missing information to improve your visibility to recruiters and access all features.
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {!student?.phone && (
+                            <Badge variant="outline" className="text-xs bg-white dark:bg-gray-800">
+                              Phone number missing
+                            </Badge>
+                          )}
+                          {!student?.university && (
+                            <Badge variant="outline" className="text-xs bg-white dark:bg-gray-800">
+                              University missing
+                            </Badge>
+                          )}
+                          {!student?.course && (
+                            <Badge variant="outline" className="text-xs bg-white dark:bg-gray-800">
+                              Course missing
+                            </Badge>
+                          )}
+                          {(!student?.hardSkills || student.hardSkills.length === 0) && (!student?.softSkills || student.softSkills.length === 0) && (
+                            <Badge variant="outline" className="text-xs bg-white dark:bg-gray-800">
+                              Skills missing
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="mt-3">
+                          <Button 
+                            size="sm" 
+                            className="bg-yellow-600 hover:bg-yellow-700 text-white"
+                            onClick={() => setCurrentView('profile')}
+                            data-testid="button-complete-profile"
+                          >
+                            Complete Profile
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Progress Cards */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center justify-between">
                       Your Internship Readiness
-                      <Badge variant="secondary">60%</Badge>
+                      <Badge variant="secondary">{readinessData.completionPercentage}%</Badge>
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
                       <div>
-                        <p className="text-sm text-muted-foreground mb-2">
-                          You're on the right track! Complete the steps in your checklist to reach 100% and qualify for the Elite Talent Pool.
+                        <p className="text-sm text-muted-foreground mb-3">
+                          {readinessData.isReady 
+                            ? "🎉 Congratulations! You're fully qualified for the Elite Talent Pool!" 
+                            : "You're on the right track! Complete the steps in your checklist to reach 100% and qualify for the Elite Talent Pool."
+                          }
                         </p>
-                        <Progress value={60} className="h-2" />
+                        <Progress value={readinessData.completionPercentage} className="h-2 mb-4" />
+                        <div className="text-xs text-muted-foreground mb-3">
+                          {readinessData.completedItems}/{readinessData.totalItems} requirements completed
+                        </div>
+                      </div>
+
+                      {/* Detailed Checklist */}
+                      <div className="space-y-3">
+                        <h4 className="text-sm font-medium text-foreground">Internship Readiness Checklist:</h4>
+                        <div className="space-y-2">
+                          {/* Basic Profile Information */}
+                          <div className="flex items-center space-x-3 text-sm">
+                            {student?.name && student?.email && student?.phone && student?.university ? (
+                              <div className="flex-shrink-0 w-5 h-5 bg-green-100 rounded-full flex items-center justify-center">
+                                <Check className="w-3 h-3 text-green-600" />
+                              </div>
+                            ) : (
+                              <div className="flex-shrink-0 w-5 h-5 bg-red-100 rounded-full flex items-center justify-center">
+                                <X className="w-3 h-3 text-red-600" />
+                              </div>
+                            )}
+                            <span className={student?.name && student?.email && student?.phone && student?.university ? "text-green-700" : "text-red-700"}>
+                              Complete basic profile information
+                            </span>
+                          </div>
+
+                          {/* Video Resume */}
+                          <div className="flex items-center space-x-3 text-sm">
+                            {student?.videoIntro ? (
+                              <div className="flex-shrink-0 w-5 h-5 bg-green-100 rounded-full flex items-center justify-center">
+                                <Check className="w-3 h-3 text-green-600" />
+                              </div>
+                            ) : (
+                              <div className="flex-shrink-0 w-5 h-5 bg-red-100 rounded-full flex items-center justify-center">
+                                <X className="w-3 h-3 text-red-600" />
+                              </div>
+                            )}
+                            <span className={student?.videoIntro ? "text-green-700" : "text-red-700"}>
+                              Upload your video resume
+                            </span>
+                          </div>
+
+                          {/* Psychometric Assessment */}
+                          <div className="flex items-center space-x-3 text-sm">
+                            {student?.psychometricResults ? (
+                              <div className="flex-shrink-0 w-5 h-5 bg-green-100 rounded-full flex items-center justify-center">
+                                <Check className="w-3 h-3 text-green-600" />
+                              </div>
+                            ) : (
+                              <div className="flex-shrink-0 w-5 h-5 bg-red-100 rounded-full flex items-center justify-center">
+                                <X className="w-3 h-3 text-red-600" />
+                              </div>
+                            )}
+                            <span className={student?.psychometricResults ? "text-green-700" : "text-red-700"}>
+                              Complete psychometric assessment
+                            </span>
+                          </div>
+
+                          {/* Profile Photo */}
+                          <div className="flex items-center space-x-3 text-sm">
+                            {student?.profilePhoto ? (
+                              <div className="flex-shrink-0 w-5 h-5 bg-green-100 rounded-full flex items-center justify-center">
+                                <Check className="w-3 h-3 text-green-600" />
+                              </div>
+                            ) : (
+                              <div className="flex-shrink-0 w-5 h-5 bg-red-100 rounded-full flex items-center justify-center">
+                                <X className="w-3 h-3 text-red-600" />
+                              </div>
+                            )}
+                            <span className={student?.profilePhoto ? "text-green-700" : "text-red-700"}>
+                              Upload a professional profile photo
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Missing Items Summary */}
+                        {readinessData.missingItems.length > 0 && (
+                          <div className="mt-4 p-3 bg-orange-50 rounded-lg border border-orange-200">
+                            <div className="flex items-center space-x-2 mb-2">
+                              <AlertCircle className="w-4 h-4 text-orange-600" />
+                              <span className="text-sm font-medium text-orange-800">
+                                Next Steps to Complete:
+                              </span>
+                            </div>
+                            <ul className="text-xs text-orange-700 space-y-1">
+                              {readinessData.missingItems.map((item, index) => (
+                                <li key={index} className="flex items-start space-x-1">
+                                  <span>•</span>
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {/* Success Message */}
+                        {readinessData.isReady && (
+                          <div className="mt-4 p-3 bg-green-50 rounded-lg border border-green-200">
+                            <div className="flex items-center space-x-2">
+                              <Trophy className="w-4 h-4 text-green-600" />
+                              <span className="text-sm font-medium text-green-800">
+                                🎉 You're Elite Talent Pool Ready!
+                              </span>
+                            </div>
+                            <p className="text-xs text-green-700 mt-1">
+                              You've completed all requirements and are now eligible for premium internship opportunities.
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </CardContent>
@@ -838,38 +1180,7 @@ export default function StudentDashboard() {
                       <span>Your Application Status & Ranking</span>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className={readinessStatus.isReady ? '' : 'blur-sm pointer-events-none'}>
-                    {/* Internship Readiness Overlay */}
-                    {!readinessStatus.isReady && (
-                      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
-                        <Card className="max-w-md mx-4">
-                          <CardHeader>
-                            <CardTitle className="flex items-center space-x-2 text-orange-600">
-                              <Clock className="h-5 w-5" />
-                              <span>Complete Internship Readiness Requirements</span>
-                            </CardTitle>
-                          </CardHeader>
-                          <CardContent>
-                            <p className="text-sm text-muted-foreground mb-4">
-                              Your ranking and detailed status will be available once you complete all requirements:
-                            </p>
-                            <ul className="space-y-2">
-                              {readinessStatus.missingItems.map((item, index) => (
-                                <li key={index} className="flex items-center space-x-2 text-sm">
-                                  <div className="h-2 w-2 bg-orange-500 rounded-full flex-shrink-0" />
-                                  <span>{item}</span>
-                                </li>
-                              ))}
-                            </ul>
-                            <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950 rounded-lg">
-                              <p className="text-xs text-blue-700 dark:text-blue-300">
-                                💡 Complete these requirements to unlock your full application status and ranking details!
-                              </p>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </div>
-                    )}
+                  <CardContent>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                       {/* Global Stats */}
                       <div className="bg-muted/30 p-4 rounded-lg">
@@ -1046,6 +1357,36 @@ export default function StudentDashboard() {
                           }}
                         />
                       </div>
+
+                      {/* Resume Upload */}
+                      <div className="py-3">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-medium">Resume</span>
+                          {student?.resumeUrl && (
+                            <Badge variant="secondary" className="text-xs">Uploaded</Badge>
+                          )}
+                        </div>
+                        <div className="flex gap-2">
+                          <ResumeUploader 
+                            currentResumeUrl={student?.resumeUrl}
+                            onResumeUpdated={() => {
+                              queryClient.invalidateQueries({ queryKey: ["/api/student/profile"] });
+                            }}
+                          />
+                          {student?.resumeUrl && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={handleViewResume}
+                              className="gap-2"
+                              data-testid="button-view-resume"
+                            >
+                              <Eye className="w-4 h-4" />
+                              View
+                            </Button>
+                          )}
+                        </div>
+                      </div>
                       
                       {/* Video Resume Assessment */}
                       <div className="p-3 border border-border bg-muted/20">
@@ -1145,58 +1486,50 @@ export default function StudentDashboard() {
                   </CardContent>
                 </Card>
 
-                {/* Notifications */}
-                {notifications.length > 0 && (
+                {/* Unread Notifications - Messages from Cognavi Team */}
+                {notifications.filter((n: any) => !n.read).length > 0 && (
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center space-x-2">
                         <Bell className="h-5 w-5" />
                         <span>Messages from Cognavi Team</span>
-                        {notifications.filter((n: any) => !n.isRead).length > 0 && (
-                          <Badge variant="destructive" className="text-xs">
-                            {notifications.filter((n: any) => !n.isRead).length} new
-                          </Badge>
-                        )}
+                        <Badge variant="destructive" className="text-xs">
+                          {notifications.filter((n: any) => !n.read).length} new
+                        </Badge>
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
-                      {notifications.slice(0, 3).map((notification: any) => (
+                      {notifications.filter((n: any) => !n.read).slice(0, 3).map((notification: any) => (
                         <div 
                           key={notification.id} 
-                          className={`p-4 border border-border bg-muted/30 relative ${
-                            !notification.isRead ? 'bg-primary/5 border-primary/20' : ''
-                          }`}
+                          className="p-4 border border-primary/20 bg-primary/5 relative"
                         >
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <div className="flex items-center space-x-2 mb-2">
                                 <h4 className="font-medium text-sm">{notification.title}</h4>
-                                {!notification.isRead && (
-                                  <div className="w-2 h-2 bg-primary rounded-full" />
-                                )}
+                                <div className="w-2 h-2 bg-primary rounded-full" />
                               </div>
                               <p className="text-sm text-muted-foreground">{notification.message}</p>
                               <p className="text-xs text-muted-foreground mt-2">
                                 {new Date(notification.createdAt).toLocaleDateString()}
                               </p>
                             </div>
-                            {!notification.isRead && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => markReadMutation.mutate(notification.id)}
-                                className="h-6 w-6 p-0"
-                                data-testid={`button-mark-read-${notification.id}`}
-                              >
-                                <X className="h-3 w-3" />
-                              </Button>
-                            )}
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => markReadMutation.mutate(notification.id)}
+                              className="h-8 px-3 text-xs"
+                              data-testid={`button-mark-read-${notification.id}`}
+                            >
+                              Mark as read
+                            </Button>
                           </div>
                         </div>
                       ))}
-                      {notifications.length > 3 && (
+                      {notifications.filter((n: any) => !n.read).length > 3 && (
                         <p className="text-sm text-muted-foreground text-center">
-                          And {notifications.length - 3} more messages...
+                          And {notifications.filter((n: any) => !n.read).length - 3} more unread messages...
                         </p>
                       )}
                     </CardContent>
@@ -1233,9 +1566,16 @@ export default function StudentDashboard() {
                         {student?.name?.charAt(0) || student?.email?.charAt(0) || 'S'}
                       </div>
                       <div>
-                        <h2 className="text-2xl font-bold text-foreground">{student?.name || 'Complete Your Profile'}</h2>
+                        <h2 className="text-2xl font-bold text-foreground">{student?.name || student?.email || 'Student'}</h2>
                         <p className="text-muted-foreground">
-                          {student?.course ? `${student.course} from ${student.university}` : 'Add your education details'}
+                          {student?.course && student?.university ? 
+                            `${student.course} from ${student.university}` : 
+                            student?.university ? 
+                              `Student at ${student.university}` :
+                              student?.degree ?
+                                `Pursuing ${student.degree}` :
+                                'Education details not specified'
+                          }
                         </p>
                         <div className="flex items-center space-x-2 mt-2">
                           <Badge variant="outline" className="text-primary">Open to Internship Offers</Badge>
@@ -1484,13 +1824,81 @@ export default function StudentDashboard() {
                       <CardTitle>Experience & Education</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <div>
-                        <h4 className="font-medium">
-                          {student?.course || 'Add your current education'}
-                        </h4>
-                        <p className="text-sm text-muted-foreground">
-                          {student?.university || 'University name'} • {student?.year || 'Graduation year'}
-                        </p>
+                      <div className="space-y-3">
+                        <div>
+                          <h4 className="font-medium text-foreground">Education</h4>
+                          <div className="mt-2 space-y-1">
+                            {student?.course && (
+                              <p className="text-sm">
+                                <span className="font-medium">Course:</span> {student.course}
+                              </p>
+                            )}
+                            {student?.university && (
+                              <p className="text-sm">
+                                <span className="font-medium">University:</span> {student.university}
+                              </p>
+                            )}
+                            {student?.degree && (
+                              <p className="text-sm">
+                                <span className="font-medium">Degree:</span> {student.degree}
+                              </p>
+                            )}
+                            {student?.year && (
+                              <p className="text-sm">
+                                <span className="font-medium">Graduation Year:</span> {student.year}
+                              </p>
+                            )}
+                            {!student?.course && !student?.university && !student?.degree && !student?.year && (
+                              <p className="text-sm text-muted-foreground italic">No education details added yet</p>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {/* Contact Information */}
+                        <div>
+                          <h4 className="font-medium text-foreground">Contact</h4>
+                          <div className="mt-2 space-y-1">
+                            {student?.email && (
+                              <p className="text-sm">
+                                <span className="font-medium">Email:</span> {student.email}
+                              </p>
+                            )}
+                            {student?.phone && (
+                              <p className="text-sm">
+                                <span className="font-medium">Phone:</span> {student.phone}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Internship Preferences */}
+                        {(student?.internshipMode || student?.internshipDuration || student?.startDate || student?.internshipCity) && (
+                          <div>
+                            <h4 className="font-medium text-foreground">Internship Preferences</h4>
+                            <div className="mt-2 space-y-1">
+                              {student?.internshipMode && (
+                                <p className="text-sm">
+                                  <span className="font-medium">Mode:</span> {student.internshipMode === 'remote' ? 'Remote' : student.internshipMode === 'hybrid' ? 'Hybrid' : 'On-site'}
+                                </p>
+                              )}
+                              {student?.internshipDuration && (
+                                <p className="text-sm">
+                                  <span className="font-medium">Duration:</span> {student.internshipDuration.replace(/_/g, '-')}
+                                </p>
+                              )}
+                              {student?.startDate && (
+                                <p className="text-sm">
+                                  <span className="font-medium">Start Date:</span> {student.startDate === 'immediate' ? 'Immediate' : student.startDate}
+                                </p>
+                              )}
+                              {student?.internshipCity && (
+                                <p className="text-sm">
+                                  <span className="font-medium">Preferred Location:</span> {student.internshipCity}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </CardContent>
                   </Card>
@@ -1879,102 +2287,350 @@ export default function StudentDashboard() {
               </div>
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
+            {/* Academic Information */}
+            <div className="space-y-4">
+              <Label className="text-lg font-medium">Academic Information</Label>
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Degree Selection */}
+                <div className="space-y-2">
+                  <Label>Degree Level</Label>
+                  <Select value={selectedDegree} onValueChange={(value) => {
+                    setSelectedDegree(value);
+                    setEditFormData({...editFormData, degree: value, course: ''});
+                  }}>
+                    <SelectTrigger data-testid="select-edit-degree">
+                      <SelectValue placeholder="Select Degree Level" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="bachelor">Bachelor's Degree</SelectItem>
+                      <SelectItem value="master">Post Graduation (Master's)</SelectItem>
+                      <SelectItem value="phd">PhD</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Course Selection */}
+                <div className="space-y-2">
+                  <Label>Course</Label>
+                  <Select 
+                    value={editFormData.course || ''} 
+                    onValueChange={(value) => setEditFormData({...editFormData, course: value})}
+                    disabled={!selectedDegree}
+                  >
+                    <SelectTrigger data-testid="select-edit-course">
+                      <SelectValue placeholder={selectedDegree ? "Select Course" : "Select Degree First"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {courses.map((course) => (
+                        <SelectItem key={course.id} value={course.name}>
+                          {course.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Graduation Year */}
+                <div className="space-y-2">
+                  <Label>Graduation Year</Label>
+                  <Select value={editFormData.year || ''} onValueChange={(value) => setEditFormData({...editFormData, year: value})}>
+                    <SelectTrigger data-testid="select-edit-year">
+                      <SelectValue placeholder="Graduation Year" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="2024">2024</SelectItem>
+                      <SelectItem value="2025">2025</SelectItem>
+                      <SelectItem value="2026">2026</SelectItem>
+                      <SelectItem value="2027">2027</SelectItem>
+                      <SelectItem value="2028">2028</SelectItem>
+                      <SelectItem value="2029">2029</SelectItem>
+                      <SelectItem value="2030">2030</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* University Selection */}
               <div className="space-y-2">
-                <Label htmlFor="edit-university">University</Label>
-                <Input
-                  id="edit-university"
+                <Label>University</Label>
+                <UniversitySelect
                   value={editFormData.university || ''}
-                  onChange={(e) => setEditFormData({...editFormData, university: e.target.value})}
-                  data-testid="input-edit-university"
+                  onChange={(university: string) => setEditFormData({...editFormData, university})}
+                  placeholder="Select university..."
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-course">Course/Degree</Label>
+            </div>
+
+
+            {/* Skills Section */}
+            <div className="space-y-4">
+              <Label className="text-lg font-medium">Skills & Expertise</Label>
+              
+              {/* Technical Skills */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-medium">Technical Skills</Label>
+                  <Badge variant="secondary">
+                    {(editFormData.hardSkills || []).length}/15 selected
+                  </Badge>
+                </div>
+                
+                {editFormData.hardSkills && editFormData.hardSkills.length > 0 && (
+                  <div className="flex flex-wrap gap-2 p-3 border rounded-lg bg-muted/20">
+                    {editFormData.hardSkills.map((skill: any, index: number) => (
+                      <div key={index} className="flex items-center gap-2 p-2 bg-blue-50 border border-blue-200 rounded-md">
+                        <span className="font-medium text-sm">{skill.skillName}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {skill.proficiency === 'know_about' ? 'Beginner' : 
+                           skill.proficiency === 'can_use' ? 'Intermediate' : 'Advanced'}
+                        </Badge>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            const newSkills = editFormData.hardSkills.filter((_: any, i: number) => i !== index);
+                            setEditFormData({...editFormData, hardSkills: newSkills});
+                          }}
+                          className="h-6 w-6 p-0 hover:bg-red-100"
+                        >
+                          <X className="h-3 w-3 text-red-500" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="text-sm text-muted-foreground">
+                  Skills are managed during the full application process. Contact admin to update your skills.
+                </p>
+              </div>
+
+              {/* Soft Skills */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-medium">Soft Skills</Label>
+                  <Badge variant="secondary">
+                    {(editFormData.softSkills || []).length}/15 selected
+                  </Badge>
+                </div>
+                
+                {editFormData.softSkills && editFormData.softSkills.length > 0 && (
+                  <div className="flex flex-wrap gap-2 p-3 border rounded-lg bg-muted/20">
+                    {editFormData.softSkills.map((skill: any, index: number) => (
+                      <div key={index} className="flex items-center gap-2 p-2 bg-purple-50 border border-purple-200 rounded-md">
+                        <span className="font-medium text-sm">{skill.skillName}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {skill.proficiency === 'know_about' ? 'Beginner' : 
+                           skill.proficiency === 'can_use' ? 'Intermediate' : 'Advanced'}
+                        </Badge>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            const newSkills = editFormData.softSkills.filter((_: any, i: number) => i !== index);
+                            setEditFormData({...editFormData, softSkills: newSkills});
+                          }}
+                          className="h-6 w-6 p-0 hover:bg-red-100"
+                        >
+                          <X className="h-3 w-3 text-red-500" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="text-sm text-muted-foreground">
+                  Skills are managed during the full application process. Contact admin to update your skills.
+                </p>
+              </div>
+            </div>
+
+            {/* Internship Preferences */}
+            <div className="space-y-4">
+              <Label className="text-lg font-medium">Internship Preferences</Label>
+              
+              {/* Work Mode */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Work Mode Preference</Label>
+                <RadioGroup 
+                  value={editFormData.internshipMode || ''} 
+                  onValueChange={(value) => setEditFormData({...editFormData, internshipMode: value})}
+                  className="grid grid-cols-1 md:grid-cols-3 gap-3"
+                >
+                  <div className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer">
+                    <RadioGroupItem value="on_site" id="edit-on-site" />
+                    <div className="flex-1">
+                      <Label htmlFor="edit-on-site" className="font-medium cursor-pointer">🏢 On-site</Label>
+                      <p className="text-xs text-muted-foreground">Work from office</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer">
+                    <RadioGroupItem value="remote" id="edit-remote" />
+                    <div className="flex-1">
+                      <Label htmlFor="edit-remote" className="font-medium cursor-pointer">🏠 Remote</Label>
+                      <p className="text-xs text-muted-foreground">Work from home</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer">
+                    <RadioGroupItem value="hybrid" id="edit-hybrid" />
+                    <div className="flex-1">
+                      <Label htmlFor="edit-hybrid" className="font-medium cursor-pointer">🔄 Hybrid</Label>
+                      <p className="text-xs text-muted-foreground">Mix of both</p>
+                    </div>
+                  </div>
+                </RadioGroup>
+              </div>
+
+              {/* Preferred Location */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Preferred Location</Label>
                 <Input
-                  id="edit-course"
-                  value={editFormData.course || ''}
-                  onChange={(e) => setEditFormData({...editFormData, course: e.target.value})}
-                  data-testid="input-edit-course"
+                  type="text"
+                  value={editFormData.internshipCity || ''}
+                  onChange={(e) => setEditFormData({...editFormData, internshipCity: e.target.value})}
+                  placeholder="e.g., Mumbai, Bangalore, Goa, Delhi"
+                  className="w-full"
+                  data-testid="input-edit-internship-city"
                 />
+                <p className="text-xs text-muted-foreground">
+                  Enter your preferred city or location for the internship
+                </p>
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="edit-year">Graduation Year</Label>
-              <Input
-                id="edit-year"
-                value={editFormData.year || ''}
-                onChange={(e) => setEditFormData({...editFormData, year: e.target.value})}
-                placeholder="e.g., 2025"
-                data-testid="input-edit-year"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="edit-technical-skills">Technical Skills</Label>
-              <Input
-                id="edit-technical-skills"
-                value={editFormData.technicalSkills || ''}
-                onChange={(e) => setEditFormData({...editFormData, technicalSkills: e.target.value})}
-                placeholder="e.g., JavaScript, React, Python, etc. (comma-separated)"
-                data-testid="input-edit-technical-skills"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="edit-soft-skills">Soft Skills</Label>
-              <Input
-                id="edit-soft-skills"
-                value={editFormData.softSkills || ''}
-                onChange={(e) => setEditFormData({...editFormData, softSkills: e.target.value})}
-                placeholder="e.g., Communication, Leadership, Problem Solving, etc. (comma-separated)"
-                data-testid="input-edit-soft-skills"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-start-date">Availability</Label>
-                <select 
-                  id="edit-start-date"
-                  className="w-full px-3 py-2 border border-border bg-background text-foreground"
-                  value={editFormData.startDate || ''}
-                  onChange={(e) => setEditFormData({...editFormData, startDate: e.target.value})}
-                  data-testid="select-edit-start-date"
+              {/* Duration */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Preferred Duration</Label>
+                <RadioGroup 
+                  value={editFormData.internshipDuration || ''} 
+                  onValueChange={(value) => setEditFormData({...editFormData, internshipDuration: value})}
+                  className="space-y-2"
                 >
-                  <option value="">Select availability</option>
-                  <option value="immediate">Immediate</option>
-                  <option value="within_month">Within a month</option>
-                  <option value="specific">Specific date</option>
-                </select>
+                  <div className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors cursor-pointer">
+                    <RadioGroupItem value="2_3_months" id="edit-2-3-months" />
+                    <Label htmlFor="edit-2-3-months" className="font-medium cursor-pointer">2-3 months</Label>
+                  </div>
+                  <div className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors cursor-pointer">
+                    <RadioGroupItem value="3_6_months" id="edit-3-6-months" />
+                    <Label htmlFor="edit-3-6-months" className="font-medium cursor-pointer">3-6 months</Label>
+                  </div>
+                  <div className="flex items-center space-x-3 p-3 border border-input rounded-md hover:border-primary transition-colors cursor-pointer">
+                    <RadioGroupItem value="6_months_plus" id="edit-6-months-plus" />
+                    <Label htmlFor="edit-6-months-plus" className="font-medium cursor-pointer">6+ months</Label>
+                  </div>
+                </RadioGroup>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-duration">Preferred Duration</Label>
-                <select 
-                  id="edit-duration"
-                  className="w-full px-3 py-2 border border-border bg-background text-foreground"
-                  value={editFormData.duration || ''}
-                  onChange={(e) => setEditFormData({...editFormData, duration: e.target.value})}
-                  data-testid="select-edit-duration"
+
+              {/* Availability */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Availability</Label>
+                <Select 
+                  value={editFormData.startDate || ''} 
+                  onValueChange={(value) => setEditFormData({...editFormData, startDate: value})}
                 >
-                  <option value="">Select duration</option>
-                  <option value="1_month">1 month</option>
-                  <option value="up_to_6_months">Up to 6 months</option>
-                  <option value="longer">6+ months</option>
-                </select>
+                  <SelectTrigger data-testid="select-edit-availability">
+                    <SelectValue placeholder="Select availability" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="immediate">Immediate</SelectItem>
+                    <SelectItem value="within_month">Within a month</SelectItem>
+                    <SelectItem value="specific">Specific date</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="edit-preferred-roles">Preferred Roles</Label>
-              <Input
-                id="edit-preferred-roles"
-                value={editFormData.preferredRoles || ''}
-                onChange={(e) => setEditFormData({...editFormData, preferredRoles: e.target.value})}
-                placeholder="e.g., Frontend Developer, UI/UX Designer, Data Analyst, etc. (comma-separated)"
-                data-testid="input-edit-preferred-roles"
-              />
+            {/* Preferred Roles */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label className="text-lg font-medium">Preferred Internship Roles</Label>
+                <Badge 
+                  variant={(editFormData.preferredRoles || []).length >= 1 && (editFormData.preferredRoles || []).length <= 3 ? "default" : "destructive"}
+                >
+                  {(editFormData.preferredRoles || []).length}/3 selected {(editFormData.preferredRoles || []).length === 0 && "(select 1-3)"}
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Select 1-3 roles that interest you most. This helps match you with relevant opportunities.
+              </p>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {availableRoles.map((role) => (
+                  <div 
+                    key={role.id} 
+                    className="flex items-center space-x-3 p-3 border border-input rounded-lg hover:border-primary transition-colors cursor-pointer"
+                    onClick={() => {
+                      const currentRoles = editFormData.preferredRoles || [];
+                      const isChecked = currentRoles.includes(role.id);
+                      
+                      if (isChecked) {
+                        // Remove role
+                        setEditFormData({
+                          ...editFormData, 
+                          preferredRoles: currentRoles.filter((r: string) => r !== role.id)
+                        });
+                      } else if (currentRoles.length < 3) {
+                        // Add role (only if less than 3)
+                        setEditFormData({
+                          ...editFormData, 
+                          preferredRoles: [...currentRoles, role.id]
+                        });
+                      }
+                    }}
+                    data-testid={`container-edit-role-${role.id}`}
+                  >
+                    <Checkbox
+                      id={`edit-${role.id}`}
+                      checked={(editFormData.preferredRoles || []).includes(role.id)}
+                      onCheckedChange={(checked) => {
+                        const currentRoles = editFormData.preferredRoles || [];
+                        
+                        if (checked && currentRoles.length < 3) {
+                          setEditFormData({
+                            ...editFormData, 
+                            preferredRoles: [...currentRoles, role.id]
+                          });
+                        } else if (!checked) {
+                          setEditFormData({
+                            ...editFormData, 
+                            preferredRoles: currentRoles.filter((r: string) => r !== role.id)
+                          });
+                        }
+                      }}
+                      disabled={!(editFormData.preferredRoles || []).includes(role.id) && (editFormData.preferredRoles || []).length >= 3}
+                      data-testid={`checkbox-edit-role-${role.id}`}
+                    />
+                    <div className="flex-1 pointer-events-none">
+                      <Label 
+                        htmlFor={`edit-${role.id}`} 
+                        className={`cursor-pointer flex items-center space-x-2 ${
+                          !(editFormData.preferredRoles || []).includes(role.id) && (editFormData.preferredRoles || []).length >= 3 
+                            ? 'text-muted-foreground' 
+                            : 'text-foreground'
+                        }`}
+                      >
+                        <span>{role.icon}</span>
+                        <span className="text-sm">{role.name}</span>
+                      </Label>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              {/* Show selected roles summary */}
+              {(editFormData.preferredRoles || []).length > 0 && (
+                <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
+                  <p className="text-sm font-medium text-primary mb-2">Selected Roles:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(editFormData.preferredRoles || []).map((roleId: string) => {
+                      const role = availableRoles.find((r) => r.id === roleId);
+                      return role ? (
+                        <Badge key={roleId} variant="secondary" className="text-xs">
+                          {role.icon} {role.name}
+                        </Badge>
+                      ) : null;
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Achievements Section */}
@@ -2034,13 +2690,13 @@ export default function StudentDashboard() {
                     <div className="space-y-2">
                       <Label>Date</Label>
                       <Input
+                        type="date"
                         value={achievement.date || ''}
                         onChange={(e) => {
                           const newAchievements = [...(editFormData.achievements || [])];
                           newAchievements[index] = { ...achievement, date: e.target.value };
                           setEditFormData({...editFormData, achievements: newAchievements});
                         }}
-                        placeholder="e.g., March 2024"
                         data-testid={`input-achievement-date-${index}`}
                       />
                     </div>
@@ -2145,28 +2801,39 @@ export default function StudentDashboard() {
                     <div className="space-y-2">
                       <Label>Start Date</Label>
                       <Input
+                        type="date"
                         value={activity.startDate || ''}
                         onChange={(e) => {
                           const newActivities = [...(editFormData.extracurriculars || [])];
                           newActivities[index] = { ...activity, startDate: e.target.value };
                           setEditFormData({...editFormData, extracurriculars: newActivities});
                         }}
-                        placeholder="e.g., Jan 2023"
                         data-testid={`input-activity-start-${index}`}
                       />
                     </div>
                     <div className="space-y-2">
                       <Label>End Date</Label>
                       <Input
+                        type="date"
                         value={activity.endDate || ''}
+                        min={activity.startDate || ''}
+                        className={
+                          activity.startDate && activity.endDate && new Date(activity.endDate) < new Date(activity.startDate)
+                            ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                            : ''
+                        }
                         onChange={(e) => {
                           const newActivities = [...(editFormData.extracurriculars || [])];
                           newActivities[index] = { ...activity, endDate: e.target.value };
                           setEditFormData({...editFormData, extracurriculars: newActivities});
                         }}
-                        placeholder="e.g., Dec 2023 or Present"
                         data-testid={`input-activity-end-${index}`}
                       />
+                      {activity.startDate && activity.endDate && new Date(activity.endDate) < new Date(activity.startDate) && (
+                        <p className="text-sm text-red-600 mt-1">
+                          End date cannot be earlier than start date
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -2326,7 +2993,8 @@ export default function StudentDashboard() {
           </DialogHeader>
           
           <div className="space-y-6 py-4">
-            <div className="grid grid-cols-1 gap-4">
+            {/* Project Title and Category */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="project-title">Project Title *</Label>
                 <Input
@@ -2337,76 +3005,177 @@ export default function StudentDashboard() {
                   data-testid="input-project-title"
                 />
               </div>
-              
               <div>
-                <Label htmlFor="project-description">Description *</Label>
-                <textarea
-                  id="project-description"
-                  className="w-full p-3 border rounded-md resize-y min-h-[100px] max-h-[200px]"
-                  placeholder="Describe your project, the technologies used, challenges overcome, and key features..."
-                  value={projectFormData.description}
-                  onChange={(e) => setProjectFormData(prev => ({ ...prev, description: e.target.value }))}
-                  data-testid="textarea-project-description"
-                />
+                <Label htmlFor="project-category">Category *</Label>
+                <Select 
+                  value={projectFormData.category} 
+                  onValueChange={(value) => setProjectFormData(prev => ({ ...prev, category: value }))}
+                >
+                  <SelectTrigger data-testid="select-project-category">
+                    <SelectValue placeholder="Select project category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="web_development">🌐 Web Development</SelectItem>
+                    <SelectItem value="mobile_app">📱 Mobile App</SelectItem>
+                    <SelectItem value="desktop_app">💻 Desktop Application</SelectItem>
+                    <SelectItem value="machine_learning">🤖 Machine Learning</SelectItem>
+                    <SelectItem value="data_science">📊 Data Science</SelectItem>
+                    <SelectItem value="game_development">🎮 Game Development</SelectItem>
+                    <SelectItem value="iot_hardware">🔧 IoT/Hardware</SelectItem>
+                    <SelectItem value="ui_ux_design">🎨 UI/UX Design</SelectItem>
+                    <SelectItem value="research">🔬 Research Project</SelectItem>
+                    <SelectItem value="business">💼 Business/Marketing</SelectItem>
+                    <SelectItem value="other">📁 Other</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              
+            </div>
+            
+            {/* Description */}
+            <div>
+              <Label htmlFor="project-description">Description *</Label>
+              <textarea
+                id="project-description"
+                className="w-full p-3 border rounded-md resize-y min-h-[100px] max-h-[200px]"
+                placeholder="Describe what this project does, the problem it solves, your role, and key achievements..."
+                value={projectFormData.description}
+                onChange={(e) => setProjectFormData(prev => ({ ...prev, description: e.target.value }))}
+                data-testid="textarea-project-description"
+              />
+            </div>
+
+            {/* Duration and Team Size */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="project-skills">Skills Used</Label>
+                <Label htmlFor="project-duration">Duration</Label>
+                <Select 
+                  value={projectFormData.duration || ''} 
+                  onValueChange={(value) => setProjectFormData(prev => ({ ...prev, duration: value }))}
+                >
+                  <SelectTrigger data-testid="select-project-duration">
+                    <SelectValue placeholder="Select duration" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="less_than_week">Less than a week</SelectItem>
+                    <SelectItem value="1_2_weeks">1-2 weeks</SelectItem>
+                    <SelectItem value="1_month">1 month</SelectItem>
+                    <SelectItem value="2_3_months">2-3 months</SelectItem>
+                    <SelectItem value="6_months">6 months</SelectItem>
+                    <SelectItem value="1_year_plus">1 year or more</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="project-team-size">Team Size</Label>
+                <Select 
+                  value={projectFormData.teamSize || ''} 
+                  onValueChange={(value) => setProjectFormData(prev => ({ ...prev, teamSize: value }))}
+                >
+                  <SelectTrigger data-testid="select-project-team-size">
+                    <SelectValue placeholder="Select team size" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="individual">Individual project</SelectItem>
+                    <SelectItem value="2_3">2-3 members</SelectItem>
+                    <SelectItem value="4_6">4-6 members</SelectItem>
+                    <SelectItem value="7_plus">7+ members</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Links */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="project-github">GitHub Repository</Label>
                 <Input
-                  id="project-skills"
-                  placeholder="React, Node.js, MongoDB, Express (comma-separated)"
-                  value={projectFormData.skillsUsed}
-                  onChange={(e) => setProjectFormData(prev => ({ ...prev, skillsUsed: e.target.value }))}
-                  data-testid="input-project-skills"
+                  id="project-github"
+                  placeholder="https://github.com/username/repo"
+                  value={projectFormData.githubUrl || ''}
+                  onChange={(e) => setProjectFormData(prev => ({ ...prev, githubUrl: e.target.value }))}
+                  data-testid="input-project-github"
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  List the technologies, frameworks, and skills you used (comma-separated)
-                </p>
               </div>
-              
               <div>
-                <Label htmlFor="project-link">Project Link (Optional)</Label>
+                <Label htmlFor="project-live">Live Demo URL</Label>
                 <Input
-                  id="project-link"
-                  placeholder="https://github.com/username/project or https://myproject.com"
-                  value={projectFormData.link}
-                  onChange={(e) => setProjectFormData(prev => ({ ...prev, link: e.target.value }))}
-                  data-testid="input-project-link"
+                  id="project-live"
+                  placeholder="https://your-project.com"
+                  value={projectFormData.liveUrl || ''}
+                  onChange={(e) => setProjectFormData(prev => ({ ...prev, liveUrl: e.target.value }))}
+                  data-testid="input-project-live"
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Link to your project repository, live demo, or portfolio
-                </p>
               </div>
-              
-              <div>
-                <Label htmlFor="project-file-url">File URL (Optional)</Label>
-                <Input
-                  id="project-file-url"
-                  placeholder="https://drive.google.com/file/d/... or https://..."
-                  value={projectFormData.fileUrl}
-                  onChange={(e) => setProjectFormData(prev => ({ ...prev, fileUrl: e.target.value }))}
-                  data-testid="input-project-file-url"
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Link to project documentation, presentation, or additional files
-                </p>
+            </div>
+            
+            {/* Skills & Technologies Used */}
+            <div>
+              <Label className="text-foreground mb-2 block">Skills & Technologies Used * (at least 1)</Label>
+              <div className="space-y-3">
+                <Select onValueChange={(value) => {
+                  const currentSkills = Array.isArray(projectFormData.skillsUsed) 
+                    ? projectFormData.skillsUsed 
+                    : [];
+                  
+                  if (!currentSkills.includes(value)) {
+                    setProjectFormData(prev => ({
+                      ...prev,
+                      skillsUsed: [...currentSkills, value]
+                    }));
+                  }
+                }}>
+                  <SelectTrigger data-testid="select-project-skills">
+                    <SelectValue placeholder="Add skills used in this project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allSkills
+                      .filter(skill => {
+                        const currentSkills = Array.isArray(projectFormData.skillsUsed) 
+                          ? projectFormData.skillsUsed 
+                          : (projectFormData.skillsUsed || '').split(',').map(s => s.trim()).filter(Boolean);
+                        return !currentSkills.includes(skill.name);
+                      })
+                      .map((skill) => (
+                        <SelectItem key={skill.name} value={skill.name}>
+                          {skill.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                
+                {(() => {
+                  const currentSkills = Array.isArray(projectFormData.skillsUsed) 
+                    ? projectFormData.skillsUsed 
+                    : [];
+                  
+                  return currentSkills.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {currentSkills.map((skill: string, skillIndex: number) => (
+                        <Badge 
+                          key={skillIndex} 
+                          variant="secondary" 
+                          className="flex items-center space-x-1"
+                        >
+                          <span>{skill}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newSkills = currentSkills.filter((_, idx) => idx !== skillIndex);
+                              setProjectFormData(prev => ({
+                                ...prev,
+                                skillsUsed: newSkills
+                              }));
+                            }}
+                            className="ml-1 hover:text-destructive"
+                          >
+                            ×
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
-              
-              {projectFormData.fileUrl && (
-                <div>
-                  <Label htmlFor="project-file-name">File Name (Optional)</Label>
-                  <Input
-                    id="project-file-name"
-                    placeholder="Project Documentation.pdf"
-                    value={projectFormData.fileName}
-                    onChange={(e) => setProjectFormData(prev => ({ ...prev, fileName: e.target.value }))}
-                    data-testid="input-project-file-name"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Display name for the file link
-                  </p>
-                </div>
-              )}
             </div>
           </div>
           
@@ -2416,7 +3185,19 @@ export default function StudentDashboard() {
               onClick={() => {
                 setShowProjectModal(false);
                 setEditingProject(null);
-                setProjectFormData({ title: '', description: '', skillsUsed: '', link: '', fileUrl: '', fileName: '' });
+                setProjectFormData({ 
+                  title: '', 
+                  description: '', 
+                  skillsUsed: [], 
+                  category: '',
+                  duration: '',
+                  teamSize: '',
+                  githubUrl: '',
+                  liveUrl: '',
+                  link: '', 
+                  fileUrl: '', 
+                  fileName: '' 
+                });
               }}
               data-testid="button-project-cancel"
             >

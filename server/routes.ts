@@ -23,6 +23,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { parse } from "csv-parse/sync";
+import { EmailService } from "./emailService";
 
 const JWT_SECRET = process.env.JWT_SECRET || "cognavi-secret-key";
 
@@ -111,36 +112,56 @@ const verifyStudentToken = (req: any, res: any, next: any) => {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Student authentication routes
   
-  // New OTP-based student registration
+  // New secure student registration with mandatory email verification
   app.post('/api/student/register', async (req, res) => {
     try {
       const validatedData = studentRegistrationSchema.parse(req.body);
       
-      // Register student and generate OTP
-      const { student, otp } = await storage.registerStudent(validatedData);
+      // Check if student already exists
+      const existingStudent = await storage.getStudentByEmail(validatedData.email);
+      if (existingStudent) {
+        return res.status(409).json({ 
+          message: 'An account with this email already exists. Please use the login form or reset your code if you forgot it.' 
+        });
+      }
+
+      // Create unverified student account (no OTP generated yet)
+      const student = await storage.createUnverifiedStudent(validatedData);
+
+      // Send verification email
+      let emailSent = false;
+      try {
+        await EmailService.sendVerificationEmail({
+          email: student.email,
+          name: student.name,
+          verificationToken: student.emailVerificationToken!
+        });
+        emailSent = true;
+      } catch (emailError) {
+        console.error('Failed to send verification email:', emailError);
+      }
 
       // Log activity
       await storage.createActivityLog({
         studentId: student.id,
         activityType: 'student_signup',
-        description: `New student registered: ${student.name} (${student.email})`,
-        metadata: { email: student.email, name: student.name, phone: student.phone },
+        description: `New student registered (unverified): ${student.name} (${student.email})`,
+        metadata: { email: student.email, name: student.name, phone: student.phone, emailSent },
         ipAddress: req.ip,
         userAgent: req.get('User-Agent')
       });
 
-      // Temporarily include OTP in response for both dev and production
-      // TODO: Replace with proper email/SMS service in production
       res.status(201).json({
-        message: 'Registration successful. Your 4-digit login code is displayed below.',
+        message: 'Registration successful! Please check your email to verify your account.',
         student: {
           id: student.id,
           email: student.email,
           name: student.name,
-          status: student.status
+          status: student.status,
+          emailVerified: student.emailVerified
         },
-        // Show OTP in response until email integration is ready
-        otp: otp
+        requiresVerification: true,
+        emailSent
       });
     } catch (error: any) {
       console.error('Student registration error:', error);
@@ -156,17 +177,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = studentOTPLoginSchema.parse(req.body);
       
-      // Validate OTP
+      // First check if student exists by email
+      const student = await storage.getStudentByEmail(validatedData.email);
+      if (!student) {
+        return res.status(404).json({ message: 'No account found with this email. Please check your email or register first.' });
+      }
+
+      // Now validate OTP for existing student
       const isValidOTP = await storage.validateOTP(validatedData);
       
       if (!isValidOTP) {
-        return res.status(401).json({ message: 'Invalid or expired code. Please try again or request a new code.' });
+        return res.status(401).json({ message: 'The code you entered is incorrect. Please double-check and try again.' });
       }
 
-      // Find student by email
-      const student = await storage.getStudentByEmail(validatedData.email);
-      if (!student) {
-        return res.status(404).json({ message: 'Student not found. Please register first.' });
+      // Check if email verification is required for this student
+      if (!student.emailVerified) {
+        return res.status(403).json({ 
+          message: 'Email verification required. Please check your email and click the verification link.',
+          requiresVerification: true,
+          student: {
+            id: student.id,
+            email: student.email,
+            emailVerified: false
+          }
+        });
       }
 
       // Update last login
@@ -219,17 +253,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check if student exists
       const student = await storage.getStudentByEmail(email);
       if (!student) {
-        return res.status(404).json({ message: 'No account found with this email address' });
+        return res.status(404).json({ message: 'No account found with this email. Please check your email or register first.' });
       }
 
       // Generate new OTP
-      const otp = await storage.createOrUpdateOTP(email);
+      const otp = await storage.generateNewOTP(email);
 
-      res.status(200).json({
-        message: 'New 4-digit code generated. Your login code is displayed below.',
-        // Show OTP in response until email integration is ready
-        otp: otp
-      });
+      // Try to send email - this is now the primary method for security
+      try {
+        await EmailService.sendNewLoginCode(student.email, student.name || 'Student', otp);
+        
+        res.status(200).json({
+          message: 'New login code sent to your email address. Please check your email.',
+          emailSent: true
+        });
+      } catch (emailError) {
+        console.error('Failed to send email:', emailError);
+        
+        // Email failed - this is a security risk but better than no access
+        res.status(500).json({
+          message: 'Failed to send email. Please contact support or try again later.',
+          emailSent: false
+        });
+      }
     } catch (error: any) {
       console.error('Resend OTP error:', error);
       res.status(500).json({ message: 'Failed to send code. Please try again.' });
@@ -481,49 +527,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/student/create-temp-profile", async (req, res) => {
     try {
       const { name, email, phone, university, degree, course } = req.body;
-      
       // Validation
       if (!name || !email || !phone || !university) {
         return res.status(400).json({ message: "Name, email, phone and university are required" });
       }
-      
-      // Check if email already exists
-      const existingStudent = await storage.getStudentByEmail(email);
-      if (existingStudent) {
-        return res.status(400).json({ message: "Email already exists" });
-      }
-      
       // Generate 4-digit code
       const tempPassword = Math.floor(1000 + Math.random() * 9000).toString();
+
+      // Check if student already exists with this email
+      const existingStudent = await storage.getStudentByEmail(email);
       
-      // Create temporary student profile with basic info
+      if (existingStudent) {
+        // Security protection: Don't allow profile overwrites
+        // This prevents users from hijacking each other's temporary profiles
+        return res.status(409).json({ 
+          message: "A profile already exists with this email address. Please use a different email or contact support if this is your email.",
+          code: "EMAIL_ALREADY_EXISTS"
+        });
+      }
+      
+      // Generate email verification token
+      const verificationToken = EmailService.generateVerificationToken();
+      const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+      
+      // Create new temporary student profile with basic info (unverified)
       const studentData = {
-        name,
-        email,
-        phone,
-        university,
-        degree: degree || "",
-        course: course || "",
-        password: tempPassword, // Store 4-digit code in password field
-        // Set defaults for required fields
-        hardSkills: [],
-        softSkills: [],
-        projects: [],
-        preferredRoles: [],
-        badges: [],
-        profileUnlocks: [],
-        profileCompletionScore: 20, // Basic info completed
-        isQualified: false,
-        qualificationScore: 0,
-        year: new Date().getFullYear().toString(),
-        startDate: "",
-        duration: "",
-        internshipMode: "",
-        stipendExpectation: 0,
-      };
-      
+          name,
+          email,
+          phone,
+          university,
+          degree: degree || "",
+          course: course || "",
+          password: tempPassword, // Store 4-digit code in password field
+          emailVerified: false,
+          emailVerificationToken: verificationToken,
+          emailVerificationExpiry: verificationExpiry,
+          hardSkills: [],
+          softSkills: [],
+          projects: [],
+          preferredRoles: [],
+          badges: [],
+          profileUnlocks: [],
+          profileCompletionScore: 10, // Reduced until email verified
+          isQualified: false,
+          qualificationScore: 0,
+          year: new Date().getFullYear().toString(),
+          startDate: "",
+          duration: "",
+          internshipMode: "",
+          stipendExpectation: 0,
+          status: 'draft', // Profile starts as draft until verified
+        };
       const student = await storage.createStudent(studentData);
       
+      // Send verification email
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const emailSent = await EmailService.sendVerificationEmail({
+        email: student.email,
+        name: student.name,
+        verificationToken,
+        baseUrl
+      });
+      
+      if (!emailSent) {
+        console.error('Failed to send verification email to:', email);
+        // Still return success but log the error
+      }
+
       // Log the temporary profile creation activity
       setTimeout(async () => {
         try {
@@ -539,21 +609,183 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.error('Error creating activity log:', error);
         }
       }, 100);
-      
+
       res.json({
-        message: "Temporary profile created successfully",
+        message: "Temporary profile created successfully. Please check your email to verify your account.",
         studentId: student.id,
         tempPassword,
+        emailSent,
+        requiresVerification: true,
         student: {
           id: student.id,
           name: student.name,
           email: student.email,
+          emailVerified: student.emailVerified,
           profileCompletionScore: student.profileCompletionScore
+        }
+      });
+
+    } catch (error) {
+      console.error('Error creating temporary profile:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Email verification endpoint
+  app.get("/api/verify-email", async (req, res) => {
+    try {
+      const { token, email } = req.query;
+      
+      if (!token || !email) {
+        return res.status(400).json({ 
+          message: "Verification token and email are required" 
+        });
+      }
+      
+      // Find student by email and token
+      const student = await storage.getStudentByEmail(email as string);
+      
+      if (!student) {
+        return res.status(404).json({ 
+          message: "Student not found" 
+        });
+      }
+      
+      if (student.emailVerified) {
+        return res.status(400).json({ 
+          message: "Email is already verified" 
+        });
+      }
+      
+      if (student.emailVerificationToken !== token) {
+        return res.status(400).json({ 
+          message: "Invalid verification token" 
+        });
+      }
+      
+      // Check if token is expired
+      if (student.emailVerificationExpiry && new Date() > new Date(student.emailVerificationExpiry)) {
+        return res.status(400).json({ 
+          message: "Verification token has expired. Please request a new one." 
+        });
+      }
+      
+      // Generate login code now that email is verified
+      const loginCode = Math.floor(1000 + Math.random() * 9000).toString();
+      
+      // Mark email as verified, update profile completion, and set login code
+      await storage.updateStudent(student.id, {
+        emailVerified: true,
+        emailVerificationToken: null,
+        emailVerificationExpiry: null,
+        password: loginCode, // Set the 4-digit login code
+        profileCompletionScore: 20, // Increase completion score
+        status: 'invited' // Move from draft to invited status
+      });
+      
+      // Send login code via email for security
+      let codeEmailSent = false;
+      try {
+        await EmailService.sendNewLoginCode(student.email, student.name, loginCode);
+        codeEmailSent = true;
+      } catch (emailError) {
+        console.error('Failed to send login code email:', emailError);
+      }
+      
+      // Send welcome email
+      try {
+        await EmailService.sendWelcomeEmail(student.email, student.name);
+      } catch (emailError) {
+        console.error('Failed to send welcome email:', emailError);
+      }
+      
+      // Log verification activity
+      setTimeout(async () => {
+        try {
+          await storage.createActivityLog({
+            studentId: student.id,
+            activityType: 'email_verified',
+            description: `${student.name} verified their email address and received login code`,
+            metadata: { email: student.email, codeEmailSent },
+            ipAddress: req.ip || '',
+            userAgent: req.get('User-Agent') || ''
+          });
+        } catch (error) {
+          console.error('Error creating activity log:', error);
+        }
+      }, 100);
+      
+      res.json({
+        message: codeEmailSent 
+          ? "Email verified successfully! Your 4-digit login code has been sent to your email address."
+          : "Email verified successfully! Your login code is: " + loginCode,
+        verified: true,
+        codeEmailSent,
+        loginCode: codeEmailSent ? undefined : loginCode, // Only show code if email failed
+        student: {
+          id: student.id,
+          name: student.name,
+          email: student.email,
+          emailVerified: true,
+          profileCompletionScore: 20
         }
       });
       
     } catch (error) {
-      console.error('Error creating temporary profile:', error);
+      console.error('Error verifying email:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Resend verification email endpoint
+  app.post("/api/resend-verification", async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+      
+      const student = await storage.getStudentByEmail(email);
+      
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
+      if (student.emailVerified) {
+        return res.status(400).json({ message: "Email is already verified" });
+      }
+      
+      // Generate new verification token
+      const verificationToken = EmailService.generateVerificationToken();
+      const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+      
+      // Update student with new token
+      await storage.updateStudent(student.id, {
+        emailVerificationToken: verificationToken,
+        emailVerificationExpiry: verificationExpiry
+      });
+      
+      // Send verification email
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const emailSent = await EmailService.sendVerificationEmail({
+        email: student.email,
+        name: student.name,
+        verificationToken,
+        baseUrl
+      });
+      
+      if (!emailSent) {
+        return res.status(500).json({ message: "Failed to send verification email" });
+      }
+      
+      res.json({
+        message: "Verification email sent successfully. Please check your inbox.",
+        emailSent: true
+      });
+      
+    } catch (error) {
+      console.error('Error resending verification email:', error);
       res.status(500).json({ message: "Internal server error" });
     }
   });
@@ -601,10 +833,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Submit student application
-  app.post("/api/students", upload.single('resume'), async (req, res) => {
+  // Submit student application (protected - students can only update their own profile)
+  app.post("/api/students", verifyStudentToken, async (req: any, res) => {
     try {
-      const studentData = JSON.parse(req.body.studentData);
+      const studentData = req.body;
       
       // Convert stipendExpectation to number if it's a string
       if (studentData.stipendExpectation && typeof studentData.stipendExpectation === 'string') {
@@ -619,24 +851,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const validatedData = insertStudentSchema.parse(studentData);
 
-      // Handle resume file if uploaded
-      if (req.file) {
-        const fileExtension = path.extname(req.file.originalname);
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}${fileExtension}`;
-        const filePath = path.join('uploads', fileName);
+      // Resume is now handled separately via cloud storage upload
+      // No local file handling needed
+
+      // SECURITY: Get the authenticated student - they can only update their own profile
+      const authenticatedStudent = await storage.getStudent(req.student.id);
+      if (!authenticatedStudent) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
+      // SECURITY: Verify the email in the form matches the authenticated student's email
+      if (authenticatedStudent.email !== validatedData.email) {
+        return res.status(403).json({ 
+          message: "Access denied. You can only update your own profile." 
+        });
+      }
+      
+      let student;
+      
+      // Always update the existing authenticated student (never create new or update others)
+      if (authenticatedStudent) {
+        // Update the authenticated student's record
+        validatedData.status = 'applied'; // Update status when completing onboarding
+        validatedData.appliedAt = new Date();
+        // Don't overwrite the existing OTP/password if it exists
+        if (authenticatedStudent.password && !validatedData.password) {
+          validatedData.password = authenticatedStudent.password;
+        }
+        await storage.updateStudent(authenticatedStudent.id, validatedData);
+        student = await storage.getStudent(authenticatedStudent.id);
         
-        fs.renameSync(req.file.path, filePath);
-        
-        validatedData.resumeUrl = `/uploads/${fileName}`;
-        validatedData.resumeFileName = req.file.originalname;
-        
-        // Log resume upload activity for new students
+        // Log completion of onboarding
+        await storage.createActivityLog({
+          studentId: authenticatedStudent.id,
+          activityType: 'onboarding_completed',
+          description: `${validatedData.name} completed full profile onboarding`,
+          metadata: { 
+            email: validatedData.email, 
+            hasResume: !!req.file,
+            profileCompleted: true
+          },
+          ipAddress: req.ip || '',
+          userAgent: req.get('User-Agent') || ''
+        });
+      }
+
+      // Log resume upload activity after student is created/updated
+      if (req.file && student) {
         setTimeout(async () => {
           try {
             await storage.createActivityLog({
               studentId: student.id,
               activityType: 'resume_uploaded',
-              description: `${student.name || student.email} uploaded resume during registration`,
+              description: `${student.name || student.email} uploaded resume during onboarding`,
               metadata: { fileName: req.file?.originalname || '', fileSize: req.file?.size || 0 },
               ipAddress: req.ip || '',
               userAgent: req.get('User-Agent') || ''
@@ -647,14 +914,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }, 100);
       }
 
-      const student = await storage.createStudent(validatedData);
       res.json(student);
     } catch (error) {
-      console.error('Error creating student:', error);
+      console.error('Error creating/updating student:', error);
+      
+      // Clean up uploaded file if error occurs
+      if (req.file && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      
       if (error instanceof z.ZodError) {
+        console.error('Validation errors:', error.errors);
         res.status(400).json({ message: "Validation error", errors: error.errors });
       } else {
-        res.status(500).json({ message: "Internal server error" });
+        console.error('Full error details:', error);
+        res.status(500).json({ 
+          message: "Internal server error",
+
+          error: error instanceof Error ? error.message : 'Unknown error'
+        });
       }
     }
   });
@@ -762,11 +1040,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Photo URL is required" });
       }
 
+
       const { ObjectStorageService } = await import('./objectStorage');
       const objectStorageService = new ObjectStorageService();
       const normalizedPath = objectStorageService.normalizeProfilePhotoPath(photoURL);
 
-      const student = await storage.updateStudent((req as any).user.id, {
+      const student = await storage.updateStudent((req as any).student.id, {
         profilePhoto: normalizedPath
       });
 
@@ -774,14 +1053,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Student not found" });
       }
 
-      // Create notification for admin
-      await storage.createNotification({
-        studentId: student.id,
-        adminId: 'system',
-        title: "Profile Photo Uploaded",
-        message: `${student.name} has uploaded a new profile photo.`,
-        read: false
-      });
+      // Create notification for admin (skip if no admin available)
+      try {
+        const admins = await storage.getAllAdmins();
+        if (admins && admins.length > 0) {
+          await storage.createNotification({
+            studentId: student.id,
+            adminId: admins[0].id, // Use the first admin
+            title: "Profile Photo Uploaded",
+            message: `${student.name} has uploaded a new profile photo.`,
+            read: false
+          });
+        }
+      } catch (notificationError) {
+        console.log('Could not create notification for profile photo upload:', notificationError);
+        // Continue without notification - don't fail the main operation
+      }
 
       // Log activity
       await storage.createActivityLog({
@@ -809,6 +1096,133 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error serving photo:', error);
       if ((error as any).name === 'ObjectNotFoundError') {
         return res.status(404).json({ message: "Photo not found" });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Resume upload routes
+  app.post("/api/student/resume/upload-url", verifyStudentToken, async (req, res) => {
+    try {
+      const { ObjectStorageService } = await import('./objectStorage');
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getResumeUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error('Error getting resume upload URL:', error);
+      res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
+  app.patch("/api/student/resume", verifyStudentToken, async (req, res) => {
+    try {
+      const { resumeURL, fileName } = req.body;
+      if (!resumeURL) {
+        return res.status(400).json({ message: "Resume URL is required" });
+      }
+
+      const { ObjectStorageService } = await import('./objectStorage');
+      const objectStorageService = new ObjectStorageService();
+      const normalizedPath = objectStorageService.normalizeResumePath(resumeURL);
+
+      const student = await storage.updateStudent((req as any).student.id, {
+        resumeUrl: normalizedPath,
+        resumeFileName: fileName || 'resume.pdf'
+      });
+
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Create notification for admin (skip if no admin available)
+      try {
+        const admins = await storage.getAllAdmins();
+        if (admins && admins.length > 0) {
+          await storage.createNotification({
+            studentId: student.id,
+            adminId: admins[0].id,
+            title: "Resume Uploaded",
+            message: `${student.name} has uploaded a new resume.`,
+            read: false
+          });
+        }
+      } catch (notificationError) {
+        console.log('Could not create notification for resume upload:', notificationError);
+      }
+
+      // Log activity
+      await storage.createActivityLog({
+        adminId: null,
+        activityType: 'resume_uploaded',
+        description: `${student.name} uploaded a resume`,
+        studentId: student.id,
+        userAgent: req.get('User-Agent')
+      });
+
+      res.json(student);
+    } catch (error) {
+      console.error('Error updating resume:', error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Resume viewing endpoint for current student
+  app.get("/api/student/resume/view", verifyStudentToken, async (req, res) => {
+    try {
+      const student = await storage.getStudent((req as any).student.id);
+      if (!student || !student.resumeUrl) {
+        return res.status(404).json({ message: "Resume not found" });
+      }
+
+      // Handle both local file paths and Google Cloud Storage URLs
+      if (student.resumeUrl.startsWith('/uploads/')) {
+        // Legacy local file path - serve directly from uploads directory
+        const fs = await import('fs');
+        const path = await import('path');
+        
+        const filePath = path.join(process.cwd(), student.resumeUrl);
+        
+        if (!fs.existsSync(filePath)) {
+          return res.status(404).json({ message: "Resume file not found" });
+        }
+
+        res.set({
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': 'inline',
+          'Cache-Control': 'private, max-age=3600'
+        });
+
+        return res.sendFile(filePath);
+      } else if (student.resumeUrl.startsWith('https://storage.googleapis.com/')) {
+        // New Google Cloud Storage URL
+        const { ObjectStorageService } = await import('./objectStorage');
+        const objectStorageService = new ObjectStorageService();
+        
+        const normalizedPath = objectStorageService.normalizeResumePath(student.resumeUrl);
+        const resumeFile = await objectStorageService.getResumeFile(normalizedPath);
+        objectStorageService.downloadResume(resumeFile, res);
+      } else {
+        return res.status(404).json({ message: "Invalid resume URL format" });
+      }
+    } catch (error) {
+      console.error('Error serving student resume:', error);
+      if ((error as any).name === 'ObjectNotFoundError') {
+        return res.status(404).json({ message: "Resume not found" });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/resumes/:resumeId", verifyStudentToken, async (req, res) => {
+    try {
+      const { ObjectStorageService } = await import('./objectStorage');
+      const objectStorageService = new ObjectStorageService();
+      const resumeFile = await objectStorageService.getResumeFile(`/resumes/${req.params.resumeId}`);
+      objectStorageService.downloadResume(resumeFile, res);
+    } catch (error) {
+      console.error('Error serving resume:', error);
+      if ((error as any).name === 'ObjectNotFoundError') {
+        return res.status(404).json({ message: "Resume not found" });
       }
       res.status(500).json({ message: "Internal server error" });
     }
